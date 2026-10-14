@@ -1,0 +1,9 @@
+{
+  "@@locale": "en",
+  "appName": "Tabibak",
+  "login": "Login",
+  "next": "Next",
+  "retry": "Retry",
+  "emptyTitle": "Nothing here yet",
+  "errorTitle": "Something went wrong"
+}
