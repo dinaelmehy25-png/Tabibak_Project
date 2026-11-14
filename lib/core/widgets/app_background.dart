@@ -12,6 +12,7 @@ class AppBackground extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(color: AppColors.background),
       child: Stack(
+        fit: StackFit.expand,
         children: [
           const Positioned.fill(child: IgnorePointer(child: _Blobs())),
           child,

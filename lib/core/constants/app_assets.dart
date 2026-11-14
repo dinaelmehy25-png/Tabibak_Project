@@ -7,4 +7,6 @@ class AppAssets {
   static const String logo = '$_img/tabibak_logo.png';
   static const String googleIcon = '$_ico/google.svg';
   static const String appleIcon = '$_ico/apple.svg';
+  static const String background = '$_img/background_image.png';
+
 }
