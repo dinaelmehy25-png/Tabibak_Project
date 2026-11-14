@@ -16,7 +16,7 @@ class CustomTextField extends StatefulWidget {
     this.isPassword = false,
     this.keyboardType,
     this.textInputAction,
-    this.validator,
+    this.validator ,
     this.onChanged,
     this.onSubmitted,
     this.maxLines = 1,
