@@ -1,17 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tabibak/core/utils/validators.dart';
+import 'package:tabibak/core/utils/validator_extension.dart';
 
 void main() {
   test('egyptian phone', () {
-    expect(Validators.egyptianPhone('1012345678'), isNull);
-    expect(Validators.egyptianPhone('0123'), isNotNull);
+    expect('1012345678'.validateEgyptianPhone, isNull);
+    expect('0123'.validateEgyptianPhone, isNotNull);
   });
   test('national id', () {
-    expect(Validators.nationalId('29001011234567'), isNull);
-    expect(Validators.nationalId('123'), isNotNull);
+    expect('29001011234567'.validateNationalId, isNull);
+    expect('123'.validateNationalId, isNotNull);
   });
   test('otp', () {
-    expect(Validators.otp6('123456'), isNull);
-    expect(Validators.otp6('12345'), isNotNull);
+    expect('123456'.validateOtp6, isNull);
+    expect('12345'.validateOtp6, isNotNull);
+  });
+  test('password match', () {
+    expect('abc12345'.validateMatches('abc12345'), isNull);
+    expect('abc12345'.validateMatches('x'), isNotNull);
   });
 }

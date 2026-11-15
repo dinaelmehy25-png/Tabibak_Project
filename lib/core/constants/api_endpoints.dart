@@ -7,10 +7,6 @@ class ApiEndpoints {
     'API_BASE_URL',
     defaultValue: 'https://api.tabibak.example/v1',
   );
-  static const String socketUrl = String.fromEnvironment(
-    'SOCKET_URL',
-    defaultValue: 'wss://api.tabibak.example/ws',
-  );
 
   // Auth
   static const String login = '/auth/login';
