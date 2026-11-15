@@ -83,15 +83,15 @@ class _CustomTextFieldState extends State<CustomTextField> {
             : Icon(widget.prefixIcon, color: AppColors.textSecondary),
         suffixIcon: widget.isPassword
             ? IconButton(
-          tooltip: _obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
-          onPressed: () => setState(() => _obscure = !_obscure),
-          icon: Icon(
-            _obscure
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
-            color: AppColors.textSecondary,
-          ),
-        )
+                tooltip: _obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+                onPressed: () => setState(() => _obscure = !_obscure),
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  color: AppColors.textSecondary,
+                ),
+              )
             : null,
       ),
     );
