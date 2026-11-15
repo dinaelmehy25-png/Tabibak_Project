@@ -1,18 +1,16 @@
 import 'package:dio/dio.dart';
 
-import '../storage/secure_storage.dart';
+import '../storage/hive_service.dart';
 
-/// Adds the bearer token and reports 401s so the session can sign out.
+/// Adds the bearer token (kept in Hive) and reports 401s so the app can sign out.
 class AuthInterceptor extends Interceptor {
-  AuthInterceptor({required this.tokens, required this.onUnauthorized});
+  AuthInterceptor({this.onUnauthorized});
 
-  final TokenStorage tokens;
-  final void Function() onUnauthorized;
+  final void Function()? onUnauthorized;
 
   @override
-  Future<void> onRequest(
-      RequestOptions options, RequestInterceptorHandler handler) async {
-    final token = await tokens.accessToken;
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final token = HiveService.accessToken;
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
     }
@@ -21,8 +19,8 @@ class AuthInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    // TODO: try ApiEndpoints.refresh with the refresh token before signing out.
-    if (err.response?.statusCode == 401) onUnauthorized();
+    // TODO: try ApiEndpoints.refresh with a refresh token before signing out.
+    if (err.response?.statusCode == 401) onUnauthorized?.call();
     handler.next(err);
   }
 }

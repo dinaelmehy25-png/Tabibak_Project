@@ -1,6 +1,6 @@
 import '../error/failures.dart';
 
-/// Success / failure wrapper returned by every repository call.
+/// Success / failure wrapper returned by every API call (DioClient).
 sealed class ApiResult<T> {
   const ApiResult();
 
