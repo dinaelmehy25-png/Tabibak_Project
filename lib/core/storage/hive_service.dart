@@ -18,6 +18,8 @@ class HiveService {
   static const appointments = 'appointments';
   static const prescriptions = 'prescriptions';
   static const notifications = 'notifications';
+  static const medicalRecords = 'medical_records';
+
 
   static Future<void> init() async {
     await Hive.initFlutter();
@@ -28,6 +30,7 @@ class HiveService {
       appointments,
       prescriptions,
       notifications,
+      medicalRecords,
     ]) {
       await Hive.openBox(name);
     }
