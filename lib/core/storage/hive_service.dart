@@ -47,6 +47,14 @@ class HiveService {
 
   static Future<void> saveRole(UserRole role) =>
       box(session).put(_roleKey, role.name);
+  // ── Remember me ────────────────────────────────────────────────────────
+  static const _rememberKey = 'remember';
+
+  static bool get remember =>
+      box(session).get(_rememberKey, defaultValue: false) as bool;
+
+  static Future<void> saveRemember(bool value) =>
+      box(session).put(_rememberKey, value);
 
   // ── API token (used by DioClient once the API is connected) ───────────
   static const _tokenKey = 'access_token';
@@ -59,5 +67,7 @@ class HiveService {
   static Future<void> logout() async {
     await box(session).delete(_roleKey);
     await box(session).delete(_tokenKey);
+    await box(session).delete(_rememberKey);
+
   }
 }
