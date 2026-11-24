@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../constants/app_colors.dart';
 import '../theme/text_styles.dart';
 import 'avatar.dart';
 import 'custom_button.dart';
