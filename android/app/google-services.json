@@ -7,17 +7,17 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:422501525931:android:9c317edfb022034936caee",
+        "mobilesdk_app_id": "1:422501525931:android:e2cd6b426032385536caee",
         "android_client_info": {
-          "package_name": "com.example.tabibak_project"
+          "package_name": "com.tabibak.app"
         }
       },
       "oauth_client": [
         {
-          "client_id": "422501525931-0l2uqm43gff50j82d2q5gbc7ghfe3gfh.apps.googleusercontent.com",
+          "client_id": "422501525931-6q6d2bg0fmnnki8bu3qpt1ehe410bgge.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.example.tabibak_project",
+            "package_name": "com.tabibak.app",
             "certificate_hash": "558627a6d9c84956723d6540b4896610df53140e"
           }
         },
