@@ -7,50 +7,6 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:422501525931:android:9c317edfb022034936caee",
-        "android_client_info": {
-          "package_name": "com.example.tabibak_project"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "422501525931-0l2uqm43gff50j82d2q5gbc7ghfe3gfh.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.example.tabibak_project",
-            "certificate_hash": "558627a6d9c84956723d6540b4896610df53140e"
-          }
-        },
-        {
-          "client_id": "422501525931-0d1itmjgljeidm6mjc140gr5eh4otdd0.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyAQWZZO56WbAxpaMKGE3MugRPBfE2IjU7w"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "422501525931-0d1itmjgljeidm6mjc140gr5eh4otdd0.apps.googleusercontent.com",
-              "client_type": 3
-            },
-            {
-              "client_id": "422501525931-ikccj3sqltb049ds092oedfdht2pee7r.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.example.tabibakProject"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
         "mobilesdk_app_id": "1:422501525931:android:e2cd6b426032385536caee",
         "android_client_info": {
           "package_name": "com.tabibak.app"
