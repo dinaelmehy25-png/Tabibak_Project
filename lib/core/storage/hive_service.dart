@@ -55,6 +55,7 @@ class HiveService {
 
   static const _roleKey = 'role';
 
+  /// Saved role, or null on first launch / after logout.
   static UserRole? get role =>
       UserRole.parse(box(session).get(_roleKey) as String?);
 
@@ -88,6 +89,7 @@ class HiveService {
     await box(session).delete(_tokenKey);
     await box(session).delete(_rememberKey);
 
+    await box(users).clear();
     // Clear doctor's private data.
     for (final name in _doctorBoxes) {
       await box(name).clear();
