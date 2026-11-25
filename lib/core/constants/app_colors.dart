@@ -45,6 +45,12 @@ class AppColors {
   static const Color error = Color(0xFFB42318);
   static const Color overlay = Color(0x73153A3D); // ink @ 45%
 
+  static const Color headerGradientStart = Color(0xFF1F8286);
+  static const Color headerGradientEnd = Color(0xFF125F63);
+  static const Color shadowTeal = Color(0x1A0F5A5E); // secondary @ 10%
+  static const Color shadowInk = Color(0x0D153A3D); // ink @ 5%
+  static const Color errorSoft = Color(0xFFFDECEA);
+
   static const LinearGradient cardGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,

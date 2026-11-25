@@ -45,6 +45,7 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    - assets/data/egyptian-drugs.json
   fonts:
     - family: Readex Pro
       fonts:
