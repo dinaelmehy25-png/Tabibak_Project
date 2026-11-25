@@ -1,1 +1,656 @@
-// TODO(tabibak): implement consultation_screen
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tabibak/features/doctor/cubit/consultation_logic/consultation_cubit.dart';
+import 'package:tabibak/features/doctor/models/consultation/consultation_model.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/text_styles.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/app_top_bar.dart';
+import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/widgets/section_card.dart';
+
+
+/// شاشة جلسة الكشف الطبي الحالية
+/// المنطق (التايمر، الإنهاء، تكرار الروشتة) في [ConsultationCubit]،
+/// والبيانات تجريبية لحد ما الـ API يتوصل
+class MedicalSessionScreen extends StatelessWidget {
+  const MedicalSessionScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ConsultationCubit()..load(),
+      child: const _MedicalSessionView(),
+    );
+  }
+}
+
+class _MedicalSessionView extends StatelessWidget {
+  const _MedicalSessionView();
+
+  static const double _maxContentWidth = 430;
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+              child: BlocConsumer<ConsultationCubit, ConsultationState>(
+                listenWhen: (p, c) =>
+                    c.message != null && p.messageId != c.messageId,
+                listener: (context, state) =>
+                    AppToast.show(context, state.message!),
+                builder: (context, state) {
+                  switch (state.status) {
+                    case ConsultationStatus.loading:
+                      return const Center(child: CircularProgressIndicator());
+                    case ConsultationStatus.failure:
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(28),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                state.errorMessage ?? 'حدث خطأ',
+                                style: AppTextStyles.bodySecondary,
+                              ),
+                              const SizedBox(height: 16),
+                              CustomButton(
+                                label: 'إعادة المحاولة',
+                                onPressed: () =>
+                                    context.read<ConsultationCubit>().load(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    case ConsultationStatus.finished:
+                      return _buildFinishedView(context, state);
+                    case ConsultationStatus.active:
+                      return _buildSessionView(context, state);
+                  }
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSessionView(BuildContext context, ConsultationState state) {
+    final cubit = context.read<ConsultationCubit>();
+    final patient = state.consultation!.patient;
+    final previous = patient.previousPrescription;
+
+    return Column(
+      children: [
+        _buildHeader(),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 12),
+            children: [
+              _buildDurationBadge(state),
+              const SizedBox(height: 14),
+              _buildPatientCard(cubit, patient),
+              const SizedBox(height: 12),
+              _buildPrescriptionActions(cubit),
+              if (previous != null) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
+                  child: Text(
+                    'آخر روشتة صُرفت للمريض',
+                    style: AppTextStyles.h3,
+                  ),
+                ),
+                _buildPreviousPrescription(cubit, state, previous),
+              ],
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+        _buildBottomActions(context, state),
+      ],
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: Row(
+        children: [
+          const RoundBackButton(),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'جلسة الكشف الطبي الحالية',
+              style: AppTextStyles.h3.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDurationBadge(ConsultationState state) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: Text(
+            '●  مدة الجلسة: ${state.formattedTime} دقيقة',
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPatientCard(
+    ConsultationCubit cubit,
+    ConsultationPatientModel patient,
+  ) {
+    return _ScreenCard(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: const LinearGradient(
+                    colors: [AppColors.primary, AppColors.tealLight],
+                  ),
+                ),
+                child: Text(
+                  patient.initials,
+                  style: AppTextStyles.h2.copyWith(color: Colors.white),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      patient.name,
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        _PatientTag(label: '${patient.age} سنة'),
+                        _PatientTag(label: patient.gender),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (patient.vitals.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                for (var i = 0; i < patient.vitals.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _VitalCard(
+                      icon: patient.vitals[i].icon,
+                      label: patient.vitals[i].label,
+                      value: patient.vitals[i].value,
+                      unit: patient.vitals[i].unit,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          CustomButton(
+            label: 'فتح السجل الطبي والأشعة',
+            icon: Icons.folder_open_outlined,
+            variant: ButtonVariant.outline,
+            height: 44,
+            onPressed: () => cubit.notify('فتح السجل الطبي والأشعة'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPrescriptionActions(ConsultationCubit cubit) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          _PrescriptionActionCard(
+            icon: Icons.edit_note_rounded,
+            title: 'كتابة روشتة إلكترونية',
+            subtitle: 'إضافة أدوية، جرعات، وتحاليل مطلوبة',
+            buttonLabel: 'إنشاء روشتة جديدة',
+            buttonIcon: Icons.note_add_outlined,
+            onPressed: () => cubit.notify('الانتقال إلى شاشة إنشاء الروشتة'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPreviousPrescription(
+    ConsultationCubit cubit,
+    ConsultationState state,
+    PreviousPrescriptionModel previous,
+  ) {
+    return _ScreenCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            previous.headline,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < previous.medicines.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            _MedicineTile(
+              name: previous.medicines[i].name,
+              directions: previous.medicines[i].directions,
+            ),
+          ],
+          const SizedBox(height: 12),
+          CustomButton(
+            label: state.isPrescriptionRepeated
+                ? 'تمت الإضافة للروشتة'
+                : 'إعادة تكرار الروشتة السابقة',
+            icon: state.isPrescriptionRepeated
+                ? Icons.check_circle_outline
+                : Icons.repeat_rounded,
+            variant: ButtonVariant.outline,
+            height: 44,
+            onPressed: state.isPrescriptionRepeated
+                ? null
+                : cubit.repeatPreviousPrescription,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomActions(BuildContext context, ConsultationState state) {
+    final cubit = context.read<ConsultationCubit>();
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomButton(
+              label: 'تحويل للمتابعة / طلب تحاليل',
+              icon: Icons.hourglass_bottom_rounded,
+              variant: ButtonVariant.outline,
+              height: 44,
+              onPressed: () =>
+                  cubit.notify('الانتقال إلى طلب التحاليل / المتابعة'),
+            ),
+            const SizedBox(height: 8),
+            CustomButton(
+              label: 'إنهاء الجلسة واستدعاء المريض التالي',
+              icon: Icons.check_circle_outline_rounded,
+              height: 48,
+              onPressed: () => _confirmFinishSession(context, state),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmFinishSession(
+    BuildContext context,
+    ConsultationState state,
+  ) async {
+    final cubit = context.read<ConsultationCubit>();
+    final name = state.consultation!.patient.name;
+
+    final shouldFinish = await showAppBottomSheet<bool>(
+      context,
+      title: 'إنهاء جلسة $name؟',
+      message: 'سيتم حفظ الملاحظات واستدعاء المريض التالي في الطابور.',
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: CustomButton(
+                label: 'رجوع',
+                variant: ButtonVariant.outline,
+                height: 46,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: CustomButton(
+                label: 'تأكيد الإنهاء',
+                height: 46,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    if (shouldFinish != true) return;
+    cubit.finishSession();
+  }
+
+  Widget _buildFinishedView(BuildContext context, ConsultationState state) {
+    final next = state.consultation?.nextPatient;
+    final nextText = next == null
+        ? ''
+        : ' جارٍ استدعاء المريض التالي: ${next.name} (رقم ${next.queueNumber})';
+
+    return Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 84,
+            height: 84,
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.check_rounded, color: Colors.white, size: 44),
+          ),
+          const SizedBox(height: 18),
+          Text('تم إنهاء الجلسة', style: AppTextStyles.h2),
+          const SizedBox(height: 8),
+          Text(
+            'مدة الجلسة ${state.formattedTime} دقيقة.$nextText',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodySecondary,
+          ),
+          const SizedBox(height: 22),
+          CustomButton(
+            label: 'عرض الجلسة من جديد',
+            onPressed: () => context.read<ConsultationCubit>().reopenSession(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// كارت موحد للشاشة يعتمد على الـ SectionCard المشتركة.
+class _ScreenCard extends StatelessWidget {
+  const _ScreenCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: SectionCard(
+        padding: const EdgeInsets.all(16),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _PatientTag extends StatelessWidget {
+  const _PatientTag({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 9,
+        vertical: 3,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppColors.primary),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.caption.copyWith(
+          color: AppColors.primary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _VitalCard extends StatelessWidget {
+  const _VitalCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.unit,
+  });
+
+  final String icon;
+  final String label;
+  final String value;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 5,
+        vertical: 10,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(icon, style: const TextStyle(fontSize: 18)),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 10.5,
+            ),
+          ),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              textDirection: TextDirection.ltr,
+              style: AppTextStyles.body.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Text(
+            unit,
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 9.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PrescriptionActionCard extends StatelessWidget {
+  const _PrescriptionActionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.buttonLabel,
+    required this.buttonIcon,
+    required this.onPressed,
+    this.buttonColor,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String buttonLabel;
+  final IconData buttonIcon;
+  final VoidCallback onPressed;
+  final Color? buttonColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = buttonColor ?? AppColors.primary;
+
+    return SectionCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(icon, color: color, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          CustomButton(
+            label: buttonLabel,
+            icon: buttonIcon,
+            height: 48,
+            color: color,
+            onPressed: onPressed,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MedicineTile extends StatelessWidget {
+  const _MedicineTile({
+    required this.name,
+    required this.directions,
+  });
+
+  final String name;
+  final String directions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.medication_outlined,
+              color: AppColors.secondary,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  textDirection: TextDirection.ltr,
+                  style: AppTextStyles.body.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  directions,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
