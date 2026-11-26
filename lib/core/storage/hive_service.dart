@@ -1,8 +1,8 @@
 import 'package:hive_flutter/hive_flutter.dart';
 
-import '../constants/user_role.dart';
 import '../../features/patient/models/medical_record_model.dart';
 import '../../features/patient/models/patient_model.dart';
+import '../constants/user_role.dart';
 
 /// Local database (Hive). Call [init] once in main() before runApp.
 ///
@@ -24,6 +24,8 @@ class HiveService {
   static const doctorDashboard = 'doctor_dashboard';
   static const clinicAssistants = 'clinic_assistants';
   static const medicineGuide = 'medicine_guide';
+
+  // Patient feature boxes
   static const patientProfile = 'patient_profile';
   static const favoriteDoctors = 'favorite_doctors';
 
@@ -34,8 +36,6 @@ class HiveService {
     doctorDashboard,
     clinicAssistants,
     medicineGuide,
-    patientProfile,
-    favoriteDoctors,
   ];
 
   static Future<void> init() async {
@@ -50,6 +50,8 @@ class HiveService {
       notifications,
       medicalRecords,
       ..._doctorBoxes,
+      patientProfile,
+      favoriteDoctors,
     ]) {
       await Hive.openBox(name);
     }
@@ -100,7 +102,8 @@ class HiveService {
       await box(name).clear();
     }
   }
-  // ── Patient ────────────────────────────────────────────────────────────
+
+  // ── Patient ─────────────────────────────────────────────
   // Logout does NOT delete the patient data below.
 
   // Patient profile → box: patientProfile, key: 'profile'
