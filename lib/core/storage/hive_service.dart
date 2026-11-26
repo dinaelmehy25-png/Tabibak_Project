@@ -1,4 +1,4 @@
- import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../features/patient/models/medical_record_model.dart';
 import '../../features/patient/models/patient_model.dart';
@@ -89,7 +89,8 @@ class HiveService {
   static String? get userName => box(session).get(_nameKey) as String?;
   static String? get clinicName => box(session).get(_clinicKey) as String?;
 
-  static Future<void> saveProfile({required String name, String? clinic}) async {
+  static Future<void> saveProfile(
+      {required String name, String? clinic}) async {
     await box(session).put(_nameKey, name);
     if (clinic != null) await box(session).put(_clinicKey, clinic);
   }
@@ -117,10 +118,14 @@ class HiveService {
     for (final name in _doctorBoxes) {
       await box(name).clear();
     }
+
+    await box(appointments).clear();
+    await box(notifications).clear();
   }
 
   // ── Patient ─────────────────────────────────────────────
-  // Logout does NOT delete the patient data below.
+  // Logout does NOT delete the patient data below
+  // (except the appointments and notifications boxes, cleared above).
 
   // Patient profile → box: patientProfile, key: 'profile'
   static const _profileKey = 'profile';
@@ -173,4 +178,138 @@ class HiveService {
 
   static Future<void> saveFavoriteDoctorIds(Set<String> ids) =>
       box(favoriteDoctors).put(_favoritesKey, ids.toList());
+
+  // ── Patient bookings, queues, payments (appointments box) ──────────────
+
+  static const _bookingDraftKey = 'booking_draft';
+
+  static Future<void> saveBookingDraft(Map draft) =>
+      box(appointments).put(_bookingDraftKey, draft);
+
+  static Map? getBookingDraft() =>
+      box(appointments).get(_bookingDraftKey) as Map?;
+
+  static const _upcomingAppointmentsKey = 'my_upcoming_appointments';
+  static const _activeQueuesKey = 'my_active_queues';
+  static const _cancelledAppointmentsKey = 'my_cancelled_appointments';
+  static const _smartWaitlistKey = 'smart_waitlist';
+
+  static List getUpcomingAppointments() {
+    final raw = box(appointments).get(_upcomingAppointmentsKey);
+    if (raw == null) return [];
+    return List.from(raw as List);
+  }
+
+  static Future<void> saveUpcomingAppointments(List items) =>
+      box(appointments).put(_upcomingAppointmentsKey, items);
+
+  static List getActiveQueues() {
+    final raw = box(appointments).get(_activeQueuesKey);
+    if (raw == null) return [];
+    return List.from(raw as List);
+  }
+
+  static Future<void> saveActiveQueues(List items) =>
+      box(appointments).put(_activeQueuesKey, items);
+
+  static List getCancelledAppointments() {
+    final raw = box(appointments).get(_cancelledAppointmentsKey);
+    if (raw == null) return [];
+    return List.from(raw as List);
+  }
+
+  static Future<void> saveCancelledAppointments(List items) =>
+      box(appointments).put(_cancelledAppointmentsKey, items);
+
+  static const _queueAlertKey = 'queue_alert_enabled';
+  static const _queueDelayedKey = 'queue_delayed_10m';
+
+  static bool getQueueAlertEnabled() =>
+      (box(appointments).get(_queueAlertKey) as bool?) ?? true;
+
+  static Future<void> setQueueAlertEnabled(bool enabled) =>
+      box(appointments).put(_queueAlertKey, enabled);
+
+  static bool getQueueDelayed10Min() =>
+      (box(appointments).get(_queueDelayedKey) as bool?) ?? false;
+
+  static Future<void> setQueueDelayed10Min(bool delayed) =>
+      box(appointments).put(_queueDelayedKey, delayed);
+
+  static const _lastPaymentMethodKey = 'last_payment_method';
+  static const _paymentHistoryKey = 'payment_history';
+  static const _lastPaymentReceiptKey = 'last_payment_receipt';
+
+  static String getLastPaymentMethod() =>
+      (box(appointments).get(_lastPaymentMethodKey) as String?) ?? 'card';
+
+  static Future<void> saveLastPaymentMethod(String method) =>
+      box(appointments).put(_lastPaymentMethodKey, method);
+
+  static List getPaymentHistory() {
+    final raw = box(appointments).get(_paymentHistoryKey);
+    if (raw == null) return [];
+    return List.from(raw as List);
+  }
+
+  static Future<void> recordPaymentAttempt(Map record) async {
+    final current = getPaymentHistory();
+    current.add(record);
+    await box(appointments).put(_paymentHistoryKey, current);
+  }
+
+  static Future<void> saveLastPaymentReceipt(Map receipt) =>
+      box(appointments).put(_lastPaymentReceiptKey, receipt);
+
+  static Map? getLastPaymentReceipt() =>
+      box(appointments).get(_lastPaymentReceiptKey) as Map?;
+
+  static Future<String> addUpcomingAppointmentFromBooking({
+    required String doctorName,
+    required String specialty,
+    required String location,
+    required String dateText,
+    required String timeText,
+    required double consultationFee,
+  }) async {
+    final id = DateTime.now().millisecondsSinceEpoch.toString();
+    final current = getUpcomingAppointments();
+    current.add({
+      'id': id,
+      'doctorName': doctorName,
+      'specialty': specialty,
+      'location': location,
+      'dateText': dateText,
+      'timeText': timeText,
+      'consultationFee': consultationFee,
+      'status': 'pending',
+    });
+    await saveUpcomingAppointments(current);
+    return id;
+  }
+
+  static Future<void> addToSmartWaitlist(Map entry) async {
+    final raw = box(appointments).get(_smartWaitlistKey);
+    final current = raw == null ? [] : List.from(raw as List);
+    current.add(entry);
+    await box(appointments).put(_smartWaitlistKey, current);
+  }
+
+  static Future<void> addActiveQueueFromWaitlist({
+    required String doctorName,
+    required String specialty,
+    required String requestedDate,
+    required double consultationFee,
+  }) async {
+    final current = getActiveQueues();
+    current.add({
+      'id': DateTime.now().millisecondsSinceEpoch.toString(),
+      'doctorName': doctorName,
+      'specialty': specialty,
+      'requestedDate': requestedDate,
+      'consultationFee': consultationFee,
+      'status': 'waiting',
+    });
+    await saveActiveQueues(current);
+  }
 }

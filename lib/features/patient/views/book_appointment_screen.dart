@@ -1,1 +1,864 @@
-// TODO(tabibak): implement book_appointment_screen
+import 'package:tabibak/core/constants/app_colors.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../models/booking_ result_model_demo/booking_appointment_model.dart';
+import '../models/booking_ result_model_demo/booking_demo.dart';
+import '../cubit/bookin_cuibt_state/booking_cubit.dart';
+import '../cubit/bookin_cuibt_state/booking_state.dart';
+import 'payment_screen.dart';
+
+class BookAppointmentScreen extends StatelessWidget {
+  const BookAppointmentScreen({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => BookingCubit(),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF4F8F8),
+        appBar: _buildCustomAppBar(context),
+        body: BlocBuilder<BookingCubit, BookingState>(
+          builder: (context, state) {
+            if (state is BookingLoaded) {
+              return SafeArea(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _buildDoctorMiniCard(),
+                            const SizedBox(height: 20),
+                            const Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                'اختر اليوم المناسب',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  color: AppColors.primary,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'Cairo',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _buildDaysHorizontalList(
+                                context, state, state.selectedDate),
+                            const SizedBox(height: 20),
+                            _buildSectionHeaderWithDate(state.selectedDate),
+                            const SizedBox(height: 12),
+                            _buildTimeSlotsGrid(context, state,
+                                state.selectedDate, state.selectedTime),
+                            const SizedBox(height: 12),
+                            _buildLegend(),
+                            const SizedBox(height: 20),
+                            _buildSmartWaitlistBanner(context, state),
+                            const SizedBox(height: 24),
+                            const Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                'نوع الكشف',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  color: AppColors.primary,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'Cairo',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _buildConsultationTypeSelector(
+                                context, state, state.consultationType),
+                            const SizedBox(height: 20),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _buildBottomStickyBar(context, state),
+                  ],
+                ),
+              );
+            }
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildCustomAppBar(BuildContext context) {
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(60),
+      child: AppBar(
+        backgroundColor: const Color(0xFFF4F8F8),
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        flexibleSpace: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.maybePop(context),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                        border:
+                            Border.all(color: AppColors.primary, width: 1.5),
+                      ),
+                      child: const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        color: AppColors.primary,
+                        size: 16,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'حجز موعد جديد شفا',
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Cairo',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDoctorMiniCard() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF4BA3A6), width: 2.2),
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromARGB((0.03 * 255).round(), 27, 122, 126),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF4F8F8),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(Icons.star_border_rounded,
+                    color: AppColors.primary, size: 16),
+                SizedBox(width: 2),
+                Text(
+                  BookingDemo.doctorRating,
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: const [
+                Text(
+                  BookingDemo.doctorName,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  BookingDemo.doctorSpecialty,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: Color(0xFF5A6B6B),
+                    fontSize: 11,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                SizedBox(height: 2),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      BookingDemo.doctorLocation,
+                      style: TextStyle(
+                        color: Color(0xFF5A6B6B),
+                        fontSize: 10,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                    SizedBox(width: 2),
+                    Icon(Icons.location_on_outlined,
+                        color: Color(0xFF5A6B6B), size: 12),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE6F2F2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            alignment: Alignment.center,
+            child: const Text(
+              BookingDemo.doctorInitials,
+              style: TextStyle(
+                color: AppColors.primary,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDaysHorizontalList(
+      BuildContext context, BookingLoaded state, String selectedDate) {
+    final days = BookingDemo.days;
+
+    return SizedBox(
+      height: 112,
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          itemCount: days.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (context, index) {
+            final item = days[index] as Map;
+            final fullDateString = item['fullDate'] as String;
+            final isSelected = selectedDate == fullDateString ||
+                (selectedDate == '17 أكتوبر' && index == 1);
+            final isCompleted = (item['status'] as String).contains('مكتمل');
+
+            return GestureDetector(
+              onTap: () {
+                BookingAppointmentModel.onDateSelected(
+                  BlocProvider.of<BookingCubit>(context),
+                  state,
+                  fullDateString,
+                );
+              },
+              child: Container(
+                width: 76,
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                decoration: BoxDecoration(
+                  color: isSelected ? AppColors.primary : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.primary
+                        : const Color(0xFF4BA3A6),
+                    width: isSelected ? 2 : 1.8,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      item['day'] as String,
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.grey[700],
+                        fontSize: 12,
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.w500,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item['date'] as String,
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : AppColors.primary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                    Text(
+                      item['month'] as String,
+                      style: TextStyle(
+                        color: isSelected ? Colors.white70 : Colors.grey,
+                        fontSize: 10,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? Colors.white.withValues(alpha: 0.18)
+                            : (isCompleted
+                                ? const Color(0xFFEAF2F2)
+                                : const Color(0xFFE6F4F3)),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        item['status'] as String,
+                        style: TextStyle(
+                          color: isSelected
+                              ? Colors.white
+                              : (isCompleted ? Colors.grey : AppColors.primary),
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeaderWithDate(String selectedDate) {
+    final String displayDate = selectedDate == '17 أكتوبر'
+        ? BookingAppointmentModel.fallbackDateLabel
+        : selectedDate;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text(
+            'المواعيد المتاحة',
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              color: AppColors.primary,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Cairo',
+            ),
+          ),
+          Text(
+            displayDate,
+            textDirection: TextDirection.rtl,
+            style: const TextStyle(
+              color: Color(0xFF8E9BAE),
+              fontSize: 13,
+              fontFamily: 'Cairo',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimeSlotsGrid(BuildContext context, BookingLoaded state,
+      String selectedDate, String? selectedTime) {
+    final allTimes = BookingDemo.allTimes;
+    final int availableCount = BookingDemo.availableSlotsForDate(selectedDate);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          childAspectRatio: 2.2,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemCount: allTimes.length,
+        itemBuilder: (context, index) {
+          final timeStr = allTimes[index] as String;
+          final isBookedDefault = index >= availableCount;
+          final isSelected = selectedTime == timeStr;
+
+          if (isBookedDefault) {
+            return Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5ECEC),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                timeStr,
+                style: const TextStyle(
+                  color: Color(0xFF90A4A4),
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  decoration: TextDecoration.lineThrough,
+                  fontFamily: 'Cairo',
+                ),
+              ),
+            );
+          }
+
+          return GestureDetector(
+            onTap: () {
+              BookingAppointmentModel.onTimeSelected(
+                BlocProvider.of<BookingCubit>(context),
+                state,
+                timeStr,
+              );
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isSelected ? AppColors.primary : Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.primary,
+                  width: 1.5,
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    timeStr,
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : AppColors.primary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Cairo',
+                    ),
+                  ),
+                  if (isSelected) ...[
+                    const SizedBox(width: 4),
+                    const Icon(Icons.check, color: Colors.white, size: 14),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildLegend() {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          _legendItem('متاح', AppColors.primary, isOutline: true),
+          const SizedBox(width: 14),
+          _legendItem('محدد', AppColors.primary, isFilled: true),
+          const SizedBox(width: 14),
+          _legendItem('محجوز', const Color(0xFFE5ECEC), isFilled: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _legendItem(String label, Color color,
+      {bool isOutline = false, bool isFilled = false}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(4),
+            color: isOutline ? Colors.transparent : color,
+            border: isOutline ? Border.all(color: color, width: 2) : null,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF5A6B6B),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Cairo',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSmartWaitlistBanner(BuildContext context, BookingLoaded state) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF5F5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFC0E3E3), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Expanded(
+                child: Text(
+                  'الموعد المطلوب مكتمل؟ انضم لقائمة الانتظار الذكية',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+              ),
+              SizedBox(width: 6),
+              Text('📢', style: TextStyle(fontSize: 16)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'سنرسل لك إشعاراً فورياً بمجرد إلغاء أي مريض لحجزه، لتأكيد دخولك تلقائياً.',
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: Color(0xFF5A6B6B),
+              fontSize: 12,
+              fontFamily: 'Cairo',
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                elevation: 0,
+              ),
+              onPressed: () async {
+                await BookingAppointmentModel.joinSmartWaitlist(state);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'تم الانضمام لقائمة الانتظار الذكية وحفظها في مواعيدي',
+                        style: TextStyle(fontFamily: 'Cairo'),
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  Text(
+                    'الانضمام لقائمة الانتظار الذكية',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Cairo',
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Text('🔔', style: TextStyle(fontSize: 15)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConsultationTypeCard({
+    required BuildContext context,
+    required BookingLoaded state,
+    required bool isSelected,
+    required String typeKey,
+    required double fee,
+    required String title,
+    required String subtitle,
+    required IconData leadingIcon,
+  }) {
+    return GestureDetector(
+      onTap: () {
+        BookingAppointmentModel.onConsultationTypeSelected(
+          BlocProvider.of<BookingCubit>(context),
+          state,
+          typeKey,
+          fee,
+        );
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isSelected ? AppColors.primary : const Color(0xFF4BA3A6),
+            width: isSelected ? 2.4 : 1.5,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isSelected ? AppColors.primary : Colors.transparent,
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.primary
+                          : const Color(0xFF4BA3A6),
+                      width: 2,
+                    ),
+                  ),
+                  child: isSelected
+                      ? const Icon(Icons.check, color: Colors.white, size: 14)
+                      : null,
+                ),
+                Icon(leadingIcon, color: AppColors.primary, size: 22),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Cairo',
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: Color(0xFF6F8080),
+                fontSize: 10.5,
+                fontFamily: 'Cairo',
+                height: 1.35,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConsultationTypeSelector(
+      BuildContext context, BookingLoaded state, String currentType) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _buildConsultationTypeCard(
+                context: context,
+                state: state,
+                isSelected: currentType == 'clinic',
+                typeKey: 'clinic',
+                fee: BookingDemo.clinicConsultationFee,
+                title: 'كشف في العيادة',
+                subtitle: 'الدفع أونلاين',
+                leadingIcon: Icons.apartment,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildConsultationTypeCard(
+                context: context,
+                state: state,
+                isSelected: currentType == 'clinic_pay_at_clinic',
+                typeKey: 'clinic_pay_at_clinic',
+                fee: BookingDemo.clinicConsultationFee,
+                title: 'كشف في العيادة',
+                subtitle: 'الدفع في العيادة',
+                leadingIcon: Icons.apartment,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomStickyBar(BuildContext context, BookingLoaded state) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE2EEEE))),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black12, blurRadius: 10, offset: Offset(0, -3)),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'الموعد المحدد',
+                    style: TextStyle(
+                        color: Colors.grey, fontSize: 11, fontFamily: 'Cairo'),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Text(
+                        state.selectedTime != null
+                            ? '${state.selectedDate} - ${state.selectedTime}'
+                            : 'لم يتم التحديد بعد',
+                        style: const TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Cairo'),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text('⏰', style: TextStyle(fontSize: 12)),
+                    ],
+                  ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'الإجمالي',
+                    style: TextStyle(
+                        color: Colors.grey, fontSize: 11, fontFamily: 'Cairo'),
+                  ),
+                  Text(
+                    '${state.totalAmount.toInt()} ج.م',
+                    style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Cairo'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
+              ),
+              onPressed: state.selectedTime == null
+                  ? null
+                  : () async {
+                      final String appointmentId = await BookingAppointmentModel
+                          .persistBookingDraftAndAppointment(state);
+                      if (!context.mounted) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => PaymentScreen(
+                            selectedDate: state.selectedDate,
+                            selectedTime: state.selectedTime!,
+                            consultationFee: state.totalAmount,
+                            appointmentId: appointmentId,
+                          ),
+                        ),
+                      );
+                    },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    state.selectedTime == null
+                        ? 'اختر موعداً للمتابعة'
+                        : 'تأكيد الحجز والإحالة للدفع',
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Cairo'),
+                  ),
+                  if (state.selectedTime != null) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.rocket_launch,
+                        color: Colors.white, size: 16),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
