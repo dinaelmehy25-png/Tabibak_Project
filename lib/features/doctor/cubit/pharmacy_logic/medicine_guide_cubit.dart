@@ -126,6 +126,11 @@ class MedicineGuideCubit extends Cubit<MedicineGuideState> {
     unawaited(_box.put(_key, next.map((d) => d.toMap()).toList()));
   }
 
+  void clearPicked() {
+    emit(state.copyWith(picked: const []));
+    unawaited(_box.put(_key, <Map<String, dynamic>>[]));
+  }
+
   void confirm() {
     if (state.picked.isEmpty) return;
     emit(state.copyWith(confirmed: true));

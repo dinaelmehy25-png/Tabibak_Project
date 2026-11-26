@@ -8,6 +8,11 @@ import '../../../../core/widgets/app_background.dart';
 import '../../../../core/widgets/avatar.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/section_card.dart';
+import '../../notifications/views/doctor_notifications_screen.dart';
+import 'consultation_screen.dart';
+import 'manage_assistants_screen.dart';
+import 'manage_schedule_screen.dart';
+import 'pharmacy_catalog_screen.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
@@ -35,7 +40,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   sliver: SliverToBoxAdapter(child: _DashboardHeader(
                     clinicOpen: _clinicOpen,
                     onClinicStatusChanged: _setClinicStatus,
-                    onNotificationsTap: () => _showMessage('شاشة الإشعارات'),
+                    onNotificationsTap: () => _open(const DoctorNotificationsScreen()),
                   )),
                 ),
                 SliverToBoxAdapter(
@@ -95,7 +100,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                             icon: Icons.medical_services_outlined,
                             title: 'بدء كشف جديد',
                             subtitle: 'ابدأ بالحالة التالية في الدور',
-                            onTap: () => _showMessage('شاشة بدء الكشف'),
+                            onTap: () => _open(const MedicalSessionScreen()),
                           ),
                           const SizedBox(height: 12),
                           Row(
@@ -106,7 +111,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                                   icon: Icons.support_agent_rounded,
                                   title: 'إدارة المساعدين',
                                   subtitle: 'أكواد الدعوة والصلاحيات',
-                                  onTap: () => _showMessage('شاشة إدارة المساعدين'),
+                                  onTap: () => _open(const ClinicAssistantsScreen()),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -115,7 +120,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                                   icon: Icons.medication_outlined,
                                   title: 'دليل الأدوية',
                                   subtitle: 'بحث بالاسم أو المادة',
-                                  onTap: () => _showMessage('شاشة دليل الأدوية'),
+                                  onTap: () => _open(const MedicineGuideScreen()),
                                 ),
                               ),
                             ],
@@ -131,7 +136,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: _ScheduleCard(
-                        onEdit: () => _showMessage('شاشة تعديل الجدول'),
+                        onEdit: () => _open(const ManageScheduleScreen()),
                       ),
                     ),
                   ),
@@ -149,12 +154,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     setState(() => _clinicOpen = isOpen);
   }
 
-  void _showMessage(String destination) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('سيتم الانتقال إلى $destination')),
-      );
+  void _open(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 }
 

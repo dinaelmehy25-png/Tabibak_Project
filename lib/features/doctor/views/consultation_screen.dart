@@ -9,6 +9,8 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/section_card.dart';
+import 'doctor_view_records_screen.dart';
+import 'e_prescription_screen.dart';
 
 
 /// شاشة جلسة الكشف الطبي الحالية
@@ -99,9 +101,9 @@ class _MedicalSessionView extends StatelessWidget {
             children: [
               _buildDurationBadge(state),
               const SizedBox(height: 14),
-              _buildPatientCard(cubit, patient),
+              _buildPatientCard(context, patient),
               const SizedBox(height: 12),
-              _buildPrescriptionActions(cubit),
+              _buildPrescriptionActions(context, patient),
               if (previous != null) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
@@ -166,7 +168,7 @@ class _MedicalSessionView extends StatelessWidget {
   }
 
   Widget _buildPatientCard(
-    ConsultationCubit cubit,
+    BuildContext context,
     ConsultationPatientModel patient,
   ) {
     return _ScreenCard(
@@ -237,14 +239,21 @@ class _MedicalSessionView extends StatelessWidget {
             icon: Icons.folder_open_outlined,
             variant: ButtonVariant.outline,
             height: 44,
-            onPressed: () => cubit.notify('فتح السجل الطبي والأشعة'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => MedicalRecordsScreen(patientId: patient.id),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPrescriptionActions(ConsultationCubit cubit) {
+  Widget _buildPrescriptionActions(
+    BuildContext context,
+    ConsultationPatientModel patient,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -255,7 +264,12 @@ class _MedicalSessionView extends StatelessWidget {
             subtitle: 'إضافة أدوية، جرعات، وتحاليل مطلوبة',
             buttonLabel: 'إنشاء روشتة جديدة',
             buttonIcon: Icons.note_add_outlined,
-            onPressed: () => cubit.notify('الانتقال إلى شاشة إنشاء الروشتة'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    ElectronicPrescriptionScreen(patientId: patient.id),
+              ),
+            ),
           ),
         ],
       ),
@@ -314,14 +328,6 @@ class _MedicalSessionView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CustomButton(
-              label: 'تحويل للمتابعة / طلب تحاليل',
-              icon: Icons.hourglass_bottom_rounded,
-              variant: ButtonVariant.outline,
-              height: 44,
-              onPressed: () =>
-                  cubit.notify('الانتقال إلى طلب التحاليل / المتابعة'),
-            ),
             const SizedBox(height: 8),
             CustomButton(
               label: 'إنهاء الجلسة واستدعاء المريض التالي',
