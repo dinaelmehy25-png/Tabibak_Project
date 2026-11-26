@@ -15,6 +15,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../cubit/doctor_view_records_logic/doctor_view_records_cubit.dart';
 import '../models/doctor_view_records/medical_document_model.dart';
 import '../models/doctor_view_records/patient_brief_model.dart';
+import 'e_prescription_screen.dart';
 
 /// شاشة السجل الطبي للمريض (جهة الطبيب).
 /// فتحها: `Get.to(() => MedicalRecordsScreen(patientId: id))`
@@ -336,8 +337,15 @@ class _Content extends StatelessWidget {
               icon: Icons.edit_note_rounded,
               onPressed: () async {
                 await cubit.saveNotes();
-                // نفس عمل Get.back() لكن بيشتغل كمان في main_preview.
-                if (context.mounted) Navigator.of(context).maybePop();
+                if (!context.mounted) return;
+                // يفتح شاشة الروشتة الإلكترونية بدل الرجوع، ويستبدل شاشة السجل
+                // عشان زر الرجوع بعدها يرجّع لشاشة الجلسة.
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (_) => ElectronicPrescriptionScreen(
+                        patientId: state.patient!.id),
+                  ),
+                );
               },
             ),
           ),
