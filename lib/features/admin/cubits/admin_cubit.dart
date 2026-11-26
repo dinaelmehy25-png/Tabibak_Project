@@ -106,7 +106,7 @@ class AdminCubit extends Cubit<AdminState> {
       if (_stale(e)) return;
       emit(state.copyWith(
           isLoggingIn: false,
-          message: 'تعذّر تسجيل الدخول. حاولي مرة أخرى.',
+          message: 'تعذّر تسجيل الدخول. حاول مرة أخرى.',
           isError: true));
     }
   }
@@ -114,11 +114,11 @@ class AdminCubit extends Cubit<AdminState> {
   String _loginMessage(String code) {
     switch (code) {
       case 'network-request-failed':
-        return 'تحققي من الاتصال بالإنترنت وحاولي مرة أخرى.';
+        return 'تحقق من الاتصال بالإنترنت وحاول مرة أخرى.';
       case 'too-many-requests':
-        return 'محاولات كثيرة. انتظري قليلًا ثم حاولي مرة أخرى.';
+        return 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
       case 'invalid-email':
-        return 'اكتبي بريدًا إلكترونيًا صحيحًا.';
+        return 'اكتب بريدًا إلكترونيًا صحيحًا.';
       default:
       // wrong password and unknown account get the same text on purpose.
         return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
@@ -155,7 +155,7 @@ class AdminCubit extends Cubit<AdminState> {
       emit(state.copyWith(
           session: AdminSession.signedOut,
           isLoggingIn: false,
-          message: 'تعذّر التحقق من صلاحية الأدمن. حاولي مرة أخرى.',
+          message: 'تعذّر التحقق من صلاحية الأدمن. حاول مرة أخرى.',
           isError: true));
     }
   }
@@ -173,7 +173,7 @@ class AdminCubit extends Cubit<AdminState> {
       if (isClosed) return;
       emit(state.copyWith(
           signOutFailed: true,
-          message: 'لم يكتمل تسجيل الخروج، والحساب ما زال مسجّلًا على هذا المتصفح. اضغطي «إعادة محاولة تسجيل الخروج».',
+          message: 'لم يكتمل تسجيل الخروج، والحساب ما زال مسجّلًا على هذا المتصفح. اضغط «إعادة محاولة تسجيل الخروج».',
           isError: true));
     }
   }
@@ -202,7 +202,7 @@ class AdminCubit extends Cubit<AdminState> {
           requests: const [],
           isLoading: false,
           loadFailed: true,
-          message: 'تعذّر تحميل الطلبات. حاولي مرة أخرى.',
+          message: 'تعذّر تحميل الطلبات. حاول مرة أخرى.',
           isError: true));
     }
   }
@@ -278,7 +278,7 @@ class AdminCubit extends Cubit<AdminState> {
       if (_stale(e)) return false;
       emit(state.copyWith(
           clearBusy: true,
-          message: 'لم تتم الموافقة. حاولي مرة أخرى.',
+          message: 'لم تتم الموافقة. حاول مرة أخرى.',
           isError: true));
       return false;
     }
@@ -295,7 +295,7 @@ class AdminCubit extends Cubit<AdminState> {
         state.find(uid) == null) {
       if (clean.length > 300) {
         emit(state.copyWith(
-            message: 'سبب الرفض لازم يكون أقل من 300 حرف.', isError: true));
+            message: 'يجب أن يكون سبب الرفض أقل من 300 حرف.', isError: true));
       }
       return false;
     }
@@ -319,7 +319,7 @@ class AdminCubit extends Cubit<AdminState> {
       if (_stale(e)) return false;
       emit(state.copyWith(
           clearBusy: true,
-          message: 'لم يتم الرفض. حاولي مرة أخرى.',
+          message: 'لم يتم الرفض. حاول مرة أخرى.',
           isError: true));
       return false;
     }
@@ -338,7 +338,7 @@ class AdminCubit extends Cubit<AdminState> {
         state.busyUid != null) {
       if (clean.length > 300) {
         emit(state.copyWith(
-            message: 'سبب الإيقاف لازم يكون أقل من 300 حرف.', isError: true));
+            message: 'يجب أن يكون سبب الإيقاف أقل من 300 حرف.', isError: true));
       }
       return false;
     }
@@ -361,7 +361,7 @@ class AdminCubit extends Cubit<AdminState> {
       if (_stale(e)) return false;
       emit(state.copyWith(
           clearBusy: true,
-          message: 'لم يتم الإيقاف. حاولي مرة أخرى.',
+          message: 'لم يتم الإيقاف. حاول مرة أخرى.',
           isError: true));
       return false;
     }

@@ -45,7 +45,7 @@ class _DoctorRequestsScreenState extends State<DoctorRequestsScreen> {
         final status = _tabs[_tab].$1;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('طلبات الدكاترة'),
+            title: const Text('طلبات الأطباء'),
             actions: [
               IconButton(
                 tooltip: 'تسجيل الخروج',
@@ -300,7 +300,7 @@ class _PanelState extends State<_Panel> {
       },
       style: AppTextStyles.body,
       decoration: fieldDecoration.copyWith(
-        hintText: 'ابحثي بالاسم أو الإيميل أو التخصص',
+        hintText: 'ابحث بالاسم أو البريد الإلكتروني أو التخصص',
         hintStyle: AppTextStyles.bodySecondary,
         prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
         suffixIcon: _c.text.isEmpty
@@ -319,7 +319,7 @@ class _PanelState extends State<_Panel> {
     final filter = LayoutBuilder(builder: (context, c) {
       final selected = state.specialty;
       return PopupMenuButton<String>(
-        tooltip: 'فلترة بالتخصص',
+        tooltip: 'تصفية حسب التخصص',
         position: PopupMenuPosition.under,
         color: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -379,7 +379,7 @@ class _PanelState extends State<_Panel> {
         setState(() {});
       },
       icon: const Icon(Icons.filter_alt_off, size: 18),
-      label: const Text('مسح الفلاتر'),
+      label: const Text('مسح التصفية'),
     )
         : null;
 
@@ -458,8 +458,8 @@ class _Empty extends StatelessWidget {
 
   String get _text => switch (status) {
     DoctorRequestStatus.pending => 'لا توجد طلبات قيد المراجعة.',
-    DoctorRequestStatus.approved => 'لا يوجد دكاترة مقبولون بعد.',
-    DoctorRequestStatus.suspended => 'لا يوجد دكاترة موقوفون.',
+    DoctorRequestStatus.approved => 'لا يوجد أطباء مقبولون بعد.',
+    DoctorRequestStatus.suspended => 'لا يوجد أطباء موقوفون.',
     DoctorRequestStatus.rejected => 'لا توجد طلبات مرفوضة.',
   };
 
