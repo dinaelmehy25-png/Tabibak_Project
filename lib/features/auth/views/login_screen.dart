@@ -15,7 +15,6 @@ import '../cubits/auth_cubit.dart';
 import '../cubits/auth_state.dart';
 import 'account_type_screen.dart';
 import 'forgot_password_screen.dart';
-import 'temp_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -177,11 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             } else if (state is AuthPendingApproval) {
                               AppToast.show(context, 'لا يزال حسابك قيد المراجعة');
                             } else if (state is AuthSuccess) {
-                              // TODO(after-merge):
-                              // Get.offAll(() => state.user.role.homeScreen);
-                              Get.offAll(
-                                    () => TempHomeScreen(role: state.user.role),
-                              );
+                              Get.offAll(() => state.user.role.homeScreen);
                             }
                           },
                           builder: (context, state) {
