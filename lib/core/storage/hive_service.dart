@@ -1,6 +1,8 @@
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../constants/user_role.dart';
+import '../../features/patient/models/medical_record_model.dart';
+import '../../features/patient/models/patient_model.dart';
 
 /// Local database (Hive). Call [init] once in main() before runApp.
 ///
@@ -22,6 +24,8 @@ class HiveService {
   static const doctorDashboard = 'doctor_dashboard';
   static const clinicAssistants = 'clinic_assistants';
   static const medicineGuide = 'medicine_guide';
+  static const patientProfile = 'patient_profile';
+  static const favoriteDoctors = 'favorite_doctors';
 
   /// Boxes that hold the signed-in doctor's own data.
   /// They are cleared on logout.
@@ -30,6 +34,8 @@ class HiveService {
     doctorDashboard,
     clinicAssistants,
     medicineGuide,
+    patientProfile,
+    favoriteDoctors,
   ];
 
   static Future<void> init() async {
@@ -76,8 +82,7 @@ class HiveService {
 
   static const _tokenKey = 'access_token';
 
-  static String? get accessToken =>
-      box(session).get(_tokenKey) as String?;
+  static String? get accessToken => box(session).get(_tokenKey) as String?;
 
   static Future<void> saveToken(String token) =>
       box(session).put(_tokenKey, token);
@@ -95,4 +100,58 @@ class HiveService {
       await box(name).clear();
     }
   }
+  // ── Patient ────────────────────────────────────────────────────────────
+  // Logout does NOT delete the patient data below.
+
+  // Patient profile → box: patientProfile, key: 'profile'
+  static const _profileKey = 'profile';
+
+  /// Saved profile, or null if nothing was saved yet.
+  static PatientProfileModel? getPatientProfile() {
+    final data = box(patientProfile).get(_profileKey);
+    if (data == null) return null;
+    return PatientProfileModel.fromMap(Map<String, dynamic>.from(data));
+  }
+
+  /// Adds the profile the first time, and overwrites it after that (edit).
+  static Future<void> savePatientProfile(PatientProfileModel profile) =>
+      box(patientProfile).put(_profileKey, profile.toMap());
+
+  static Future<void> deletePatientProfile() =>
+      box(patientProfile).delete(_profileKey);
+
+  // Medical records → box: medicalRecords, key: 'records' (a list of Maps)
+  static const _recordsKey = 'records';
+
+  /// Saved records, or null if they were never saved (first app run).
+  static List<MedicalRecordModel>? getMedicalRecords() {
+    final data = box(medicalRecords).get(_recordsKey);
+    if (data == null) return null;
+    return (data as List)
+        .map((item) =>
+            MedicalRecordModel.fromMap(Map<String, dynamic>.from(item)))
+        .toList();
+  }
+
+  static Future<void> saveMedicalRecords(List<MedicalRecordModel> records) =>
+      box(medicalRecords)
+          .put(_recordsKey, records.map((r) => r.toMap()).toList());
+
+  static Future<void> addMedicalRecord(MedicalRecordModel record) =>
+      saveMedicalRecords([record, ...?getMedicalRecords()]);
+
+  static Future<void> deleteMedicalRecord(String id) => saveMedicalRecords(
+      (getMedicalRecords() ?? []).where((r) => r.id != id).toList());
+
+  // Favourite doctors → box: favoriteDoctors, key: 'ids'
+  static const _favoritesKey = 'ids';
+
+  static Set<String> getFavoriteDoctorIds() {
+    final data = box(favoriteDoctors).get(_favoritesKey);
+    if (data == null) return {};
+    return Set<String>.from(data as List);
+  }
+
+  static Future<void> saveFavoriteDoctorIds(Set<String> ids) =>
+      box(favoriteDoctors).put(_favoritesKey, ids.toList());
 }
