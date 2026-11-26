@@ -42,7 +42,7 @@ extension Validator on String? {
 
   String? get validateAge {
     final n = int.tryParse((this ?? '').trim());
-    return (n == null || n < 0 || n > 120) ? 'أدخل سناً صحيحاً' : null;
+    return (n == null || n < 1 || n > 120) ? 'أدخل سناً صحيحاً' : null;
   }
 
   String? get validateOtp6 => RegExp(r'^\d{6}$').hasMatch(this ?? '')
@@ -52,5 +52,21 @@ extension Validator on String? {
   String? get validatePrice {
     final n = num.tryParse((this ?? '').trim());
     return (n == null || n <= 0) ? 'أدخل سعراً صحيحاً' : null;
+  }
+  /// Whole number inside [min]..[max] (inclusive). Default message is English
+  /// to match the auth screens; pass [msg] to change it.
+  String? validateIntBetween(int min, int max,
+      [String msg = 'أدخل رقمًا صحيحًا']) {
+    final n = int.tryParse((this ?? '').trim());
+    return (n == null || n < min || n > max) ? msg : null;
+  }
+
+  /// Syndicate license number: letters, digits, - / # , at least 4 chars.
+  String? get validateLicenseNumber {
+    final value = (this ?? '').trim();
+    if (value.isEmpty) return 'من فضلك أدخل رقم الترخيص';
+    return RegExp(r'^[A-Za-z0-9\-/#]{4,}$').hasMatch(value)
+        ? null
+        : 'أدخل رقم ترخيص صحيح';
   }
 }

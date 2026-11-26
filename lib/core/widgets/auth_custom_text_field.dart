@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 
 /// Field with the label shown ABOVE it, full rounded border (12px).
-class CustomTextField extends StatefulWidget {
-  const CustomTextField({
+class AuthTextField extends StatefulWidget {
+  const AuthTextField({
     super.key,
     required this.label,
     String? hintText,
@@ -48,10 +48,10 @@ class CustomTextField extends StatefulWidget {
   final TextDirection? textDirection;
 
   @override
-  State<CustomTextField> createState() => _CustomTextFieldState();
+  State<AuthTextField> createState() => _AuthTextFieldState();
 }
 
-class _CustomTextFieldState extends State<CustomTextField> {
+class _AuthTextFieldState extends State<AuthTextField> {
   bool _obscure = true;
 
   OutlineInputBorder _border(Color color, [double width = 1]) =>
