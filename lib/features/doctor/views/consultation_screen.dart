@@ -328,6 +328,14 @@ class _MedicalSessionView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            CustomButton(
+              label: 'تحويل للمتابعة / طلب تحاليل',
+              icon: Icons.hourglass_bottom_rounded,
+              variant: ButtonVariant.outline,
+              height: 44,
+              onPressed: () =>
+                  cubit.notify('الانتقال إلى طلب التحاليل / المتابعة'),
+            ),
             const SizedBox(height: 8),
             CustomButton(
               label: 'إنهاء الجلسة واستدعاء المريض التالي',
@@ -536,7 +544,6 @@ class _PrescriptionActionCard extends StatelessWidget {
     required this.buttonLabel,
     required this.buttonIcon,
     required this.onPressed,
-    this.buttonColor,
   });
 
   final IconData icon;
@@ -545,11 +552,10 @@ class _PrescriptionActionCard extends StatelessWidget {
   final String buttonLabel;
   final IconData buttonIcon;
   final VoidCallback onPressed;
-  final Color? buttonColor;
 
   @override
   Widget build(BuildContext context) {
-    final color = buttonColor ?? AppColors.primary;
+    final color = AppColors.primary;
 
     return SectionCard(
       padding: const EdgeInsets.all(16),

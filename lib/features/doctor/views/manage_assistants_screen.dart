@@ -477,7 +477,6 @@ class _Assistant {
     required this.since,
     required this.presence,
     required this.permissions,
-    this.enabled = true,
   });
 
   final int id;
@@ -485,7 +484,7 @@ class _Assistant {
   final String since;
   final String presence;
   final List<String> permissions;
-  bool enabled;
+  bool enabled = true;
   bool confirmingRevoke = false;
 }
 
