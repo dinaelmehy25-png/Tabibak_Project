@@ -12,7 +12,6 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/user_role.dart';
 import '../../../core/storage/hive_service.dart';
 import 'login_screen.dart';
-import 'temp_home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -242,8 +241,7 @@ class _SplashScreenState extends State<SplashScreen>
       if (!mounted) return;
 
       if (check == _SessionCheck.ok) {
-        // TODO(after-merge): Get.offAll(() => role.homeScreen);
-        Get.offAll(() => TempHomeScreen(role: role));
+        Get.offAll(() => role.homeScreen);
         return;
       }
 

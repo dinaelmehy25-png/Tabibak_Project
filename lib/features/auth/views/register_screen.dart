@@ -21,7 +21,6 @@ import '../models/register_request.dart';
 import '../cubits/auth_cubit.dart';
 import '../cubits/auth_state.dart';
 import 'account_type_screen.dart';
-import 'temp_home_screen.dart';
 import 'terms_and_conditions_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -465,11 +464,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               _showPendingDialog();
                             } else if (state is AuthSuccess) {
                               _completed = true;
-                              // TODO(after-merge):
-                              // Get.offAll(() => state.user.role.homeScreen);
-                              Get.offAll(
-                                    () => TempHomeScreen(role: state.user.role),
-                              );
+                              Get.offAll(() => state.user.role.homeScreen);
                             }
                           },
                           builder: (context, state) {
