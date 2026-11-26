@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tabibak/features/doctor/cubit/e_prescription_logic/prescription_cubit.dart';
 import 'package:tabibak/features/doctor/models/e_prescription/prescription_model.dart';
+import 'package:tabibak/features/doctor/models/pharmacy/drug_model.dart';
+import 'package:tabibak/features/doctor/views/pharmacy_catalog_screen.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -59,6 +61,18 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
   void _addCustomTest() {
     _cubit.addTest(_customTest.text);
     _customTest.clear();
+  }
+
+  Future<void> _openCatalog() async {
+    final picked = await Navigator.of(context).push<List<DrugModel>>(
+      MaterialPageRoute(builder: (_) => const MedicineGuideScreen()),
+    );
+    if (!mounted || picked == null || picked.isEmpty) return;
+    for (final d in picked) {
+      _cubit.addMedicine();
+      final id = _cubit.state.prescription!.nextMedicineId - 1;
+      _cubit.editMedicine(id, (m) => m.copyWith(name: d.displayName));
+    }
   }
 
   // ── Build ───────────────────────────────────────────────────────────────
@@ -247,7 +261,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
         trailing: TextButton.icon(
           // TODO: open the pharmacy catalog and add the chosen medicine
           // with _cubit.addMedicine() + editMedicine(...name).
-          onPressed: () => AppToast.show(context, 'يمكن ربط هذا الزر بكتالوج الأدوية'),
+          onPressed: _openCatalog,
           icon: const Icon(Icons.search, size: 18),
           label: Text('كتالوج الأدوية', style: AppTextStyles.caption),
           style: TextButton.styleFrom(foregroundColor: AppColors.primary),

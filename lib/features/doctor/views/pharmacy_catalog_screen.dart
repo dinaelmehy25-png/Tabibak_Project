@@ -374,6 +374,21 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
                         ),
                       ))),
               const SizedBox(height: 14),
+              if (Navigator.of(context).canPop())
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: CustomButton(
+                    label: 'إضافة للروشتة والعودة',
+                    icon: Icons.assignment_turned_in_outlined,
+                    expanded: true,
+                    height: 48,
+                    onPressed: () {
+                      final picked = List<DrugModel>.from(state.picked);
+                      cubit.clearPicked();
+                      Navigator.of(context).pop(picked);
+                    },
+                  ),
+                ),
               SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
