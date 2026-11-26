@@ -1,4 +1,4 @@
-import 'dart:async';
+ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -112,9 +112,23 @@ class NotificationsCubit extends Cubit<NotificationsState> {
                 isRead: true, urgent: false, isDone: true, doneAt: DateTime.now())
             : n,
     ]);
-    // TODO(hook): do the real work here, by kind:
-    //   cancellation  -> WaitlistCubit: notify the people waiting for this slot
-    //   slotAvailable -> AppointmentsCubit: book the slot for the patient
+    // الإلغاء: بلّغ المرضى اللي في القائمة الذكية إن فيه معاد فضي
+    // (تطبيق المريض بيحفظهم في box المواعيد تحت المفتاح smart_waitlist)
+    if (item.kind == NotificationKind.cancellation) {
+      final wl = HiveService.box(HiveService.appointments).get('smart_waitlist');
+      if (wl is List && wl.isNotEmpty) {
+        await addTo(
+          'patient:me',
+          NotificationModel(
+            id: 'slot-${item.id}-${DateTime.now().millisecondsSinceEpoch}',
+            kind: NotificationKind.slotAvailable,
+            title: 'موعد متاح الآن',
+            body: 'تم إخلاء موعد، يمكنك حجزه من قائمة الانتظار الذكية.',
+            createdAt: DateTime.now(),
+          ),
+        );
+      }
+    }
     _say(item.doneMessage ?? 'تم تنفيذ الإجراء');
   }
 

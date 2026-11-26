@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAQWZZO56WbAxpaMKGE3MugRPBfE2IjU7w',
-    appId: '1:422501525931:android:9c317edfb022034936caee',
+    appId: '1:422501525931:android:e2cd6b426032385536caee',
     messagingSenderId: '422501525931',
     projectId: 'tabibak-bfa76',
     storageBucket: 'tabibak-bfa76.firebasestorage.app',

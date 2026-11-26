@@ -1,4 +1,4 @@
-import 'package:hive_flutter/hive_flutter.dart';
+ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../features/patient/models/medical_record_model.dart';
 import '../../features/patient/models/patient_model.dart';
@@ -37,6 +37,7 @@ class HiveService {
     clinicAssistants,
     medicineGuide,
   ];
+  static const queue = 'queue'; // طابور اليوم (المساعد)
 
   static Future<void> init() async {
     await Hive.initFlutter();
@@ -52,6 +53,7 @@ class HiveService {
       ..._doctorBoxes,
       patientProfile,
       favoriteDoctors,
+      queue,
     ]) {
       await Hive.openBox(name);
     }
@@ -80,8 +82,19 @@ class HiveService {
   static Future<void> saveRemember(bool value) =>
       box(session).put(_rememberKey, value);
 
-  // ── API token ───────────────────────────────────────────
+  // ── Profile shown in headers (saved after login) ─────────────────────
+  static const _nameKey = 'user_name';
+  static const _clinicKey = 'clinic_name';
 
+  static String? get userName => box(session).get(_nameKey) as String?;
+  static String? get clinicName => box(session).get(_clinicKey) as String?;
+
+  static Future<void> saveProfile({required String name, String? clinic}) async {
+    await box(session).put(_nameKey, name);
+    if (clinic != null) await box(session).put(_clinicKey, clinic);
+  }
+
+  // ── API token (used by DioClient once the API is connected) ───────────
   static const _tokenKey = 'access_token';
 
   static String? get accessToken => box(session).get(_tokenKey) as String?;
@@ -95,6 +108,9 @@ class HiveService {
     await box(session).delete(_roleKey);
     await box(session).delete(_tokenKey);
     await box(session).delete(_rememberKey);
+    await box(session).delete(_nameKey);
+    await box(session).delete(_clinicKey);
+    await box(queue).clear();
 
     await box(users).clear();
     // Clear doctor's private data.

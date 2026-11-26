@@ -1,0 +1,99 @@
+  import 'dart:async';
+
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/storage/hive_service.dart';
+import '../../../notifications/cubit/notifications_cubit.dart';
+import '../../models/assistant_profile_model.dart';
+import '../../models/queue_control_model.dart';
+import '../../models/assistant_home_demo.dart';
+import '../../models/assistant_home_model.dart';
+
+part 'assistant_home_state.dart';
+
+/// لوحة المساعد: بتقرا طابور اليوم والتنبيهات من Hive، وبتسمع على أي تغيير
+/// فيهم (من أي شاشة) فتتحدث لوحدها. لما الـ API يتوصل، بنبدّل Hive بـ Dio هنا بس.
+class AssistantHomeCubit extends Cubit<AssistantHomeState> {
+  AssistantHomeCubit() : super(const AssistantHomeInitial());
+
+  static const _owner = 'assistant:me'; // نفس مفتاح شاشة التنبيهات
+
+  StreamSubscription<dynamic>? _queueSub;
+  StreamSubscription<dynamic>? _notificationsSub;
+  StreamSubscription<dynamic>? _waitlistSub;
+  StreamSubscription<dynamic>? _sessionSub;
+  Timer? _clock;
+  bool _waitlistExpanded = false;
+
+  Future<void> load() async {
+    emit(const AssistantHomeLoading());
+    try {
+      // بيانات تجريبية للهوم كله (تتشال لما الـ backend يجهز)
+      await AssistantHomeDemo.seedIfEmpty(_owner);
+      _refresh();
+      _queueSub ??= HiveService.box(HiveService.queue).watch().listen((_) => _refresh());
+      _notificationsSub ??=
+          HiveService.box(HiveService.notifications).watch().listen((_) => _refresh());
+      _waitlistSub ??=
+          HiveService.box(HiveService.appointments).watch(key: 'smart_waitlist').listen((_) => _refresh());
+      // الاسم والصورة بيتغيروا من شاشة الملف الشخصي، فنسمع على الـ session
+      _sessionSub ??= HiveService.box(HiveService.session).watch().listen((_) => _refresh());
+      _clock ??= Timer.periodic(const Duration(minutes: 1), (_) => _refresh());
+    } catch (_) {
+      emit(const AssistantHomeFailure('تعذر تحميل بيانات اليوم'));
+    }
+  }
+
+  void _refresh() {
+    final queue = QueueControlModel.load();
+    if (isClosed || queue == null) return;
+    // التنبيهات الغير مقروءة: كل تنبيه Map فيه مفتاح unread
+    final unread = NotificationsCubit.unreadCountOf(_owner);
+    emit(AssistantHomeLoaded(
+      queue: queue,
+      assistantName: HiveService.userName ?? 'المساعد',
+      clinicName: HiveService.clinicName ?? 'العيادة',
+      unreadNotifications: unread,
+      waitlist: WaitlistEntryModel.loadAll(),
+      waitlistExpanded: _waitlistExpanded,
+      avatarPath: AssistantProfileModel.validAvatar(
+          HiveService.box(HiveService.session).get('assistant_avatar') as String?),
+      now: DateTime.now(),
+    ));
+  }
+
+  /// «عرض الكل» / «عرض أقل» في القائمة الذكية.
+  void toggleWaitlist() {
+    _waitlistExpanded = !_waitlistExpanded;
+    _refresh();
+  }
+
+  /// فتح/إغلاق العيادة.
+  Future<void> setClinicOpen(bool open) async {
+    final q = QueueControlModel.load();
+    if (q == null) return;
+    await q.setClinicOpen(open).save(); // الـ watch بيحدّث الشاشة
+  }
+
+  /// يخلّص المريض الحالي ويدخّل التالي. بيرجّع رسالة للمستخدم.
+  Future<String> advance() async {
+    final q = QueueControlModel.load();
+    if (q == null) return 'تعذر تحميل الطابور';
+    if (!q.clinicOpen) return 'العيادة مغلقة';
+    final next = q.next;
+    if (next == null) return 'لا يوجد مرضى بالانتظار';
+    await q.advance().save();
+    return 'دخل المريض #${next.number} إلى العيادة';
+  }
+
+  @override
+  Future<void> close() {
+    _queueSub?.cancel();
+    _notificationsSub?.cancel();
+    _waitlistSub?.cancel();
+    _sessionSub?.cancel();
+    _clock?.cancel();
+    return super.close();
+  }
+}
