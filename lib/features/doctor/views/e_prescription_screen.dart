@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tabibak/features/doctor/cubit/e_prescription_logic/prescription_cubit.dart';
+import 'package:tabibak/features/doctor/models/e_prescription/prescription_model.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -8,8 +10,7 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/avatar.dart';
 import '../../../core/widgets/custom_button.dart';
-import '../cubit/prescription_cubit.dart';
-import '../models/prescription_model.dart';
+
 
 /// شاشة إنشاء روشتة إلكترونية.
 /// فتحها: `Get.to(() => ElectronicPrescriptionScreen(patientId: id, diagnosis: '...'))`
@@ -880,5 +881,4 @@ class _InlineEmptyState extends StatelessWidget {
             ),
           ],
         ),
-      );
-}
+      );}
