@@ -130,8 +130,8 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                     CustomTextField(
                       label: _suspending ? 'سبب الإيقاف (مطلوب)' : 'سبب الرفض (مطلوب)',
                       hint: _suspending
-                          ? 'اكتبي سبب إيقاف الحساب، هيظهر للدكتور'
-                          : 'اكتبي ما يحتاج الدكتور لتصحيحه',
+                          ? 'اكتب سبب إيقاف الحساب، وسيظهر للدكتور'
+                          : 'اكتب ما يحتاج الدكتور إلى تصحيحه',
                       controller: _reason,
                       maxLines: 3,
                       enabled: !busy,
@@ -144,7 +144,7 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                     if (_showReasonError)
                       const Padding(
                         padding: EdgeInsets.only(top: 6),
-                        child: Text('اكتبي السبب أولًا.',
+                        child: Text('يُرجى كتابة السبب أولًا.',
                             style: TextStyle(
                                 fontSize: 12.5, color: AppColors.error)),
                       ),
@@ -294,7 +294,7 @@ class _CardImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url == null || url!.isEmpty) {
-      return _placeholder('لا توجد صورة كارنيه في بيانات العرض');
+      return _placeholder('لا توجد صورة كارنيه لعرضها');
     }
     final imageUrl = url!;
     return MouseRegion(
@@ -317,7 +317,7 @@ class _CardImage extends StatelessWidget {
                 errorBuilder: (_, __, ___) =>
                     _placeholder('تعذّر عرض صورة الكارنيه'),
                 loadingBuilder: (_, child, p) =>
-                p == null ? child : _placeholder('جارٍ التحميل...'),
+                p == null ? child : _placeholder('جارٍ تحميل الصورة...'),
               ),
             ),
             Container(
@@ -332,7 +332,7 @@ class _CardImage extends StatelessWidget {
                 children: [
                   Icon(Icons.zoom_in, size: 16, color: Colors.white),
                   SizedBox(width: 4),
-                  Text('اضغطي للتكبير',
+                  Text('اضغط للتكبير',
                       style: TextStyle(fontSize: 12, color: Colors.white)),
                 ],
               ),
