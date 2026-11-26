@@ -115,7 +115,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                                 _password.text.isEmpty))
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
-                            child: Text('اكتبي البريد وكلمة المرور.',
+                            child: Text('اكتب البريد وكلمة المرور',
                                 style: TextStyle(
                                     fontSize: 12.5, color: AppColors.error)),
                           ),
