@@ -5,6 +5,9 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../doctor/views/doctor_dashboard_screen.dart';
+import '../../doctor/views/manage_assistants_screen.dart';
+import '../../doctor/views/manage_schedule_screen.dart';
 import '../cubit/notifications_cubit.dart';
 import '../models/notification_model.dart';
 import 'notification_kind_ui.dart';
@@ -85,21 +88,36 @@ class _Content extends StatelessWidget {
                     return _NotificationCard(
                       item: item,
                       cardColor: cardColor,
-                      onTap: () => cubit.markRead(item.id),
+                      onTap: () => _openLinkedScreen(context, item),
                       onAction: item.actionLabel == null
                           ? null
-                          : () {
-                              cubit.markRead(item.id);
-                              // TODO: open the screen that matches item.kind
-                              // (e.g. Get.to(() => const ...ReportScreen())).
-                              AppToast.show(context, 'فتح التقرير الطبي لليوم');
-                            },
+                          : () => _openLinkedScreen(context, item),
                     );
                   },
                 ),
         ),
       ],
     );
+  }
+
+  /// صفحة الدكتور المرتبطة بكل نوع تنبيه. null = مفيش صفحة مرتبطة.
+  Widget? _screenFor(NotificationKind kind) => switch (kind) {
+        NotificationKind.dailyReport => const DoctorDashboardScreen(),
+        NotificationKind.cancellation ||
+        NotificationKind.booking ||
+        NotificationKind.appointmentConfirmed ||
+        NotificationKind.scheduleChange =>
+          const ManageScheduleScreen(),
+        NotificationKind.assistantActivity => const ClinicAssistantsScreen(),
+        _ => null,
+      };
+
+  /// الضغط على الكارت أو زراره: تحديد كمقروء وفتح الصفحة المرتبطة لو موجودة.
+  void _openLinkedScreen(BuildContext context, NotificationModel item) {
+    context.read<NotificationsCubit>().markRead(item.id);
+    final screen = _screenFor(item.kind);
+    if (screen == null) return;
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 }
 
