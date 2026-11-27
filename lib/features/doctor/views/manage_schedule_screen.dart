@@ -10,6 +10,7 @@ import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/section_card.dart';
 import '../cubit/manage_schedule_logic/manage_schedule_cubit.dart';
+import 'doctor_navigation.dart';
 import '../models/manage_schedule/schedule_model.dart';
 
 /// إعدادات جدول عمل الطبيب.
@@ -118,6 +119,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.background,
+          bottomNavigationBar: const DoctorBottomNav(currentIndex: 1),
           body: AppBackground(
             child: BlocBuilder<ManageScheduleCubit, ManageScheduleState>(
               builder: (context, state) => switch (state.status) {
