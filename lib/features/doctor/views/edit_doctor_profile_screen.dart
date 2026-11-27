@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -20,6 +21,9 @@ import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../cubit/edit_doctor_profile_logic/edit_doctor_profile_cubit.dart';
 import '../models/edit_doctor_profile/doctor_profile_model.dart';
+import 'doctor_navigation.dart';
+import '../../auth/cubits/auth_cubit.dart';
+import '../../auth/views/login_screen.dart';
 
 enum _PhotoAction { gallery, camera, remove }
 
@@ -179,6 +183,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.background,
+          bottomNavigationBar: const DoctorBottomNav(currentIndex: 3),
           body: AppBackground(
             child: SafeArea(
               child: BlocBuilder<EditDoctorProfileCubit, EditDoctorProfileState>(
@@ -371,6 +376,16 @@ class _EditProfileViewState extends State<_EditProfileView> {
                         : '${p.certificateFileName} · ${_size(p.certificateFileSize ?? 0)}',
                     onUpdateCertificate: _cubit.pickCertificate,
                   ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: CustomButton(
+                      label: 'تسجيل الخروج',
+                      icon: Icons.logout,
+                      variant: ButtonVariant.danger,
+                      height: 48,
+                      onPressed: _logout,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -379,6 +394,12 @@ class _EditProfileViewState extends State<_EditProfileView> {
         _bottomActions(state),
       ],
     );
+  }
+
+  Future<void> _logout() async {
+    final ok = await context.read<AuthCubit>().logout();
+    if (!mounted) return;
+    if (ok) Get.offAll(() => const LoginScreen());
   }
 
   /// Follow-up price may be 0 (free), the visit price may not.
