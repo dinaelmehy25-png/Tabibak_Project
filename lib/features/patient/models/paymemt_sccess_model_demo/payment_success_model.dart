@@ -1,3 +1,4 @@
+import '../../cubit/appointments_cubit_state/appointments_cubit.dart';
 import '../appointmemt_model_demo/appointment_model.dart';
 
 class PaymentSuccessModel {
@@ -30,13 +31,19 @@ class PaymentSuccessModel {
     required AppointmentModel currentModel,
     String? explicitAppointmentId,
     String? fallbackReferenceNumber,
-  }) {
+  }) async {
     final resolvedId = AppointmentModel.resolveId(
       explicitId: explicitAppointmentId,
       appointment: currentModel,
     );
-    return currentModel.copyWith(id: resolvedId).persistConfirmedPayment(
+    final updated = await currentModel
+        .copyWith(id: resolvedId)
+        .persistConfirmedPayment(
           reference: currentModel.referenceNumber ?? fallbackReferenceNumber,
         );
+    // تأكيد الحجز + رقم الطابور الحقيقي من الطابور المشترك (المساعد/الدكتور).
+    // confirmPaid بتتجاهل لو الحجز اتأكد قبل كده، فمفيش رقم مكرر.
+    await AppointmentsCubit().confirmPaid(resolvedId);
+    return updated;
   }
 }

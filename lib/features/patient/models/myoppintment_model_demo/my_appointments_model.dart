@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
-import 'my_appointments_demo.dart';
 
 class MyAppointmentsModel {
   int selectedTabIndex;
@@ -28,17 +27,14 @@ class MyAppointmentsModel {
     final savedQueues = HiveService.getActiveQueues();
     final savedCancelled = HiveService.getCancelledAppointments();
 
+    // مفيش بيانات تجريبية: القوائم الفاضية بتفضل فاضية والشاشة بتعرض
+    /// حالة «لا توجد مواعيد».
     if (savedUpcoming.isEmpty &&
         savedQueues.isEmpty &&
         savedCancelled.isEmpty) {
-      upcomingAppointments = MyAppointmentsDemo.defaultUpcomingMaps()
-          .map((e) => Map.from(e as Map))
-          .toList();
-      activeQueues = MyAppointmentsDemo.defaultActiveQueueMaps()
-          .map((e) => Map.from(e as Map))
-          .toList();
+      upcomingAppointments = [];
+      activeQueues = [];
       cancelledAppointments = [];
-      await persistAll();
     } else {
       upcomingAppointments = savedUpcoming.map((rawItem) {
         final m = rawItem is Map ? Map.from(rawItem) : <dynamic, dynamic>{};

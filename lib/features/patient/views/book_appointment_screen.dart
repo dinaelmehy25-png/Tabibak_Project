@@ -1,19 +1,26 @@
 import 'package:tabibak/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 import '../models/booking_ result_model_demo/booking_appointment_model.dart';
 import '../models/booking_ result_model_demo/booking_demo.dart';
 import '../cubit/bookin_cuibt_state/booking_cubit.dart';
 import '../cubit/bookin_cuibt_state/booking_state.dart';
+import 'patient_navigation.dart';
 import 'payment_screen.dart';
 
 class BookAppointmentScreen extends StatelessWidget {
-  const BookAppointmentScreen({Key? key}) : super(key: key);
+  const BookAppointmentScreen({Key? key, this.doctor}) : super(key: key);
+
+  /// الدكتور المختار من الرئيسية/الدليل/البروفايل. لو null بنستخدم
+  /// BookingDoctor.fallback (نفس بيانات الديمو القديمة).
+  final BookingDoctor? doctor;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => BookingCubit(),
+      create: (context) => BookingCubit(
+          initialAmount: (doctor ?? BookingDoctor.fallback).price.toDouble()),
       child: Scaffold(
         backgroundColor: const Color(0xFFF4F8F8),
         appBar: _buildCustomAppBar(context),
@@ -31,7 +38,8 @@ class BookAppointmentScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            _buildDoctorMiniCard(),
+                            _buildDoctorMiniCard(
+                                doctor ?? BookingDoctor.fallback),
                             const SizedBox(height: 20),
                             const Align(
                               alignment: Alignment.centerRight,
@@ -147,7 +155,7 @@ class BookAppointmentScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDoctorMiniCard() {
+  Widget _buildDoctorMiniCard(BookingDoctor d) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -173,12 +181,12 @@ class BookAppointmentScreen extends StatelessWidget {
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: const [
+              children: [
                 Icon(Icons.star_border_rounded,
                     color: AppColors.primary, size: 16),
                 SizedBox(width: 2),
                 Text(
-                  BookingDemo.doctorRating,
+                  d.ratingLabel,
                   style: TextStyle(
                     color: AppColors.primary,
                     fontSize: 12,
@@ -193,9 +201,9 @@ class BookAppointmentScreen extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
-              children: const [
+              children: [
                 Text(
-                  BookingDemo.doctorName,
+                  d.name,
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: AppColors.primary,
@@ -206,7 +214,7 @@ class BookAppointmentScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  BookingDemo.doctorSpecialty,
+                  d.specialty,
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: Color(0xFF5A6B6B),
@@ -219,7 +227,7 @@ class BookAppointmentScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Text(
-                      BookingDemo.doctorLocation,
+                      d.location,
                       style: TextStyle(
                         color: Color(0xFF5A6B6B),
                         fontSize: 10,
@@ -243,8 +251,8 @@ class BookAppointmentScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
-            child: const Text(
-              BookingDemo.doctorInitials,
+            child: Text(
+              d.initials,
               style: TextStyle(
                 color: AppColors.primary,
                 fontSize: 18,
@@ -283,6 +291,7 @@ class BookAppointmentScreen extends StatelessWidget {
                   BlocProvider.of<BookingCubit>(context),
                   state,
                   fullDateString,
+                  doctor: doctor,
                 );
               },
               child: Container(
@@ -444,6 +453,7 @@ class BookAppointmentScreen extends StatelessWidget {
                 BlocProvider.of<BookingCubit>(context),
                 state,
                 timeStr,
+                doctor: doctor,
               );
             },
             child: AnimatedContainer(
@@ -581,7 +591,8 @@ class BookAppointmentScreen extends StatelessWidget {
                 elevation: 0,
               ),
               onPressed: () async {
-                await BookingAppointmentModel.joinSmartWaitlist(state);
+                await BookingAppointmentModel.joinSmartWaitlist(state,
+                    doctor: doctor);
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -633,6 +644,7 @@ class BookAppointmentScreen extends StatelessWidget {
           state,
           typeKey,
           fee,
+          doctor: doctor,
         );
       },
       child: AnimatedContainer(
@@ -714,7 +726,7 @@ class BookAppointmentScreen extends StatelessWidget {
                 state: state,
                 isSelected: currentType == 'clinic',
                 typeKey: 'clinic',
-                fee: BookingDemo.clinicConsultationFee,
+                fee: (doctor ?? BookingDoctor.fallback).price.toDouble(),
                 title: 'كشف في العيادة',
                 subtitle: 'الدفع أونلاين',
                 leadingIcon: Icons.apartment,
@@ -727,7 +739,7 @@ class BookAppointmentScreen extends StatelessWidget {
                 state: state,
                 isSelected: currentType == 'clinic_pay_at_clinic',
                 typeKey: 'clinic_pay_at_clinic',
-                fee: BookingDemo.clinicConsultationFee,
+                fee: (doctor ?? BookingDoctor.fallback).price.toDouble(),
                 title: 'كشف في العيادة',
                 subtitle: 'الدفع في العيادة',
                 leadingIcon: Icons.apartment,
@@ -820,8 +832,26 @@ class BookAppointmentScreen extends StatelessWidget {
               onPressed: state.selectedTime == null
                   ? null
                   : () async {
+                      // الدفع في العيادة: طلب كاش يوصل للمساعد، ومفيش دفع أونلاين
+                      if (state.consultationType == 'clinic_pay_at_clinic') {
+                        await BookingAppointmentModel.submitClinicCashRequest(
+                            state,
+                            doctor: doctor);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'تم إرسال طلب الحجز للعيادة، وهيوصلك إشعار بالتأكيد',
+                              style: TextStyle(fontFamily: 'Cairo'),
+                            ),
+                          ),
+                        );
+                        PatientNavigation.openMyAppointmentsAfterFlow();
+                        return;
+                      }
                       final String appointmentId = await BookingAppointmentModel
-                          .persistBookingDraftAndAppointment(state);
+                          .persistBookingDraftAndAppointment(state,
+                              doctor: doctor);
                       if (!context.mounted) return;
                       Navigator.push(
                         context,
@@ -841,7 +871,9 @@ class BookAppointmentScreen extends StatelessWidget {
                   Text(
                     state.selectedTime == null
                         ? 'اختر موعداً للمتابعة'
-                        : 'تأكيد الحجز والإحالة للدفع',
+                        : (state.consultationType == 'clinic_pay_at_clinic'
+                            ? 'تأكيد الحجز'
+                            : 'تأكيد الحجز والإحالة للدفع'),
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 14,

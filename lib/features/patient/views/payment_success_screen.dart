@@ -1,9 +1,9 @@
 import 'package:tabibak/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:tabibak/features/patient/models/paymemt_sccess_model_demo/payment_success_demo.dart';
-import 'package:tabibak/features/patient/views/my_appointments_waitlist_screen.dart';
 import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/paymemt_sccess_model_demo/payment_success_model.dart';
+import 'patient_navigation.dart';
 
 class PaymentSuccessScreen extends StatefulWidget {
   final String doctorName;
@@ -129,14 +129,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const MyAppointmentsScreen(),
-                      ),
-                    );
-                  },
+                  onPressed: PatientNavigation.openMyAppointmentsAfterFlow,
                   child: const Text(
                     'عرض مواعيدي',
                     style: TextStyle(

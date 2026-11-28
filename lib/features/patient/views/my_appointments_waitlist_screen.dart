@@ -1,9 +1,19 @@
+import 'dart:async';
+
 import 'package:tabibak/core/constants/app_colors.dart';
+import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:flutter/material.dart';
+import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/myoppintment_model_demo/my_appointments_demo.dart';
 import '../models/myoppintment_model_demo/my_appointments_model.dart';
 import 'live_queue_tracking_screen.dart';
 import 'payment_screen.dart';
+
+/// «دورك الحالي: رقم 7» → «7»
+String? _queueNumberFromText(String? text) {
+  if (text == null) return null;
+  return RegExp(r'(\d+)').firstMatch(text)?.group(1);
+}
 
 class MyAppointmentsScreen extends StatefulWidget {
   const MyAppointmentsScreen({Key? key}) : super(key: key);
@@ -14,11 +24,22 @@ class MyAppointmentsScreen extends StatefulWidget {
 
 class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
   final MyAppointmentsModel _model = MyAppointmentsModel();
+  StreamSubscription<dynamic>? _hiveSub;
 
   @override
   void initState() {
     super.initState();
     _loadFromHive();
+    // أي تغيير في المواعيد (تأكيد دفع، مزامنة Firestore) يحدّث القوائم لحظيًا
+    _hiveSub = HiveService.box(HiveService.appointments)
+        .watch()
+        .listen((_) => _loadFromHive());
+  }
+
+  @override
+  void dispose() {
+    _hiveSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadFromHive() async {
@@ -1188,7 +1209,22 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const LiveQueueTrackingScreen(),
+                          builder: (context) => LiveQueueTrackingScreen(
+                            appointment: AppointmentModel(
+                              id: widget.appointmentId,
+                              doctorName: widget.doctorName,
+                              specialty: widget.specialty,
+                              location: widget.location,
+                              doctorIcon: widget.doctorIcon,
+                              dateLabel: widget.dateTimeText,
+                              timeLabel: '',
+                              visitType: 'كشف',
+                              price: widget.consultationFee,
+                              status: AppointmentStatus.upcoming,
+                              queueNumber:
+                                  _queueNumberFromText(widget.queueText),
+                            ),
+                          ),
                         ),
                       );
                     } else {

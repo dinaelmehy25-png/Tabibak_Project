@@ -29,27 +29,107 @@ class LiveQueueModel {
     required this.doctorIcon,
   });
 
+  // متوسط مدة الكشف وقيمة التأخير (ثوابت تقديرية)
+  static const int minutesPerPatient = 15;
+  static const int delayMinutes = 10;
+
   factory LiveQueueModel.initial({AppointmentModel? appointment}) {
     final appt = appointment;
-    return LiveQueueModel(
+    // بيانات الدكتور من الحجز نفسه، أو من آخر حجز مؤكد، وإلا الافتراضي القديم
+    final fallback = _latestQueuedAppointment();
+    String pick(String? a, String? b, String c) {
+      if (a != null && a.trim().isNotEmpty) return a.trim();
+      if (b != null && b.trim().isNotEmpty) return b.trim();
+      return c;
+    }
+
+    final model = LiveQueueModel(
       isAlertEnabled: HiveService.getQueueAlertEnabled(),
       isDelayed10Min: HiveService.getQueueDelayed10Min(),
-      doctorName: (appt != null && appt.doctorName.trim().isNotEmpty)
-          ? appt.doctorName.trim()
-          : LiveQueueDemo.defaultDoctorName,
-      specialty: (appt != null && appt.specialty.trim().isNotEmpty)
-          ? appt.specialty.trim()
-          : LiveQueueDemo.defaultSpecialty,
-      location: (appt != null && appt.location.trim().isNotEmpty)
-          ? appt.location.trim()
-          : LiveQueueDemo.defaultLocation,
-      doctorIcon: (appt != null && appt.doctorIcon.trim().isNotEmpty)
-          ? appt.doctorIcon.trim()
-          : LiveQueueDemo.defaultDoctorIcon,
-      myTicketNumber: LiveQueueDemo.defaultMyTicketNumber,
-      currentServingNumber: LiveQueueDemo.defaultCurrentServingNumber,
-      totalTickets: LiveQueueDemo.defaultTotalTickets,
+      doctorName: pick(appt?.doctorName, fallback?['doctorName']?.toString(),
+          LiveQueueDemo.defaultDoctorName),
+      specialty: pick(appt?.specialty, fallback?['specialty']?.toString(),
+          LiveQueueDemo.defaultSpecialty),
+      location: pick(appt?.location, fallback?['location']?.toString(),
+          LiveQueueDemo.defaultLocation),
+      doctorIcon: pick(appt?.doctorIcon, fallback?['doctorIcon']?.toString(),
+          LiveQueueDemo.defaultDoctorIcon),
+      myTicketNumber: _myTicketNumber(appt, fallback),
+      currentServingNumber: 0,
+      totalTickets: 0,
     );
+    model.refreshFromQueue();
+    return model;
+  }
+
+  /// آخر موعد مؤكد (ليه رقم في الطابور) من مواعيد المريض.
+  static Map? _latestQueuedAppointment() {
+    for (final raw in HiveService.getUpcomingAppointments()) {
+      if (raw is Map && raw['hasQueue'] == true) return raw;
+    }
+    return null;
+  }
+
+  /// رقم تذكرة المريض: من الحجز المعروض، أو من آخر حجز مؤكد.
+  static int _myTicketNumber(AppointmentModel? appt, Map? fallback) {
+    final fromAppt = int.tryParse(appt?.queueNumber ?? '');
+    if (fromAppt != null) return fromAppt;
+    if (fallback != null) {
+      final n = fallback['queueNumber'];
+      if (n is num) return n.toInt();
+      final parsed = int.tryParse('$n');
+      if (parsed != null) return parsed;
+      // «دورك الحالي: رقم 7» → 7
+      final match =
+          RegExp(r'(\d+)').firstMatch(fallback['queueText']?.toString() ?? '');
+      if (match != null) return int.parse(match.group(1)!);
+    }
+    return 0;
+  }
+
+  /// قراءة طابور النهارده من Hive (بيتزامن مع Firestore عن طريق
+  /// ClinicSyncService، فبيتحدث لحظيًا مع شاشة المساعد).
+  static Map? _queueMap() {
+    final raw = HiveService.box(HiveService.queue).get('today');
+    return raw is Map ? raw : null;
+  }
+
+  static int? _numOf(Object? entry) {
+    if (entry is! Map) return null;
+    return (entry['number'] as num?)?.toInt();
+  }
+
+  /// يعيد حساب «اللي جوه دلوقتي» وإجمالي التذاكر من الطابور الحقيقي.
+  /// بتتنادى أول ما الشاشة تتفتح ومع أي تغيير في الطابور.
+  void refreshFromQueue() {
+    final q = _queueMap();
+    if (q == null) return;
+
+    final current = _numOf(q['current']);
+    final done = [
+      for (final e in (q['done'] as List? ?? const [])) _numOf(e),
+    ].whereType<int>().toList();
+    final waiting = [
+      for (final e in (q['waiting'] as List? ?? const [])) _numOf(e),
+    ].whereType<int>().toList();
+    final next = _numOf(q['next']);
+    final absent = [
+      for (final e in (q['absent'] as List? ?? const [])) _numOf(e),
+    ].whereType<int>().toList();
+
+    // اللي بيتكشف عليه دلوقتي، وإلا آخر واحد خلّص
+    currentServingNumber = current ?? (done.isNotEmpty ? done.first : 0);
+
+    // إجمالي التذاكر = أكبر رقم اتسحب النهارده
+    final all = [
+      if (current != null) current,
+      if (next != null) next,
+      ...waiting,
+      ...done,
+      ...absent,
+      myTicketNumber,
+    ];
+    totalTickets = all.fold<int>(0, (m, n) => n > m ? n : m);
   }
 
   double get queueProgress {
@@ -71,25 +151,21 @@ class LiveQueueModel {
 
   String get estimatedMinutesText {
     if (remainingPatients <= 0) return 'الآن';
-    final base =
-        (remainingPatients * LiveQueueDemo.minutesPerPatient).clamp(5, 120);
-    final minutes = isDelayed10Min ? base + LiveQueueDemo.delayMinutes : base;
+    final base = (remainingPatients * minutesPerPatient).clamp(5, 120);
+    final minutes = isDelayed10Min ? base + delayMinutes : base;
     return '~$minutes دقيقة';
   }
 
+  /// «(05:15 م)» محسوبة من الوقت الحالي + عدد المنتظرين.
   String get estimatedTimeLabel {
-    if (remainingPatients <= 0) return LiveQueueDemo.nowTimeLabel;
-    return isDelayed10Min
-        ? LiveQueueDemo.delayedEstimatedTimeLabel
-        : LiveQueueDemo.normalEstimatedTimeLabel;
-  }
-
-  void advanceServingDemo() {
-    if (currentServingNumber < totalTickets) {
-      currentServingNumber += 1;
-    } else {
-      currentServingNumber = LiveQueueDemo.defaultCurrentServingNumber;
-    }
+    if (remainingPatients <= 0) return '';
+    final base = (remainingPatients * minutesPerPatient).clamp(5, 120);
+    final minutes = isDelayed10Min ? base + delayMinutes : base;
+    final t = DateTime.now().add(Duration(minutes: minutes));
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final hh = h.toString().padLeft(2, '0');
+    final mm = t.minute.toString().padLeft(2, '0');
+    return '($hh:$mm ${t.hour >= 12 ? 'م' : 'ص'})';
   }
 
   Future<void> updateAlertEnabled(bool enabled) async {

@@ -4,11 +4,11 @@ import 'booking_state.dart';
 
 // --- Cubit (ViewModel) ---
 class BookingCubit extends Cubit<BookingState> {
-  BookingCubit()
+  BookingCubit({double? initialAmount})
       : super(BookingLoaded(
             selectedDate: '17 أكتوبر',
             consultationType: 'clinic',
-            totalAmount: 350.0));
+            totalAmount: initialAmount ?? 350.0));
 
   void selectDate(String date) {
     if (state is BookingLoaded) {

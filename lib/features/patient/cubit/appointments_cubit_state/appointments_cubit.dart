@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 
 import 'appointments_state.dart';
@@ -19,6 +20,9 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
     required String dateText,
     required String timeText,
     required double consultationFee,
+    String statusText = 'بانتظار الدفع',
+    String primaryButtonText = 'أكمل الدفع',
+    int? statusColorValue,
   }) async {
     final current = HiveService.getUpcomingAppointments();
     final id = DateTime.now().millisecondsSinceEpoch.toString();
@@ -29,21 +33,22 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
       'specialty': specialty,
       'location': location,
       'doctorIcon': '👨‍⚕️',
-      'statusText': 'بانتظار الدفع',
-      'statusColorValue': _pendingColor,
+      'statusText': statusText,
+      'statusColorValue': statusColorValue ?? _pendingColor,
       'dateTimeText': '$dateText - $timeText',
       'dateText': dateText,
       'hasQueue': false,
-      'primaryButtonText': 'أكمل الدفع',
+      'primaryButtonText': primaryButtonText,
       'consultationFee': consultationFee,
     });
 
     await HiveService.saveUpcomingAppointments(current);
+    await ClinicSyncService.pushAppointments(current);
     return id;
   }
 
-  /// بعد الدفع: الحجز يبقى مؤكد، والمريض ياخد رقم في الطابور
-  /// (آخر رقم مؤكد لنفس الدكتور في نفس اليوم + 1) بدل 4 من 12 الثابتة.
+  /// بعد الدفع: الحجز يبقى مؤكد، والمريض ياخد رقم حقيقي من الطابور
+  /// المشترك في Firestore (نفس الرقم اللي المساعد والدكتور شايفينه).
   Future<void> confirmPaid(String appointmentId) async {
     final current = HiveService.getUpcomingAppointments();
     if (current.isEmpty) return;
@@ -56,14 +61,30 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
         .map(asMap)
         .firstWhere((m) => m['id'] == appointmentId, orElse: () => {});
     if (target.isEmpty) return;
+    // اتأكد قبل كده (صفحة النجاح ممكن تتنادى مرتين): منضيفش رقم تاني.
+    if (target['hasQueue'] == true) return;
 
-    final sameDayConfirmed = current.map(asMap).where((m) =>
-        m['id'] != appointmentId &&
-        m['hasQueue'] == true &&
-        m['doctorName'] == target['doctorName'] &&
-        (m['dateText'] ?? m['dateTimeText']) ==
-            (target['dateText'] ?? target['dateTimeText']));
-    final number = sameDayConfirmed.length + 1;
+    // المحاولة الأولى: رقم من الطابور المشترك (Firestore transaction).
+    // لو مفيش نت: عدّ محلي (المؤكدين لنفس الدكتور في نفس اليوم + 1).
+    final profileName = HiveService.getPatientProfile()?.fullName.trim();
+    int? number = await ClinicSyncService.enqueuePatientRemote(
+      patientName: (profileName != null && profileName.isNotEmpty)
+          ? profileName
+          : 'مريض',
+      payment: 'online',
+      visitType: 'كشف جديد',
+      fee: ((target['consultationFee'] as num?) ?? 0).toInt(),
+    );
+    number ??= current
+            .map(asMap)
+            .where((m) =>
+                m['id'] != appointmentId &&
+                m['hasQueue'] == true &&
+                m['doctorName'] == target['doctorName'] &&
+                (m['dateText'] ?? m['dateTimeText']) ==
+                    (target['dateText'] ?? target['dateTimeText']))
+            .length +
+        1;
 
     final updated = [
       for (final raw in current)
@@ -73,6 +94,7 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
                 'statusText': 'مؤكد',
                 'statusColorValue': _confirmedColor,
                 'hasQueue': true,
+                'queueNumber': number,
                 'queueText': 'دورك الحالي: رقم $number',
                 'totalQueueText': 'من $number',
                 'progressValue': (number - 1) / number,
@@ -81,6 +103,7 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
     ];
 
     await HiveService.saveUpcomingAppointments(updated);
+    await ClinicSyncService.pushAppointments(updated);
   }
 
   /// الانضمام لقايمة الانتظار الذكية. قايمة واحدة بس (my_active_queues).
