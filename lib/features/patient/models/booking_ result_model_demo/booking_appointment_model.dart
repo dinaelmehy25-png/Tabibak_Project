@@ -1,30 +1,28 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
+import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 
+import '../../cubit/appointments_cubit_state/appointments_cubit.dart';
 import '../../cubit/bookin_cuibt_state/booking_cubit.dart';
 import '../../cubit/bookin_cuibt_state/booking_state.dart';
 import '../appointmemt_model_demo/appointment_model.dart';
 
 class BookingAppointmentModel {
-  static const String defaultDoctorName = 'د. أحمد حسام';
-  static const String defaultSpecialty = 'استشاري أمراض القلب والأوعية الدموية';
-  static const String defaultLocation = 'مدينة نصر، القاهرة';
   static const String defaultTimeLabel = '05:00 م';
   static const String fallbackDateLabel = 'الخميس 22 أكتوبر';
 
   static AppointmentModel buildDraftModel(
     BookingLoaded state, {
     String id = '',
-    String doctorName = defaultDoctorName,
-    String specialty = defaultSpecialty,
-    String location = defaultLocation,
+    BookingDoctor? doctor,
   }) {
+    final d = doctor ?? BookingDoctor.fallback;
     final timeStr = state.selectedTime ?? defaultTimeLabel;
     return AppointmentModel.legacy(
       id: id,
-      doctorName: doctorName,
-      specialty: specialty,
-      location: location,
+      doctorName: d.name,
+      specialty: d.specialty,
+      location: d.location,
       dateText: state.selectedDate,
       timeText: timeStr,
       consultationType: state.consultationType,
@@ -36,42 +34,107 @@ class BookingAppointmentModel {
   static Future<void> saveDraftFromState(
     BookingLoaded state, {
     String id = '',
+    BookingDoctor? doctor,
   }) async {
-    final model = buildDraftModel(state, id: id);
+    final model = buildDraftModel(state, id: id, doctor: doctor);
     await HiveService.saveBookingDraft(model.toMap());
   }
 
+  /// حجز بالدفع أونلاين: بيسجّل الموعد «بانتظار الدفع» (عن طريق
+  /// AppointmentsCubit، فبيتزامن مع Firestore) وبيحفظ المسودة.
+  /// بيرجّع الـ id اللي شاشة الدفع محتاجاه.
   static Future<String> persistBookingDraftAndAppointment(
-    BookingLoaded state,
-  ) async {
-    final draftModel = buildDraftModel(state);
+    BookingLoaded state, {
+    BookingDoctor? doctor,
+  }) async {
+    final d = doctor ?? BookingDoctor.fallback;
     final String appointmentId =
-        await HiveService.addUpcomingAppointmentFromBooking(
-      doctorName: draftModel.doctorName,
-      specialty: draftModel.specialty,
-      location: draftModel.location,
-      dateText: draftModel.dateText,
-      timeText: draftModel.timeText,
-      consultationFee: draftModel.consultationFee,
+        await AppointmentsCubit().addPendingAppointment(
+      doctorName: d.name,
+      specialty: d.specialty,
+      location: d.location,
+      dateText: state.selectedDate,
+      timeText: state.selectedTime ?? defaultTimeLabel,
+      consultationFee: state.totalAmount,
     );
 
-    final persistedModel = draftModel.copyWith(id: appointmentId);
+    final persistedModel = buildDraftModel(state, id: appointmentId, doctor: d);
     await HiveService.saveBookingDraft(persistedModel.toMap());
 
     return appointmentId;
   }
 
-  static Future<void> joinSmartWaitlist(BookingLoaded state) async {
+  /// كشف بالدفع في العيادة: الموعد يفضل «بانتظار تأكيد العيادة» + طلب كاش
+  /// يوصل للمساعد (clinics/main/booking_requests عن طريق ClinicSyncService).
+  static Future<String> submitClinicCashRequest(
+    BookingLoaded state, {
+    BookingDoctor? doctor,
+  }) async {
+    final d = doctor ?? BookingDoctor.fallback;
+    final timeStr = state.selectedTime ?? defaultTimeLabel;
+
+    final appointmentId = await AppointmentsCubit().addPendingAppointment(
+      doctorName: d.name,
+      specialty: d.specialty,
+      location: d.location,
+      dateText: state.selectedDate,
+      timeText: timeStr,
+      consultationFee: state.totalAmount,
+      statusText: 'بانتظار تأكيد العيادة',
+      primaryButtonText: 'بانتظار التأكيد',
+    );
+
+    final profileName = HiveService.getPatientProfile()?.fullName.trim();
+    final box = HiveService.box(HiveService.appointments);
+    final requests = List.from(
+        box.get('cash_approval_requests', defaultValue: const []) as List);
+    requests.add({
+      'id': DateTime.now().millisecondsSinceEpoch,
+      'name': (profileName != null && profileName.isNotEmpty)
+          ? profileName
+          : 'مريض',
+      'meta': '',
+      'from_app': true,
+      'time': timeStr,
+      'type': 'كشف جديد',
+      'price': state.totalAmount.round(),
+      'note': 'حجز ${state.selectedDate} - $timeStr مع ${d.name}',
+    });
+    await box.put('cash_approval_requests', requests);
+    await ClinicSyncService.pushBookingRequests(requests);
+
+    return appointmentId;
+  }
+
+  /// الانضمام لقايمة الانتظار الذكية: بيتسجّل باسم المريض ودكتوره المختار،
+  /// بيتزامن مع Firestore (المساعد والدكتور يشوفوه)، وبيظهر كارت في مواعيدي.
+  static Future<void> joinSmartWaitlist(
+    BookingLoaded state, {
+    BookingDoctor? doctor,
+  }) async {
+    final d = doctor ?? BookingDoctor.fallback;
+    final profileName = HiveService.getPatientProfile()?.fullName.trim();
     await HiveService.addToSmartWaitlist({
-      'doctorName': defaultDoctorName,
+      'patientName': (profileName != null && profileName.isNotEmpty)
+          ? profileName
+          : 'مريض',
+      'doctorName': d.name,
       'date': state.selectedDate,
       'consultationType': state.consultationType,
       'joinedAt': DateTime.now().toIso8601String(),
     });
-    await HiveService.addActiveQueueFromWaitlist(
-      doctorName: defaultDoctorName,
-      specialty: defaultSpecialty,
+
+    // مزامنة قائمة الانتظار مع Firestore
+    final box = HiveService.box(HiveService.appointments);
+    await ClinicSyncService.pushWaitlist(
+        List.from(box.get('smart_waitlist', defaultValue: const []) as List));
+
+    // كارت «في الانتظار» في مواعيدي (قايمة واحدة بس: my_active_queues)
+    await AppointmentsCubit().joinWaitlist(
+      doctorName: d.name,
+      specialty: d.specialty,
       requestedDate: state.selectedDate,
+      consultationType: state.consultationType,
       consultationFee: state.totalAmount,
     );
   }
@@ -79,8 +142,9 @@ class BookingAppointmentModel {
   static void onDateSelected(
     BookingCubit cubit,
     BookingLoaded state,
-    String fullDateString,
-  ) {
+    String fullDateString, {
+    BookingDoctor? doctor,
+  }) {
     cubit.selectDate(fullDateString);
     final updatedState = BookingLoaded(
       selectedDate: fullDateString,
@@ -88,14 +152,15 @@ class BookingAppointmentModel {
       consultationType: state.consultationType,
       totalAmount: state.totalAmount,
     );
-    saveDraftFromState(updatedState);
+    saveDraftFromState(updatedState, doctor: doctor);
   }
 
   static void onTimeSelected(
     BookingCubit cubit,
     BookingLoaded state,
-    String timeStr,
-  ) {
+    String timeStr, {
+    BookingDoctor? doctor,
+  }) {
     cubit.selectTime(timeStr);
     final updatedState = BookingLoaded(
       selectedDate: state.selectedDate,
@@ -103,15 +168,16 @@ class BookingAppointmentModel {
       consultationType: state.consultationType,
       totalAmount: state.totalAmount,
     );
-    saveDraftFromState(updatedState);
+    saveDraftFromState(updatedState, doctor: doctor);
   }
 
   static void onConsultationTypeSelected(
     BookingCubit cubit,
     BookingLoaded state,
     String typeKey,
-    double fee,
-  ) {
+    double fee, {
+    BookingDoctor? doctor,
+  }) {
     cubit.selectConsultationType(typeKey, fee);
     final updatedState = BookingLoaded(
       selectedDate: state.selectedDate,
@@ -119,6 +185,6 @@ class BookingAppointmentModel {
       consultationType: typeKey,
       totalAmount: fee,
     );
-    saveDraftFromState(updatedState);
+    saveDraftFromState(updatedState, doctor: doctor);
   }
 }

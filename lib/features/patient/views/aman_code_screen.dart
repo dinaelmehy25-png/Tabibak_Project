@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tabibak/features/patient/models/aman_model_demo/aman_model.dart';
+import 'patient_navigation.dart';
 import '../models/aman_model_demo/aman_code_demo.dart';
 import '../models/appointmemt_model_demo/appointment_model.dart';
 
@@ -272,9 +273,7 @@ class _AmanCodeScreenState extends State<AmanCodeScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () {
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    },
+                    onPressed: PatientNavigation.openMyAppointmentsAfterFlow,
                     child: const Text(
                       'عرض مواعيدي',
                       style: TextStyle(

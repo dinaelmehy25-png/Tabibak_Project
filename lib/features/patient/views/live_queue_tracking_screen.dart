@@ -2,6 +2,7 @@ import 'package:tabibak/core/constants/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:tabibak/core/storage/hive_service.dart';
 
 import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/liveQueue_model_demo/live_queue_model.dart';
@@ -24,16 +25,23 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
   final Set<String> _selectedTickets = {};
   String? _alertBannerText;
   Timer? _alertBannerTimer;
+  StreamSubscription<dynamic>? _queueSub;
 
   @override
   void initState() {
     super.initState();
     _queueModel = LiveQueueModel.initial(appointment: widget.appointment);
     _selectedTickets.add('${_queueModel.myTicketNumber}');
+    // الطابور بيتزامن مع Firestore، فأي حركة من المساعد تظهر هنا لحظيًا
+    _queueSub = HiveService.box(HiveService.queue).watch().listen((_) {
+      if (!mounted) return;
+      setState(() => _queueModel.refreshFromQueue());
+    });
   }
 
   @override
   void dispose() {
+    _queueSub?.cancel();
     _alertBannerTimer?.cancel();
     super.dispose();
   }
@@ -61,10 +69,8 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
     });
   }
 
-  void _advanceQueueDemo() {
-    setState(() {
-      _queueModel.advanceServingDemo();
-    });
+  void _refreshQueue() {
+    setState(() => _queueModel.refreshFromQueue());
   }
 
   void _showDelayConfirmationBottomSheet(BuildContext context) {
@@ -335,7 +341,7 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
                 ),
               ),
               InkWell(
-                onTap: _advanceQueueDemo,
+                onTap: _refreshQueue,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   padding:
@@ -844,21 +850,6 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
                         ],
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Center(
-                  child: TextButton(
-                    onPressed: _advanceQueueDemo,
-                    child: const Text(
-                      '▶ تجربة: تقدّم الطابور بمريض واحد (للعرض فقط)',
-                      style: TextStyle(
-                        color: Color(0xFF5A6B6B),
-                        fontSize: 12,
-                        decoration: TextDecoration.underline,
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
                   ),
                 ),
               ],
