@@ -2,15 +2,16 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/text_styles.dart';
-import '../../../../core/widgets/app_background.dart';
-import '../../../../core/widgets/app_toast.dart';
-import '../../../../core/widgets/app_top_bar.dart';
-import '../../../../core/widgets/avatar.dart';
-import '../../../../core/widgets/status_badge.dart';
-import '../../../../core/widgets/custom_button.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/text_styles.dart';
+import '../../../core/widgets/app_background.dart';
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/app_top_bar.dart';
+import '../../../core/widgets/avatar.dart';
+import '../../../core/widgets/status_badge.dart';
+import 'doctor_navigation.dart';
+import '../../../core/widgets/custom_button.dart';
 class ClinicAssistantsScreen extends StatefulWidget {
   const ClinicAssistantsScreen({super.key});
 
@@ -113,6 +114,7 @@ class _ClinicAssistantsScreenState extends State<ClinicAssistantsScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.background,
+        bottomNavigationBar: const DoctorBottomNav(currentIndex: 2),
         body: Stack(
           children: [
             const AppBackground(child: SizedBox.expand()),

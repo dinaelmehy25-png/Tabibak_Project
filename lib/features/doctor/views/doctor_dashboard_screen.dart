@@ -1,18 +1,19 @@
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/text_styles.dart';
-import '../../../../core/widgets/app_background.dart';
-import '../../../../core/widgets/avatar.dart';
-import '../../../../core/widgets/custom_button.dart';
-import '../../../../core/widgets/section_card.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/text_styles.dart';
+import '../../../core/widgets/app_background.dart';
+import '../../../core/widgets/avatar.dart';
+import '../../../core/widgets/custom_button.dart';
+import '../../../core/widgets/section_card.dart';
 import '../../notifications/views/doctor_notifications_screen.dart';
 import 'consultation_screen.dart';
 import 'manage_assistants_screen.dart';
 import 'manage_schedule_screen.dart';
 import 'pharmacy_catalog_screen.dart';
+import 'doctor_navigation.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
@@ -30,6 +31,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.background,
+        bottomNavigationBar: const DoctorBottomNav(currentIndex: 0),
         body: SafeArea(
           child: AppBackground(
             child: CustomScrollView(
