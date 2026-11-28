@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/app_top_bar.dart';
-import '../../../core/widgets/app_toast.dart';
 import '../cubit/patient_home_logic/patient_home_cubit.dart';
 import '../cubit/patient_home_logic/patient_home_state.dart';
 import '../models/doctor_directory_model.dart';
@@ -21,14 +21,24 @@ TextStyle _text(double size,
       color: color,
     );
 
-/// Booking is not built yet (book_appointment_screen.dart is empty).
-/// TODO: open the booking page with Get.to() once it is built.
-void _bookingNotReady(BuildContext context) =>
-    AppToast.show(context, 'حجز المواعيد غير متاح حالياً');
-
 /// الرئيسية
+///
+/// الكيوبت بيتعمل جوه الشاشة نفسها (مش من برّه) عشان تشتغل من أي نقطة
+/// دخول: ملف تشغيل بيفتحها مباشرة، أو user_role، أو تبويبات النافيجيشن.
 class PatientHomeScreen extends StatelessWidget {
   const PatientHomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => PatientHomeCubit()..loadHome(),
+      child: const _PatientHomeView(),
+    );
+  }
+}
+
+class _PatientHomeView extends StatelessWidget {
+  const _PatientHomeView();
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +170,8 @@ class _HomeContent extends StatelessWidget {
                   // The bookmark there may have changed favourites.
                   cubit.refreshFavorites();
                 },
-                onBook: () => _bookingNotReady(context),
+                onBook: () => PatientNavigation.openBooking(
+                    BookingDoctor.fromDirectory(doctor)),
               ),
             ),
       ],
@@ -231,12 +242,10 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          // TODO: open the notifications screen once it is built.
           RoundIconButton(
             icon: Icons.notifications_none,
             tooltip: 'الإشعارات',
-            onPressed: () =>
-                AppToast.show(context, 'الإشعارات غير متاحة حالياً'),
+            onPressed: PatientNavigation.openAlerts,
           ),
         ],
       ),
@@ -392,7 +401,8 @@ class _BannersState extends State<_Banners> {
                   width: _page == i ? 22 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: _page == i ? AppColors.primary : AppColors.fieldBorder,
+                    color:
+                        _page == i ? AppColors.primary : AppColors.fieldBorder,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -619,8 +629,7 @@ class _DoctorCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(doctor.name,
-                            style: _text(16, bold: true)),
+                        Text(doctor.name, style: _text(16, bold: true)),
                         Text(doctor.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
