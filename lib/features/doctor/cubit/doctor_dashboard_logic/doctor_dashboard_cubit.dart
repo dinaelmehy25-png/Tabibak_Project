@@ -1,9 +1,13 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/doctor/models/doctor_dashboard/doctor_dashboard_model.dart';
+import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
 
 part 'doctor_dashboard_state.dart';
 
@@ -12,6 +16,9 @@ part 'doctor_dashboard_state.dart';
 /// بيعرض الكاش من Hive فورًا (لو موجود) ثم يحدّث من [fetchDashboard].
 /// حاليًا [fetchDashboard] بيرجّع بيانات تجريبية؛ بدّليه بنداء DioClient لما
 /// الـ API يتوصل.
+///
+/// كمان بيقرأ اسم الدكتور وتخصصه وصورته من بروفايله المحفوظ، ويتحدث لوحده
+/// أول ما الدكتور يحفظ تعديلات من شاشة تعديل البروفايل.
 class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   DoctorDashboardCubit({
     Future<DoctorDashboardModel> Function()? fetchDashboard,
@@ -21,16 +28,25 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
 
   final Future<DoctorDashboardModel> Function() _fetchDashboard;
   static const _key = 'current';
+  static const _profileKey = 'profile:me';
+  static const _photoKey = 'photo:me';
   Box get _box => HiveService.box(HiveService.doctorDashboard);
+  Box get _doctors => HiveService.box(HiveService.doctors);
+
+  StreamSubscription<BoxEvent>? _profileSub;
 
   Future<void> load() async {
+    _watchProfile();
+    _syncProfile();
     final cached = _readCache();
     emit(cached == null
-        ? const DoctorDashboardState()
+        ? DoctorDashboardState(profile: state.profile, photo: state.photo)
         : DoctorDashboardState(
             status: DoctorDashboardStatus.loaded,
             dashboard: cached,
             isRefreshing: true,
+            profile: state.profile,
+            photo: state.photo,
           ));
     try {
       final fresh = await _fetchDashboard();
@@ -42,6 +58,8 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
       emit(DoctorDashboardState(
         status: DoctorDashboardStatus.loaded,
         dashboard: merged,
+        profile: state.profile,
+        photo: state.photo,
       ));
       await _persist(merged);
     } catch (_) {
@@ -49,9 +67,11 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
         // عندنا كاش: نكمّل بيه ونوقف مؤشر التحديث.
         emit(state.copyWith(isRefreshing: false));
       } else {
-        emit(const DoctorDashboardState(
+        emit(DoctorDashboardState(
           status: DoctorDashboardStatus.failure,
           errorMessage: 'تعذّر تحميل لوحة التحكم',
+          profile: state.profile,
+          photo: state.photo,
         ));
       }
     }
@@ -72,6 +92,29 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
     await _persist(updated);
   }
 
+  // ── Doctor profile (saved by the edit-profile screen) ───────────────────
+  void _watchProfile() {
+    _profileSub ??= _doctors.watch().listen((event) {
+      if (event.key == _profileKey || event.key == _photoKey) _syncProfile();
+    });
+  }
+
+  void _syncProfile() {
+    try {
+      final raw = _doctors.get(_profileKey);
+      final photo = _doctors.get(_photoKey);
+      emit(state.copyWith(
+        profile: raw is Map
+            ? DoctorProfileModel.fromMap(Map<String, dynamic>.from(raw))
+            : null,
+        photo: photo is Uint8List ? photo : null,
+        clearPhoto: photo is! Uint8List,
+      ));
+    } catch (_) {
+      // بيانات تالفة: نكمّل بالقيم الافتراضية
+    }
+  }
+
   DoctorDashboardModel? _readCache() {
     try {
       final m = _box.get(_key) as Map?;
@@ -82,4 +125,10 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   }
 
   Future<void> _persist(DoctorDashboardModel d) => _box.put(_key, d.toMap());
+
+  @override
+  Future<void> close() {
+    _profileSub?.cancel();
+    return super.close();
+  }
 }

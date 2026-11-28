@@ -10,6 +10,8 @@ class DoctorDashboardState extends Equatable {
     this.message,
     this.messageId = 0,
     this.errorMessage,
+    this.profile,
+    this.photo,
   });
 
   final DoctorDashboardStatus status;
@@ -23,12 +25,19 @@ class DoctorDashboardState extends Equatable {
   final int messageId;
   final String? errorMessage;
 
+  /// بيانات الدكتور المحفوظة من شاشة تعديل البروفايل (الاسم والتخصص) وصورته.
+  final DoctorProfileModel? profile;
+  final Uint8List? photo;
+
   DoctorDashboardState copyWith({
     DoctorDashboardStatus? status,
     DoctorDashboardModel? dashboard,
     bool? isRefreshing,
     String? message,
     String? errorMessage,
+    DoctorProfileModel? profile,
+    Uint8List? photo,
+    bool clearPhoto = false,
   }) =>
       DoctorDashboardState(
         status: status ?? this.status,
@@ -37,9 +46,19 @@ class DoctorDashboardState extends Equatable {
         message: message,
         messageId: message == null ? messageId : messageId + 1,
         errorMessage: errorMessage,
+        profile: profile ?? this.profile,
+        photo: clearPhoto ? null : (photo ?? this.photo),
       );
 
   @override
-  List<Object?> get props =>
-      [status, dashboard, isRefreshing, message, messageId, errorMessage];
+  List<Object?> get props => [
+        status,
+        dashboard,
+        isRefreshing,
+        message,
+        messageId,
+        errorMessage,
+        profile,
+        photo,
+      ];
 }

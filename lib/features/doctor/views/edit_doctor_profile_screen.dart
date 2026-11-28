@@ -376,6 +376,10 @@ class _EditProfileViewState extends State<_EditProfileView> {
                         : '${p.certificateFileName} · ${_size(p.certificateFileSize ?? 0)}',
                     onUpdateCertificate: _cubit.pickCertificate,
                   ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: _LanguageSwitchTile(),
+                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: CustomButton(
@@ -872,6 +876,48 @@ class _DocumentsSectionState extends State<_DocumentsSection> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LanguageSwitchTile extends StatelessWidget {
+  const _LanguageSwitchTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<EditDoctorProfileCubit, EditDoctorProfileState>(
+      buildWhen: (a, b) => a.isArabic != b.isArabic,
+      builder: (context, state) {
+        return SectionCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          borderColor: AppColors.divider,
+          child: Row(
+            children: [
+              const Icon(Icons.language, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'اللغة',
+                  style:
+                      AppTextStyles.body.copyWith(fontWeight: FontWeight.bold),
+                ),
+              ),
+              Text(
+                state.isArabic ? 'العربية' : 'English',
+                style: AppTextStyles.caption
+                    .copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(width: 4),
+              Switch.adaptive(
+                value: state.isArabic,
+                activeColor: AppColors.primary,
+                onChanged: (v) =>
+                    context.read<EditDoctorProfileCubit>().setLanguage(v),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
