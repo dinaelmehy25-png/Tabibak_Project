@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -9,6 +9,7 @@ import '../../../core/widgets/avatar.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../notifications/views/doctor_notifications_screen.dart';
+import '../cubit/doctor_dashboard_logic/doctor_dashboard_cubit.dart';
 import 'consultation_screen.dart';
 import 'manage_assistants_screen.dart';
 import 'manage_schedule_screen.dart';
@@ -27,7 +28,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
+    return BlocProvider(
+      create: (_) => DoctorDashboardCubit()..load(),
+      child: Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.background,
@@ -149,6 +152,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -176,33 +180,50 @@ class _DashboardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Row(
-          children: [
-            const AppAvatar(size: 58, initials: 'أح'),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('أهلاً بك، د. أحمد 👋', style: AppTextStyles.h2),
-                  const SizedBox(height: 3),
-                  Text('عيادة الباطنية - المنوفية',
-                      style: AppTextStyles.bodySecondary),
-                ],
-              ),
-            ),
-            IconButton.filledTonal(
-              tooltip: 'الإشعارات',
-              onPressed: onNotificationsTap,
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary, width: 1.2),
-                fixedSize: const Size(46, 46),
-              ),
-              icon: const Icon(Icons.notifications_none_rounded),
-            ),
-          ],
+        BlocBuilder<DoctorDashboardCubit, DoctorDashboardState>(
+          builder: (context, state) {
+            final profile = state.profile;
+            final photo = state.photo;
+            return Row(
+              children: [
+                AppAvatar(
+                  size: 58,
+                  initials: profile?.initials ?? 'أح',
+                  image: photo == null ? null : MemoryImage(photo),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        profile == null
+                            ? 'أهلاً بك، د. أحمد 👋'
+                            : 'أهلاً بك، ${profile.name} 👋',
+                        style: AppTextStyles.h2,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        profile?.specialty ?? 'عيادة الباطنية - المنوفية',
+                        style: AppTextStyles.bodySecondary,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: 'الإشعارات',
+                  onPressed: onNotificationsTap,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.primary,
+                    side: const BorderSide(color: AppColors.primary, width: 1.2),
+                    fixedSize: const Size(46, 46),
+                  ),
+                  icon: const Icon(Icons.notifications_none_rounded),
+                ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 18),
         SectionCard(

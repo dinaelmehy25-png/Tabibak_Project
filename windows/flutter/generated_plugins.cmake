@@ -3,9 +3,12 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  cloud_firestore
+  facebook_auth_desktop
   file_selector_windows
   firebase_auth
   firebase_core
+  flutter_secure_storage_windows
   permission_handler_windows
 )
 

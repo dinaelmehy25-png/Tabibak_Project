@@ -151,6 +151,9 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
     _say('تم إلغاء التغييرات');
   }
 
+  /// تبديل اللغة (شكل فقط حاليا).
+  void setLanguage(bool isArabic) => emit(state.copyWith(isArabic: isArabic));
+
   /// Show a message from the UI (e.g. validation failed).
   void notify(String text) => _say(text);
 

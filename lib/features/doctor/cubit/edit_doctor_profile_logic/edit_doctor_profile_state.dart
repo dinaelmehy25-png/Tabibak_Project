@@ -14,6 +14,7 @@ class EditDoctorProfileState extends Equatable {
     this.savedPhotoVersion = 0,
     this.message,
     this.messageId = 0,
+    this.isArabic = true,
   });
 
   final ProfileStatus status;
@@ -39,6 +40,9 @@ class EditDoctorProfileState extends Equatable {
   final String? message;
   final int messageId;
 
+  /// شكل فقط حاليا: true = عربي
+  final bool isArabic;
+
   bool get changed => saved != draft || photoVersion != savedPhotoVersion;
 
   EditDoctorProfileState copyWith({
@@ -53,6 +57,7 @@ class EditDoctorProfileState extends Equatable {
     int? savedPhotoVersion,
     String? message,
     int? messageId,
+    bool? isArabic,
   }) {
     return EditDoctorProfileState(
       status: status ?? this.status,
@@ -65,6 +70,7 @@ class EditDoctorProfileState extends Equatable {
       savedPhotoVersion: savedPhotoVersion ?? this.savedPhotoVersion,
       message: message ?? this.message,
       messageId: messageId ?? this.messageId,
+      isArabic: isArabic ?? this.isArabic,
     );
   }
 
@@ -79,5 +85,6 @@ class EditDoctorProfileState extends Equatable {
         savedPhotoVersion,
         message,
         messageId,
+        isArabic,
       ];
 }
