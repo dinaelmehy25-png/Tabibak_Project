@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/widgets/role_bottom_nav.dart';
 import 'doctor_dashboard_screen.dart';
 import 'edit_doctor_profile_screen.dart';
-import 'manage_assistants_screen.dart';
+
 import 'manage_schedule_screen.dart';
 
 /// Page navigation for the Doctor section (same idea as PatientNavigation).
@@ -20,9 +20,8 @@ class DoctorNavigation {
         Get.off(() => const DoctorDashboardScreen());
       case 1:
         Get.off(() => const ManageScheduleScreen());
+    
       case 2:
-        Get.off(() => const ClinicAssistantsScreen());
-      case 3:
         Get.off(() => const EditDoctorProfileScreen());
     }
   }

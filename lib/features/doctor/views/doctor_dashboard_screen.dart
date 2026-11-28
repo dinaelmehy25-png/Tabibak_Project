@@ -10,7 +10,7 @@ import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../notifications/views/doctor_notifications_screen.dart';
 import 'consultation_screen.dart';
-import 'manage_assistants_screen.dart';
+
 import 'manage_schedule_screen.dart';
 import 'pharmacy_catalog_screen.dart';
 import 'doctor_navigation.dart';
@@ -108,14 +108,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: _QuickActionCard(
-                                  icon: Icons.support_agent_rounded,
-                                  title: 'إدارة المساعدين',
-                                  subtitle: 'أكواد الدعوة والصلاحيات',
-                                  onTap: () => _open(const ClinicAssistantsScreen()),
-                                ),
-                              ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: _QuickActionCard(

@@ -6,7 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../doctor/views/doctor_dashboard_screen.dart';
-import '../../doctor/views/manage_assistants_screen.dart';
+
 import '../../doctor/views/manage_schedule_screen.dart';
 import '../cubit/notifications_cubit.dart';
 import '../models/notification_model.dart';
@@ -108,7 +108,7 @@ class _Content extends StatelessWidget {
         NotificationKind.appointmentConfirmed ||
         NotificationKind.scheduleChange =>
           const ManageScheduleScreen(),
-        NotificationKind.assistantActivity => const ClinicAssistantsScreen(),
+
         _ => null,
       };
 
