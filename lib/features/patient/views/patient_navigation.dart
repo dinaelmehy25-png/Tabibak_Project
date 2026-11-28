@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
+import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 
-import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/role_bottom_nav.dart';
+import '../../notifications/views/patient_notifications_screen.dart';
 import '../cubit/doctor_profile_logic/doctor_profile_cubit.dart';
-import '../cubit/patient_home_logic/patient_home_cubit.dart';
+import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/medical_record_model.dart';
+import 'book_appointment_screen.dart';
 import 'doctor_profile_screen.dart';
 import 'doctors_directory_screen.dart';
 import 'document_preview.dart';
+import 'live_queue_tracking_screen.dart';
+import 'my_appointments_waitlist_screen.dart';
 import 'patient_home_screen.dart';
 import 'patient_medical_records_screen.dart';
 import 'patient_profile_screen.dart';
@@ -33,6 +37,32 @@ class PatientNavigation {
     Get.to(() => const DoctorsDirectoryScreen());
   }
 
+  /// Opens حجز موعد مع الدكتور المختار (من الرئيسية/الدليل/البروفايل).
+  static Future<void> openBooking(BookingDoctor doctor) async {
+    await Get.to(() => BookAppointmentScreen(doctor: doctor));
+  }
+
+  /// Opens مواعيدي (القادمة + قائمة الانتظار) كتبويب رئيسي.
+  static void openMyAppointments() {
+    Get.off(() => const MyAppointmentsScreen());
+  }
+
+  /// بعد الحجز/الدفع: بيرجع لأول صفحة (الرئيسية) ويفتح مواعيدي فوقها.
+  static void openMyAppointmentsAfterFlow() {
+    Get.until((route) => route.isFirst);
+    Get.to(() => const MyAppointmentsScreen());
+  }
+
+  /// Opens تتبع الطابور لايف لحجز معيّن (أو آخر حجز مؤكد لو null).
+  static Future<void> openLiveQueue(AppointmentModel? appointment) async {
+    await Get.to(() => LiveQueueTrackingScreen(appointment: appointment));
+  }
+
+  /// Opens الإشعارات (زرار الجرس في الرئيسية).
+  static void openAlerts() {
+    Get.to(() => const PatientAlertsScreen());
+  }
+
   /// Opens the preview page of an image record (معاينة المستند).
   static void openDocumentPreview(MedicalRecordModel record) {
     Get.to(() => DocumentPreviewScreen(record: record));
@@ -47,17 +77,14 @@ class PatientNavigation {
   static void openTab(BuildContext context, int index) {
     switch (index) {
       case 0:
-        Get.off(() => BlocProvider(
-              create: (_) => PatientHomeCubit()..loadHome(),
-              child: const PatientHomeScreen(),
-            ));
+        // شاشة الرئيسية بتعمل الكيوبت بتاعها جواها بنفسها
+        Get.off(() => const PatientHomeScreen());
+      case 1:
+        Get.off(() => const MyAppointmentsScreen());
       case 2:
         Get.to(() => const PatientMedicalRecordsScreen());
       case 3:
         Get.off(() => const PatientProfileScreen());
-      default:
-        // "My appointments" screen is not built yet.
-        AppToast.show(context, 'هذه الصفحة غير متاحة حالياً');
     }
   }
 }
