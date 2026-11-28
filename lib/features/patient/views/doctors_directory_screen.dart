@@ -2,17 +2,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
+import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/app_background.dart';
-import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/skeleton_list.dart';
 import '../models/doctor_directory_model.dart';
-import '../models/doctor_model.dart';
 import '../cubit/doctor_directory_logic/doctor_directory_cubit.dart';
 import '../cubit/doctor_directory_logic/doctor_directory_state.dart';
 import 'patient_navigation.dart';
@@ -71,10 +70,9 @@ class _DirectoryViewState extends State<_DirectoryView> {
 
   void _openDetails(DoctorModel d) => PatientNavigation.openDoctorProfile(d.id);
 
-  // TODO: open the booking page with Get.to() once it is built
-  // (book_appointment_screen.dart is still empty).
+  /// Opens the booking page for this doctor.
   void _openBooking(DoctorModel d) =>
-      AppToast.show(context, 'هذه الصفحة غير متاحة حالياً');
+      PatientNavigation.openBooking(BookingDoctor.fromDirectory(d));
 
   Future<void> _pick<T>({
     required String title,

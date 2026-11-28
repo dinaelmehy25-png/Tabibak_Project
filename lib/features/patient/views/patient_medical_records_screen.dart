@@ -1,4 +1,3 @@
-// TODO(tabibak): implement patient_medical_records_screen
 import 'dart:io';
 
 import 'package:flutter/material.dart';

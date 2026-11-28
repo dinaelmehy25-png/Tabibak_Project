@@ -1,8 +1,8 @@
-// TODO(tabibak): implement doctor_profile_screen
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
+import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 import '../cubit/doctor_profile_logic/doctor_profile_state.dart'
     show DoctorProfileState, DoctorProfileStatus;
 
@@ -11,6 +11,7 @@ import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../models/doctor_model.dart';
 import '../cubit/doctor_profile_logic/doctor_profile_cubit.dart';
+import 'patient_navigation.dart';
 
 class DoctorProfileScreen extends StatelessWidget {
   const DoctorProfileScreen({super.key});
@@ -86,7 +87,7 @@ class _Content extends StatelessWidget {
             ],
           ),
         ),
-        _BookBar(price: profile.price),
+        _BookBar(profile: profile),
       ],
     );
   }
@@ -839,9 +840,9 @@ class _ReviewCard extends StatelessWidget {
 // ───────────────────────── Bottom booking bar ─────────────────────────
 
 class _BookBar extends StatelessWidget {
-  final int price;
+  final DoctorProfileModel profile;
 
-  const _BookBar({required this.price});
+  const _BookBar({required this.profile});
 
   @override
   Widget build(BuildContext context) {
@@ -869,7 +870,7 @@ class _BookBar extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
-                    '$price ج.م',
+                    '${profile.price} ج.م',
                     style: const TextStyle(
                       fontFamily: AppTextStyles.fontAr,
                       fontSize: 20,
@@ -901,10 +902,8 @@ class _BookBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                // TODO: open book_appointment_screen with Get.to() once it is
-                // built (the file is still empty).
-                onPressed: () =>
-                    AppToast.show(context, 'حجز المواعيد غير متاح حالياً'),
+                onPressed: () => PatientNavigation.openBooking(
+                    BookingDoctor.fromProfile(profile)),
                 child: const Text(
                   '📅 احجز كشف الآن',
                   style: TextStyle(

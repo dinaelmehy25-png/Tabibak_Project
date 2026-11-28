@@ -10,11 +10,6 @@ import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/section_card.dart';
 import '../models/medical_record_model.dart';
 
-/// معاينة المستند
-/// - A record with a picked image: shows the image (pinch to zoom).
-/// - A sample record (no file yet): shows an illustrative page, like the
-///   design ("معاينة توضيحية للمستند").
-/// TODO: PDF preview needs a package (later).
 class DocumentPreviewScreen extends StatelessWidget {
   const DocumentPreviewScreen({super.key, required this.record});
 
