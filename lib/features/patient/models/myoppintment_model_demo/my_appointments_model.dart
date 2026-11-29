@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
+import '../slot_hold_model.dart';
 
 class MyAppointmentsModel {
   int selectedTabIndex;
@@ -127,6 +128,8 @@ class MyAppointmentsModel {
 
   Future<void> cancelAppointment(Map appointment) async {
     upcomingAppointments.removeWhere((item) => item['id'] == appointment['id']);
+    // لو كان ليه حجز مؤقت على المعاد، حرّره
+    await SlotHoldModel.releaseHold(appointment['id']?.toString() ?? '');
     cancelledAppointments.add({
       'id': safeStr(appointment['id'], '0'),
       'doctorName': safeStr(appointment['doctorName'], 'د. أحمد حسام'),

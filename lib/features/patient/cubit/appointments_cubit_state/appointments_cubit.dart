@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 
+import '../../models/slot_hold_model.dart';
 import 'appointments_state.dart';
 
 /// منطق الحجز والتأكيد وقايمة الانتظار (كان جوه HiveService).
@@ -37,6 +38,7 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
       'statusColorValue': statusColorValue ?? _pendingColor,
       'dateTimeText': '$dateText - $timeText',
       'dateText': dateText,
+      'timeText': timeText,
       'hasQueue': false,
       'primaryButtonText': primaryButtonText,
       'consultationFee': consultationFee,
@@ -104,6 +106,8 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
 
     await HiveService.saveUpcomingAppointments(updated);
     await ClinicSyncService.pushAppointments(updated);
+    // الموعد اتأكد: شيل الحجز المؤقت (المعاد بقى محجوز نهائي بالموعد نفسه)
+    await SlotHoldModel.releaseHold(appointmentId);
   }
 
   /// الانضمام لقايمة الانتظار الذكية. قايمة واحدة بس (my_active_queues).

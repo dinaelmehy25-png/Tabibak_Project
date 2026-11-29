@@ -58,6 +58,8 @@ class ClinicSyncService {
   // clinics/main/appointments/{id}       → مواعيد المريض القادمة
   // clinics/main/smart_waitlist/{id}     → قائمة الانتظار الذكية
   // clinics/main/booking_requests/{id}   → طلبات حجز الكاش (للمساعد)
+  // clinics/main/slot_holds/{id}         → حجز المعاد المؤقت (10 دقائق)
+  // clinics/main/doctors/{id}            → الدكاترة المنشورين (بروفايل + جدول)
   // clinics/main/notifications/{id}      → إشعارات كل الأدوار (حقل ownerKey)
 
   static String get _queueDocPath => 'clinics/$clinicId/queue_days/${_today()}';
@@ -65,6 +67,8 @@ class ClinicSyncService {
   static String get _waitlistPath => 'clinics/$clinicId/smart_waitlist';
   static String get _bookingRequestsPath =>
       'clinics/$clinicId/booking_requests';
+  static String get _slotHoldsPath => 'clinics/$clinicId/slot_holds';
+  static String get _doctorsPath => 'clinics/$clinicId/doctors';
   static String get _notificationsPath => 'clinics/$clinicId/notifications';
 
   // ───────────── التشغيل (ينادي مرة واحدة من main) ─────────────
@@ -123,6 +127,23 @@ class ClinicSyncService {
           'cash_approval_requests', items);
     }, onError: (Object e) => debugPrint('SYNC booking_requests: $e')));
 
+    // حجوزات المعاد المؤقتة (slot holds): الكل يشوف الكل عشان المعاد المحجوز
+    // يظهر مشطوب عند باقي المرضى لحظيًا
+    _subs.add(_col(_slotHoldsPath).snapshots().listen((snap) {
+      final items = [for (final d in snap.docs) d.data()]
+        ..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
+      _putIfChanged(
+          HiveService.box(HiveService.appointments), 'slot_holds', items);
+    }, onError: (Object e) => debugPrint('SYNC slot_holds: $e')));
+
+    // الدكاترة المنشورين (بروفايل + جدول مواعيد): دليل الأطباء وشاشة الحجز
+    _subs.add(_col(_doctorsPath).snapshots().listen((snap) {
+      final items = [for (final d in snap.docs) d.data()]
+        ..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
+      _putIfChanged(HiveService.box(HiveService.appointments),
+          'published_doctors', items);
+    }, onError: (Object e) => debugPrint('SYNC doctors: $e')));
+
     // إشعارات كل الأدوار (كل جهاز بيستقبل التلاتة لحد ما الـ auth يتربط)
     for (final owner in _ownerKeys) {
       _subs.add(_col(_notificationsPath)
@@ -133,7 +154,83 @@ class ClinicSyncService {
           ..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
         _putIfChanged(
             HiveService.box(HiveService.notifications), 'list:$owner', items);
+        // تأكيد/رفض طلب الكاش من المساعد يتطبق على موعد المريض مباشرة
+        if (owner == patientKey) unawaited(_applyBookingOutcomes(items));
       }, onError: (Object e) => debugPrint('SYNC notifications: $e')));
+    }
+  }
+
+  /// لما المساعد يقبل/يرفض طلب حجز كاش: الإشعار بيحمل appointmentId، فنحدّث
+  /// موعد المريض (تأكيد + رقم الطابور، أو نقل للملغاة) ونحرر قفل المعاد.
+  static Future<void> _applyBookingOutcomes(
+      List<Map<String, dynamic>> items) async {
+    try {
+      final box = HiveService.box(HiveService.appointments);
+      final rawUpcoming = box.get('my_upcoming_appointments');
+      if (rawUpcoming is! List) return;
+      final upcoming = [
+        for (final e in rawUpcoming)
+          if (e is Map) Map<String, dynamic>.from(e),
+      ];
+      final cancelled = [
+        for (final e
+            in (box.get('my_cancelled_appointments') as List? ?? const []))
+          if (e is Map) Map<String, dynamic>.from(e),
+      ];
+      final holds = [
+        for (final e in (box.get('slot_holds') as List? ?? const []))
+          if (e is Map) Map<String, dynamic>.from(e),
+      ];
+      var changed = false;
+
+      for (final n in items) {
+        final data = n['data'];
+        if (data is! Map) continue;
+        final apptId = data['appointmentId']?.toString();
+        if (apptId == null || apptId.isEmpty) continue;
+        final idx = upcoming.indexWhere((m) => m['id']?.toString() == apptId);
+        if (idx < 0) continue;
+        final appt = upcoming[idx];
+
+        if (n['kind'] == 'appointmentConfirmed' && appt['hasQueue'] != true) {
+          final rawNumber = data['queueNumber'];
+          final number = rawNumber is num ? rawNumber.toInt() : 1;
+          upcoming[idx] = {
+            ...appt,
+            'statusText': 'مؤكد',
+            'statusColorValue': 0xFF27AE60,
+            'hasQueue': true,
+            'queueNumber': number,
+            'queueText': 'دورك الحالي: رقم $number',
+            'totalQueueText': 'من $number',
+            'progressValue': (number - 1) / number,
+          };
+          holds.removeWhere((h) => h['appointmentId']?.toString() == apptId);
+          changed = true;
+        } else if (n['kind'] == 'general' && data['rejected'] == true) {
+          upcoming.removeAt(idx);
+          cancelled.insert(0, {
+            'id': apptId,
+            'doctorName': appt['doctorName'] ?? '',
+            'specialty': appt['specialty'] ?? '',
+            'dateTimeText': appt['dateTimeText'] ?? '',
+            'doctorIcon': appt['doctorIcon'] ?? '👨‍⚕️',
+            'statusText': 'ملغي',
+            'statusType': 'cancelled',
+          });
+          holds.removeWhere((h) => h['appointmentId']?.toString() == apptId);
+          changed = true;
+        }
+      }
+
+      if (!changed) return;
+      await box.put('my_upcoming_appointments', upcoming);
+      await box.put('my_cancelled_appointments', cancelled);
+      await box.put('slot_holds', holds);
+      await pushAppointments(upcoming);
+      await pushSlotHolds(holds);
+    } catch (e) {
+      debugPrint('SYNC applyBookingOutcomes: $e');
     }
   }
 
@@ -168,6 +265,14 @@ class ClinicSyncService {
   /// طلبات حجز الكاش (المساعد بيكتبها بعد القبول/الرفض).
   static Future<void> pushBookingRequests(List items) =>
       _replaceCollection(_bookingRequestsPath, items);
+
+  /// مزامنة حجوزات المعاد المؤقتة (slot holds) — بتتنادى من SlotHoldModel.
+  static Future<void> pushSlotHolds(List items) =>
+      _replaceCollection(_slotHoldsPath, items);
+
+  /// نشر بروفايل/جدول الدكتور — جهاز الدكتور بيكتبه، والمرضى بيقروه.
+  static Future<void> pushDoctors(List items) =>
+      _replaceCollection(_doctorsPath, items);
 
   /// إشعارات دور معين (أي جهاز بيكتب إشعار لأي دور).
   static Future<void> pushNotifications(String ownerKey, List items) =>
@@ -258,6 +363,38 @@ class ClinicSyncService {
 
   /// طابور فاضي لليوم ده (أول تشغيل قبل ما حد يحجز).
   static Map<String, dynamic> emptyQueueMap() => _emptyQueueMap();
+
+  /// إجمالي الكاش بتاع الأسبوع ده (من الإثنين): بيجمع فلوس المرضى الكاش
+  /// اللي دخلوا العيادة من طوابير الأيام السابقة على Firestore.
+  /// بيرجّع null لو مفيش نت أو Firestore مش متفعل.
+  static Future<int?> weekCashTotal() async {
+    if (!_ready) return null;
+    try {
+      final now = DateTime.now();
+      final monday = now.subtract(Duration(days: now.weekday - 1));
+      final from = monday.toIso8601String().substring(0, 10);
+      final snap = await _col('clinics/$clinicId/queue_days')
+          .where('date', isGreaterThanOrEqualTo: from)
+          .get();
+      var total = 0;
+      for (final doc in snap.docs) {
+        final d = doc.data();
+        final entries = [
+          if (d['current'] is Map) d['current'] as Map,
+          ...((d['done'] as List?) ?? const []).whereType<Map>(),
+        ];
+        for (final e in entries) {
+          if (e['payment'] == 'cash') {
+            total += (e['fee'] as num?)?.toInt() ?? 0;
+          }
+        }
+      }
+      return total;
+    } catch (e) {
+      debugPrint('SYNC weekCashTotal: $e');
+      return null;
+    }
+  }
 
   static Map<String, dynamic> _emptyQueueMap() => {
         'clinic_open': true,

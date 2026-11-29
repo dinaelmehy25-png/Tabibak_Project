@@ -39,4 +39,31 @@ class AppointmentModel extends Equatable {
 
   @override
   List<Object?> get props => [id, status, dateTime, queueNumber];
+
+  String? get referenceNumber => null;
+
+  get consultationFee => null;
+
+  get dateText => null;
+
+  get timeText => null;
+
+  Object? get paymentCode => null;
+
+  static Object? fromDraftOrDemo(
+      {AppointmentModel? appointment,
+      String? appointmentId,
+      required String dateText,
+      required String timeText}) {}
+
+  copyWith(
+      {required id,
+      required String paymentMethod,
+      required double consultationFee,
+      required double price}) {}
+
+  static Object? resolveId(
+      {String? explicitId, required AppointmentModel appointment}) {}
+
+  Object? withPaymentPending() {}
 }

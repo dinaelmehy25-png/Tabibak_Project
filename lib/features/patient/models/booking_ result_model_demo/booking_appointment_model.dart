@@ -6,6 +6,7 @@ import '../../cubit/appointments_cubit_state/appointments_cubit.dart';
 import '../../cubit/bookin_cuibt_state/booking_cubit.dart';
 import '../../cubit/bookin_cuibt_state/booking_state.dart';
 import '../appointmemt_model_demo/appointment_model.dart';
+import '../slot_hold_model.dart';
 
 class BookingAppointmentModel {
   static const String defaultTimeLabel = '05:00 م';
@@ -61,6 +62,18 @@ class BookingAppointmentModel {
     final persistedModel = buildDraftModel(state, id: appointmentId, doctor: d);
     await HiveService.saveBookingDraft(persistedModel.toMap());
 
+    // قفل المعاد مؤقتًا (10 دقائق) على كل الأجهزة لحد ما الدفع يخلص
+    final profileName = HiveService.getPatientProfile()?.fullName.trim();
+    await SlotHoldModel.holdSlot(
+      appointmentId: appointmentId,
+      doctorName: d.name,
+      date: state.selectedDate,
+      time: state.selectedTime ?? defaultTimeLabel,
+      patientName: (profileName != null && profileName.isNotEmpty)
+          ? profileName
+          : 'مريض',
+    );
+
     return appointmentId;
   }
 
@@ -99,9 +112,25 @@ class BookingAppointmentModel {
       'type': 'كشف جديد',
       'price': state.totalAmount.round(),
       'note': 'حجز ${state.selectedDate} - $timeStr مع ${d.name}',
+      // ربط بموعد المريض: قبول/رفض المساعد بيأكد/يلغي الموعد ده على جهازه
+      'appointmentId': appointmentId,
+      'doctorName': d.name,
+      'date': state.selectedDate,
+      'patientKey': ClinicSyncService.patientKey,
     });
     await box.put('cash_approval_requests', requests);
     await ClinicSyncService.pushBookingRequests(requests);
+
+    // قفل المعاد مؤقتًا (10 دقائق) على كل الأجهزة لحد ما العيادة تأكد
+    await SlotHoldModel.holdSlot(
+      appointmentId: appointmentId,
+      doctorName: d.name,
+      date: state.selectedDate,
+      time: timeStr,
+      patientName: (profileName != null && profileName.isNotEmpty)
+          ? profileName
+          : 'مريض',
+    );
 
     return appointmentId;
   }
