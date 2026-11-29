@@ -5,25 +5,29 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
+import 'package:tabibak/features/assistant/models/queue_control_model.dart';
 import 'package:tabibak/features/doctor/models/doctor_dashboard/doctor_dashboard_model.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
+import 'package:tabibak/features/doctor/models/manage_schedule/schedule_model.dart';
 
 part 'doctor_dashboard_state.dart';
 
 /// منطق شاشة لوحة تحكم الدكتور (DoctorDashboardScreen).
 ///
-/// بيعرض الكاش من Hive فورًا (لو موجود) ثم يحدّث من [fetchDashboard].
-/// حاليًا [fetchDashboard] بيرجّع بيانات تجريبية؛ بدّليه بنداء DioClient لما
-/// الـ API يتوصل.
+/// بيعرض الكاش من Hive فورًا (لو موجود) ثم يبني اللوحة من طابور اليوم الحقيقي
+/// (المشترك على Firestore عن طريق ClinicSyncService): عدد الحالات والتحصيل
+/// وحالة فتح العيادة بتتحدث لحظيًا أول ما الطابور يتغير من أي جهاز.
+/// [fetchDashboard] لسه قابل للحقن (للاختبارات)، لكن الافتراضي بقى الطابور
+/// الحقيقي مش الديمو.
 ///
 /// كمان بيقرأ اسم الدكتور وتخصصه وصورته من بروفايله المحفوظ، ويتحدث لوحده
 /// أول ما الدكتور يحفظ تعديلات من شاشة تعديل البروفايل.
 class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   DoctorDashboardCubit({
     Future<DoctorDashboardModel> Function()? fetchDashboard,
-  })  : _fetchDashboard =
-            fetchDashboard ?? (() async => DoctorDashboardModel.demo()),
+  })  : _fetchDashboard = fetchDashboard ?? _fetchFromQueue,
         super(const DoctorDashboardState());
 
   final Future<DoctorDashboardModel> Function() _fetchDashboard;
@@ -32,11 +36,68 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   static const _photoKey = 'photo:me';
   Box get _box => HiveService.box(HiveService.doctorDashboard);
   Box get _doctors => HiveService.box(HiveService.doctors);
+  Box get _queueBox => HiveService.box(HiveService.queue);
 
   StreamSubscription<BoxEvent>? _profileSub;
+  StreamSubscription<BoxEvent>? _queueSub;
+
+  /// بناء اللوحة من طابور اليوم + البروفايل + الجدول (كلهم من Hive)،
+  /// وإجمالي الأسبوع من Firestore (فشله صامت ويرجّع 0).
+  static Future<DoctorDashboardModel> _fetchFromQueue() async {
+    final doctors = HiveService.box(HiveService.doctors);
+
+    DoctorProfileModel? profile;
+    final rawProfile = doctors.get(_profileKey);
+    if (rawProfile is Map) {
+      try {
+        profile = DoctorProfileModel.fromMap(
+            Map<String, dynamic>.from(rawProfile));
+      } catch (_) {
+        profile = null;
+      }
+    }
+
+    ScheduleModel? schedule;
+    final rawSchedule = doctors.get('schedule:me');
+    if (rawSchedule is Map) {
+      try {
+        schedule =
+            ScheduleModel.fromMap(Map<String, dynamic>.from(rawSchedule));
+      } catch (_) {
+        schedule = null;
+      }
+    }
+
+    final queue = QueueControlModel.load() ??
+        const QueueControlModel(
+          clinicOpen: true,
+          capacity: 20,
+          smartWaitlist: 0,
+          current: null,
+          next: null,
+          waiting: [],
+          done: [],
+          absent: [],
+        );
+
+    int weekTotal = 0;
+    try {
+      weekTotal = await ClinicSyncService.weekCashTotal() ?? 0;
+    } catch (_) {
+      weekTotal = 0;
+    }
+
+    return DoctorDashboardModel.fromQueue(
+      queue,
+      profile: profile,
+      schedule: schedule,
+      weekTotal: weekTotal,
+    );
+  }
 
   Future<void> load() async {
     _watchProfile();
+    _watchQueue();
     _syncProfile();
     final cached = _readCache();
     emit(cached == null
@@ -50,18 +111,14 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
           ));
     try {
       final fresh = await _fetchDashboard();
-      // حالة العيادة اللي الدكتور ظبطها محليًا بتفضل، لحد ما الـ API يبقى
-      // هو المصدر الأساسي ليها.
-      final merged = cached == null
-          ? fresh
-          : fresh.copyWith(clinicOpen: cached.clinicOpen);
+      // حالة العيادة مصدرها الطابور المشترك نفسه، فمفيش دمج مع الكاش هنا.
       emit(DoctorDashboardState(
         status: DoctorDashboardStatus.loaded,
-        dashboard: merged,
+        dashboard: fresh,
         profile: state.profile,
         photo: state.photo,
       ));
-      await _persist(merged);
+      await _persist(fresh);
     } catch (_) {
       if (cached != null) {
         // عندنا كاش: نكمّل بيه ونوقف مؤشر التحديث.
@@ -80,7 +137,8 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   /// سحب للتحديث.
   Future<void> refresh() => load();
 
-  /// فتح/غلق العيادة (بيتحفظ في Hive).
+  /// فتح/غلق العيادة: بيتحفظ محليًا ويتكتب في دوكيومنت الطابور المشترك على
+  /// Firestore، فالمساعد والمريض يشوفوا نفس الحالة لحظيًا.
   Future<void> setClinicOpen(bool isOpen) async {
     final d = state.dashboard;
     if (d == null || d.clinicOpen == isOpen) return;
@@ -90,6 +148,44 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
       message: isOpen ? 'تم فتح العيادة للحجوزات' : 'تم إغلاق الحجوزات الجديدة',
     ));
     await _persist(updated);
+    try {
+      final q = QueueControlModel.load();
+      final map = <String, dynamic>{
+        if (q != null)
+          ...q.toMap()
+        else ...<String, dynamic>{
+            'capacity': 20,
+            'smart_waitlist': 0,
+            'current': null,
+            'next': null,
+            'waiting': const [],
+            'done': const [],
+            'absent': const [],
+          },
+        'clinic_open': isOpen,
+        'date': DateTime.now().toIso8601String().substring(0, 10),
+      };
+      await _queueBox.put('today', map);
+      await ClinicSyncService.pushQueueMap(map);
+    } catch (_) {
+      // فشل المزامنة: الحالة المحلية محفوظة، وأول تغيير جاي على الطابور
+      // هيحملها لباقي الأجهزة.
+    }
+  }
+
+  /// تحديث اللوحة لحظيًا أول ما طابور اليوم يتغير (من المساعد أو المريض أو
+  /// مزامنة Firestore نفسها).
+  void _watchQueue() {
+    _queueSub ??= _queueBox.watch(key: 'today').listen((_) async {
+      if (isClosed || state.status != DoctorDashboardStatus.loaded) return;
+      try {
+        final fresh = await _fetchDashboard();
+        emit(state.copyWith(dashboard: fresh));
+        await _persist(fresh);
+      } catch (_) {
+        // نسيب آخر نسخة معروضة
+      }
+    });
   }
 
   // ── Doctor profile (saved by the edit-profile screen) ───────────────────
@@ -129,6 +225,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   @override
   Future<void> close() {
     _profileSub?.cancel();
+    _queueSub?.cancel();
     return super.close();
   }
 }

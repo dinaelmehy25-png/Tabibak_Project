@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:tabibak/core/storage/hive_service.dart';
+import 'package:tabibak/features/assistant/models/queue_control_model.dart';
 import 'package:tabibak/features/doctor/models/consultation/consultation_model.dart';
 
 
@@ -12,17 +13,24 @@ part 'consultation_state.dart';
 
 /// منطق شاشة جلسة الكشف (MedicalSessionScreen).
 ///
-/// حاليًا بيشتغل ببيانات تجريبية ([ConsultationModel.demo]). لما الـ API يتوصل
-/// بدّلي [_fetchConsultation] بنداء DioClient (أو قراءة Hive) من غير ما
-/// الـ View يتغير.
+/// الجلسة بتتبني من طابور اليوم الحقيقي (المشترك على Firestore): المريض
+/// الحالي هو اللي جوه الكشف في الطابور، و«تأكيد الإنهاء» بينهي دوره ويستدعي
+/// التالي في نفس الطابور — فالمساعد والمريض يشوفوا الحركة لحظيًا.
+/// لو مفيش حد جوه الكشف (الطابور فاضي) بنرجع لبيانات الديمو كـ placeholder.
 class ConsultationCubit extends Cubit<ConsultationState> {
   ConsultationCubit({
     Future<ConsultationModel> Function()? fetchConsultation,
     DateTime Function()? clock,
-  })  : _fetchConsultation =
-            fetchConsultation ?? (() async => ConsultationModel.demo()),
+  })  : _fetchConsultation = fetchConsultation ?? _fetchFromQueue,
         _now = clock ?? DateTime.now,
         super(const ConsultationState());
+
+  /// الجلسة من طابور اليوم؛ ديمو لو الطابور فاضي أو مفيش حد جوه الكشف.
+  static Future<ConsultationModel> _fetchFromQueue() async {
+    final q = QueueControlModel.load();
+    if (q == null || q.current == null) return ConsultationModel.demo();
+    return ConsultationModel.fromQueue(q);
+  }
 
   final Future<ConsultationModel> Function() _fetchConsultation;
   final DateTime Function() _now;
@@ -142,8 +150,10 @@ class ConsultationCubit extends Cubit<ConsultationState> {
   /// رسالة Toast عامة (مثلاً أزرار "فتح السجل الطبي").
   void notify(String message) => emit(state.copyWith(message: message));
 
-  /// "تأكيد الإنهاء": يوقف التايمر ويثبّت المدة ويحفظ وقت النهاية.
-  void finishSession() {
+  /// "تأكيد الإنهاء": يوقف التايمر ويثبّت المدة ويحفظ وقت النهاية، ويحرّك
+  /// الطابور المشترك: الحالي «تم» والتالي يدخل الكشف (المساعد والمريض
+  /// يتحدثوا لحظيًا). فشل تحريك الطابور لا يمنع إنهاء الجلسة محليًا.
+  Future<void> finishSession() async {
     final c = state.consultation;
     if (c == null || state.isFinished) return;
     _timer?.cancel();
@@ -154,6 +164,14 @@ class ConsultationCubit extends Cubit<ConsultationState> {
       elapsedSeconds: ended.durationSeconds(),
     ));
     _persist();
+    try {
+      final q = QueueControlModel.load();
+      if (q != null && q.current != null) {
+        await q.finishCurrent().enterNext(now: _now()).save();
+      }
+    } catch (_) {
+      // الطابور هيتحدث مع أول حركة من المساعد
+    }
   }
 
   /// "عرض الجلسة من جديد": يرجّع الجلسة نشطة ويكمل التايمر من آخر مدة.

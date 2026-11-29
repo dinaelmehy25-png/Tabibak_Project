@@ -1,5 +1,10 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:tabibak/features/assistant/models/queue_control_model.dart';
+import 'package:tabibak/features/doctor/models/doctor_publish_model.dart';
+import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
+import 'package:tabibak/features/doctor/models/manage_schedule/schedule_model.dart';
+
 /// بيانات لوحة تحكم الدكتور.
 class DoctorDashboardModel extends Equatable {
   const DoctorDashboardModel({
@@ -132,6 +137,49 @@ class DoctorDashboardModel extends Equatable {
         'weekly_goal': weeklyGoal,
         'working_hours': workingHours.map((e) => e.toMap()).toList(),
       };
+
+  /// لوحة التحكم من طابور اليوم الحقيقي (المشترك على Firestore):
+  /// الحالات = كل تذاكر الطابور، التحصيل = مجموع رسوم اللي اتكشف عليهم فعلاً،
+  /// وحالة فتح/غلق العيادة هي نفس حالة الطابور اللي المساعد والمريض شايفينها.
+  /// [weekTotal] بيجي من ClinicSyncService.weekCashTotal (آخر 7 أيام).
+  /// [profile] و[schedule] من Hive (شاشة البروفايل وشاشة الجدول).
+  factory DoctorDashboardModel.fromQueue(
+    QueueControlModel q, {
+    DoctorProfileModel? profile,
+    ScheduleModel? schedule,
+    int weekTotal = 0,
+  }) {
+    final demo = DoctorDashboardModel.demo();
+    final workingHours = <DashboardWorkingHours>[
+      for (final d in schedule?.days ?? const <WorkDayModel>[])
+        if (d.open && d.end > d.start)
+          DashboardWorkingHours(
+            weekday: DoctorPublishModel.weekdayOfKey(d.key),
+            from: DoctorPublishModel.hm(d.start),
+            to: DoctorPublishModel.hm(d.end),
+          ),
+    ];
+    return DoctorDashboardModel(
+      doctorName: profile?.name ?? demo.doctorName,
+      clinicName: (profile?.clinicAddress.isNotEmpty ?? false)
+          ? profile!.clinicAddress
+          : demo.clinicName,
+      clinicOpen: q.clinicOpen,
+      casesTotal: (q.current == null ? 0 : 1) +
+          (q.next == null ? 0 : 1) +
+          q.waiting.length +
+          q.done.length +
+          q.absent.length,
+      casesDone: q.done.length,
+      avgVisitMinutes: demo.avgVisitMinutes,
+      appointmentMinutes: schedule?.duration ?? demo.appointmentMinutes,
+      todayCollection: q.cashTotal,
+      dailyGoal: demo.dailyGoal,
+      weekCollection: weekTotal,
+      weeklyGoal: demo.weeklyGoal,
+      workingHours: workingHours.isEmpty ? demo.workingHours : workingHours,
+    );
+  }
 
   /// بيانات تجريبية مطابقة للشاشة (لحد ما الـ API يتوصل).
   factory DoctorDashboardModel.demo() => DoctorDashboardModel(
