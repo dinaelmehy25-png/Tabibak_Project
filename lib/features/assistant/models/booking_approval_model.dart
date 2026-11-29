@@ -1,8 +1,9 @@
-import 'package:equatable/equatable.dart';
+ import 'package:equatable/equatable.dart';
 
+import '../../../core/services/clinic_sync_service.dart';
 import '../../../core/storage/hive_service.dart';
 
-/// طلب حجز كاش معلّق بانتظار تأكيد المساعد (بيتخزن في Hive كـ Map).
+/// طلب حجز كاش معلّق بانتظار تأكيد المساعد (بيتخزن في Firestore، وHive كاش).
 class BookingApprovalModel extends Equatable {
   const BookingApprovalModel({
     required this.id,
@@ -13,6 +14,10 @@ class BookingApprovalModel extends Equatable {
     required this.type,
     required this.price,
     required this.note,
+    this.appointmentId,
+    this.doctorName,
+    this.date,
+    this.patientKey,
   });
 
   final int id;
@@ -23,6 +28,13 @@ class BookingApprovalModel extends Equatable {
   final String type; // «كشف جديد» / «متابعة»
   final int price;
   final String note; // سبب الزيارة
+
+  /// ربط بموعد المريض في التطبيق (بيتحط من شاشة الحجز) — عشان القبول/الرفض
+  /// يأكد أو يلغي الموعد عند المريض ويحرر قفل المعاد.
+  final String? appointmentId;
+  final String? doctorName;
+  final String? date;
+  final String? patientKey;
 
   factory BookingApprovalModel.fromMap(Map m) {
     final j = Map<String, dynamic>.from(m);
@@ -35,6 +47,10 @@ class BookingApprovalModel extends Equatable {
       type: j['type'] as String? ?? 'كشف جديد',
       price: j['price'] as int? ?? 0,
       note: j['note'] as String? ?? '',
+      appointmentId: j['appointmentId'] as String?,
+      doctorName: j['doctorName'] as String?,
+      date: j['date'] as String?,
+      patientKey: j['patientKey'] as String?,
     );
   }
 
@@ -47,6 +63,10 @@ class BookingApprovalModel extends Equatable {
         'type': type,
         'price': price,
         'note': note,
+        'appointmentId': appointmentId,
+        'doctorName': doctorName,
+        'date': date,
+        'patientKey': patientKey,
       };
 
   // ───────────── Hive ─────────────
@@ -61,34 +81,27 @@ class BookingApprovalModel extends Equatable {
     return [for (final e in raw) BookingApprovalModel.fromMap(e as Map)];
   }
 
-  static Future<void> saveAll(List<BookingApprovalModel> requests) =>
-      HiveService.box(HiveService.appointments)
-          .put(_key, [for (final r in requests) r.toMap()]);
-
-  /// بيانات تجريبية لحد ما الـ backend يتوصل.
-  static List<BookingApprovalModel> sample() => const [
-        BookingApprovalModel(
-            id: 1, name: 'عمر خالد الجمال', meta: '29 سنة - ذكر', fromApp: true,
-            time: '05:00 م', type: 'كشف جديد', price: 350,
-            note: 'معاينة نتائج تحليل السكر والضغط'),
-        BookingApprovalModel(
-            id: 2, name: 'هدى محمد سليم', meta: '35 سنة - أنثى', fromApp: false,
-            time: '05:30 م', type: 'متابعة', price: 200,
-            note: 'متابعة بعد جلسات العلاج الطبيعي'),
-        BookingApprovalModel(
-            id: 3, name: 'ياسر فؤاد منصور', meta: '51 سنة - ذكر', fromApp: true,
-            time: '06:00 م', type: 'كشف جديد', price: 350,
-            note: 'آلام متكررة في الصدر عند المجهود'),
-        BookingApprovalModel(
-            id: 4, name: 'نورهان عصام', meta: '24 سنة - أنثى', fromApp: true,
-            time: '06:30 م', type: 'كشف جديد', price: 350,
-            note: 'دوخة وإرهاق منذ أسبوعين'),
-        BookingApprovalModel(
-            id: 5, name: 'مصطفى حسني', meta: '62 سنة - ذكر', fromApp: false,
-            time: '07:00 م', type: 'متابعة', price: 200,
-            note: 'مراجعة جرعات أدوية الضغط'),
-      ];
+  /// بيحفظ محلي في Hive (الكاش) ويبعت نفس القايمة لـ Firestore عشان
+  /// القبول/الرفض يظهر على كل الأجهزة.
+  static Future<void> saveAll(List<BookingApprovalModel> requests) async {
+    final maps = [for (final r in requests) r.toMap()];
+    await HiveService.box(HiveService.appointments).put(_key, maps);
+    await ClinicSyncService.pushBookingRequests(maps);
+  }
 
   @override
-  List<Object?> get props => [id, name, meta, fromApp, time, type, price, note];
+  List<Object?> get props => [
+        id,
+        name,
+        meta,
+        fromApp,
+        time,
+        type,
+        price,
+        note,
+        appointmentId,
+        doctorName,
+        date,
+        patientKey
+      ];
 }
