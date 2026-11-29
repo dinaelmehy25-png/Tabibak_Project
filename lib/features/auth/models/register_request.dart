@@ -10,7 +10,6 @@ class RegisterRequest {
     required this.age,
     required this.gender,
     required this.role,
-    this.passcode, // assistant only
     this.specialty, // doctor only
     this.degree,
     this.licenseNumber,
@@ -24,7 +23,6 @@ class RegisterRequest {
   final int age;
   final String gender;
   final UserRole role;
-  final String? passcode;
   final String? specialty;
   final String? degree;
   final String? licenseNumber;

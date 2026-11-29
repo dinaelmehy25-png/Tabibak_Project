@@ -324,14 +324,12 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
-      // التحقق من كود المساعد: الكود المكتوب يتحفظ كمستند مؤقت (probe)
-      // والـ Firestore Rules هي اللي بتقارنه بالكود الحقيقي على السيرفر.
-      // لو الكود غلط، الـ batch اللي تحت هيرفض كتابة الملف الشخصي كله.
+      // المساعد لازم يكون مدعو من طبيب: بنقرأ الدعوة المرتبطة بإيميله.
+      // لو مفيش دعوة، الحساب اللي اتعمل في Auth بيتمسح برسالة واضحة.
+      Map<String, dynamic>? invite;
       if (req.role == UserRole.assistant) {
-        await _db
-            .collection('assistant_probes')
-            .doc(created.uid)
-            .set({'code': req.passcode?.trim() ?? ''});
+        invite = await _readInvite(req.email);
+        if (invite == null) throw _Msg(_noInviteMsg);
       }
 
       // رفع كارنيه الطبيب
@@ -361,21 +359,21 @@ class AuthCubit extends Cubit<AuthState> {
         syndicateCardUrl: cardUrl,
       );
 
-      // كتابة ذرّية: الملف الشخصي + حجز الإيميل (+ مسح الـ probe للمساعد)
+      // كتابة ذرّية: الملف الشخصي + حجز الإيميل (+ ربط المساعد بالطبيب ومسح الدعوة)
       // ينجحوا مع بعض أو يفشلوا مع بعض. لو الإيميل محجوز لحساب تاني
       // أو كود المساعد غلط، الـ Rules بترفض الـ batch كله (permission-denied).
       final batch = _db.batch();
       batch.set(_db.collection('users').doc(created.uid), user.toMap());
       batch.set(_emailReservationRef(user.email), {'uid': created.uid});
-      if (req.role == UserRole.assistant) {
-        batch.delete(_db.collection('assistant_probes').doc(created.uid));
+      if (req.role == UserRole.assistant && invite != null) {
+        _addAssistantLink(batch, created.uid, user, invite);
       }
       try {
         await batch.commit();
       } on FirebaseException catch (e) {
         if (e.code == 'permission-denied') {
           throw _Msg(req.role == UserRole.assistant
-              ? 'رمز الدخول غير صحيح، أو البريد الإلكتروني مستخدم بحساب آخر'
+              ? 'تعذر ربط حسابك بالدعوة، أو البريد الإلكتروني مستخدم بحساب آخر'
               : 'هذا البريد الإلكتروني مستخدم بحساب آخر');
         }
         rethrow;
@@ -613,13 +611,15 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
-      // التحقق من كود المساعد بنفس طريقة register(): الكود يتحفظ كـ probe
-      // والـ Rules بتتحقق منه وقت كتابة الملف الشخصي بالـ batch اللي تحت.
+      // المساعد لازم يكون مدعو من طبيب (نفس منطق register()).
+      Map<String, dynamic>? invite;
       if (req.role == UserRole.assistant) {
-        await _db
-            .collection('assistant_probes')
-            .doc(created.uid)
-            .set({'code': req.passcode?.trim() ?? ''});
+        invite = await _readInvite(created.email ?? req.email);
+        if (invite == null) {
+          if (!await _endAuthSession(_noInviteMsg)) return;
+          _fail(_noInviteMsg);
+          return;
+        }
       }
 
       // رفع كارنيه الطبيب
@@ -651,19 +651,19 @@ class AuthCubit extends Cubit<AuthState> {
       );
 
       // نفس الكتابة الذرّية اللي في register(): الملف الشخصي + حجز الإيميل
-      // (+ مسح الـ probe للمساعد) في batch واحد.
+      // (+ ربط المساعد بالطبيب ومسح الدعوة) في batch واحد.
       final batch = _db.batch();
       batch.set(_db.collection('users').doc(created.uid), user.toMap());
       batch.set(_emailReservationRef(user.email), {'uid': created.uid});
-      if (req.role == UserRole.assistant) {
-        batch.delete(_db.collection('assistant_probes').doc(created.uid));
+      if (req.role == UserRole.assistant && invite != null) {
+        _addAssistantLink(batch, created.uid, user, invite);
       }
       try {
         await batch.commit();
       } on FirebaseException catch (e) {
         if (e.code == 'permission-denied') {
           _fail(_socialFailureMessage(req.role == UserRole.assistant
-              ? 'رمز الدخول غير صحيح، أو البريد الإلكتروني مستخدم بحساب آخر'
+              ? 'تعذر ربط حسابك بالدعوة، أو البريد الإلكتروني مستخدم بحساب آخر'
               : 'هذا البريد الإلكتروني مستخدم بحساب آخر'));
           return;
         }
@@ -912,10 +912,66 @@ class AuthCubit extends Cubit<AuthState> {
       }) async {
     await HiveService.saveRole(user.role);
     await HiveService.saveRemember(remember);
+    // الاسم بيتحفظ لكل الأدوار (بيتستخدم في الهوم وفي اسم الدكتور بالدعوة)
+    await HiveService.saveProfile(name: user.name);
 
     await HiveService.box(HiveService.users).put(user.uid, user.toMap());
 
     await _backfillEmailReservation(user);
+
+    // المساعد: نحفظ الطبيب المرتبط بيه محليًا (فشل القراءة مش بيوقف الدخول)
+    if (user.role == UserRole.assistant) {
+      try {
+        final snap = await _db.collection('assistants').doc(user.uid).get();
+        final d = snap.data();
+        if (d != null) {
+          await HiveService.saveAssistantDoctor(
+            doctorId: (d['doctorId'] ?? '').toString(),
+            doctorName: (d['doctorName'] ?? '').toString(),
+          );
+        }
+      } catch (e) {
+        debugPrint('assistant link read skipped: $e');
+      }
+    }
+  }
+
+  // ---------------- دعوات المساعدين ----------------
+
+  static const _noInviteMsg =
+      'الإيميل ده مش مدعو من دكتور. اطلب من الدكتور يبعتلك دعوة على نفس الإيميل الأول.';
+
+  // الدعوة مفتاحها الإيميل بحروف صغيرة: assistant_invites/{email}
+  Future<Map<String, dynamic>?> _readInvite(String email) async {
+    try {
+      final snap = await _db
+          .collection('assistant_invites')
+          .doc(email.trim().toLowerCase())
+          .get();
+      return snap.exists ? snap.data() : null;
+    } on FirebaseException catch (e) {
+      debugPrint('invite read failed: ${e.code}');
+      return null;
+    }
+  }
+
+  // ربط المساعد بالطبيب ومسح الدعوة داخل نفس الـ batch
+  void _addAssistantLink(
+      WriteBatch batch,
+      String uid,
+      UserModel user,
+      Map<String, dynamic> invite,
+      ) {
+    batch.set(_db.collection('assistants').doc(uid), {
+      'doctorId': invite['doctorId'],
+      'doctorName': invite['doctorName'] ?? '',
+      'username': user.name,
+      'email': user.email.trim().toLowerCase(),
+      'createdAt': DateTime.now().millisecondsSinceEpoch,
+    });
+    batch.delete(_db
+        .collection('assistant_invites')
+        .doc(user.email.trim().toLowerCase()));
   }
 
   // ---------------- حجز الإيميل (emails/{email}) ----------------
