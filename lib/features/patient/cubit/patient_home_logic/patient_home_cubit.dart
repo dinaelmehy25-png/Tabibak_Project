@@ -1,10 +1,8 @@
-// TODO(tabibak): implement patient_home_cubit
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/storage/hive_service.dart';
 import '../../models/doctor_directory_model.dart';
-import '../../models/fake_doctors.dart';
+import '../../models/published_doctors_model.dart';
 import '../../models/specialty_model.dart';
 import 'patient_home_state.dart';
 
@@ -22,9 +20,10 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
     SpecialtyModel(id: '6', name: 'مخ وأعصاب', icon: '🧠'),
   ];
 
-  /// Home shows the same fake doctors as the Doctors Directory, so tapping a
-  /// doctor opens the right profile.
-  static const List<DoctorModel> _mockDoctors = fakeDoctors;
+  /// Home shows the published doctors (Firestore) when any doctor published
+  /// his profile; otherwise the same fake list as before.
+  static List<DoctorModel> get _doctors =>
+      PublishedDoctorsModel.directoryDoctors();
 
   Future<void> loadHome() async {
     emit(state.copyWith(
@@ -41,7 +40,7 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
       emit(state.copyWith(
         status: PatientHomeStatus.success,
         specialties: _mockSpecialties,
-        doctors: _mockDoctors,
+        doctors: _doctors,
         favoriteDoctorIds: favorites,
         patientName: HiveService.getPatientProfile()?.fullName,
         clearError: true,

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/doctor_model.dart';
 import '../../models/fake_doctors.dart';
+import '../../models/published_doctors_model.dart';
 import 'doctor_profile_state.dart';
 
 class DoctorProfileCubit extends Cubit<DoctorProfileState> {
@@ -34,13 +35,15 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
     await HiveService.saveFavoriteDoctorIds(favorites);
   }
 
-  /// Builds the fake profile from the shared fake doctors list, so the page
-  /// shows the doctor that was tapped.
+  /// Builds the profile from the published doctor (Firestore) when found,
+  /// otherwise from the shared fake doctors list.
   DoctorProfileModel _fakeProfile(String id) {
-    final doctor = fakeDoctors.firstWhere(
-      (d) => d.id == id,
-      orElse: () => fakeDoctors.first,
-    );
+    final published = PublishedDoctorsModel.directoryDoctorById(id);
+    final doctor = published ??
+        fakeDoctors.firstWhere(
+          (d) => d.id == id,
+          orElse: () => fakeDoctors.first,
+        );
     return DoctorProfileModel(
       id: doctor.id,
       name: doctor.name,
@@ -56,8 +59,9 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
           'المريض.',
       services: _fakeServices[doctor.specialty] ??
           const ['كشف واستشارة', 'متابعة دورية'],
-      address: '${doctor.governorate} - ${doctor.area}',
-      workingHours: 'السبت إلى الأربعاء (من 04:00 م إلى 09:00 م)',
+      address: PublishedDoctorsModel.addressOf(id) ??
+          '${doctor.governorate} - ${doctor.area}',
+      workingHours: PublishedDoctorsModel.workingHoursLabel(id, doctor.name),
       ratingPercents: const {5: 82, 4: 12, 3: 4, 2: 1, 1: 1},
       reviews: const [
         ReviewModel(

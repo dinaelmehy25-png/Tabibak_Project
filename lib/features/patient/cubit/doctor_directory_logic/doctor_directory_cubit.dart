@@ -1,23 +1,27 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../models/fake_doctors.dart';
+import '../../models/published_doctors_model.dart';
 import 'doctor_directory_state.dart';
 
 class DoctorsDirectoryCubit extends Cubit<DoctorsDirectoryState> {
   DoctorsDirectoryCubit() : super(const DoctorsDirectoryState());
 
-  /// TODO(backend): load from PatientRepository once it is implemented.
-  /// For now the data is fake (defined at the bottom of this file).
+  /// الدكاترة المنشورين من Firestore (لو فيه)، وإلا البيانات التجريبية.
   Future<void> load() async {
     emit(state.copyWith(status: DirectoryStatus.loading));
     try {
       await Future<void>.delayed(const Duration(milliseconds: 400));
       if (isClosed) return; // screen was left while loading
+      final doctors = PublishedDoctorsModel.directoryDoctors();
       emit(state.copyWith(
         status: DirectoryStatus.loaded,
-        doctors: fakeDoctors,
+        doctors: doctors,
         governorates: _governorates,
-        specialties: _fakeSpecialties,
+        specialties: PublishedDoctorsModel.hasPublished
+            ? {for (final d in doctors) d.specialty}
+                .where((s) => s.isNotEmpty)
+                .toList()
+            : _fakeSpecialties,
       ));
     } catch (_) {
       if (isClosed) return;
