@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/storage/hive_service.dart';
+import '../../models/doctor_publish_model.dart';
 import '../../models/manage_schedule/schedule_demo.dart';
 import '../../models/manage_schedule/schedule_model.dart';
 
@@ -130,6 +133,9 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
       await _box.put(_key, draft.toMap());
       emit(state.copyWith(saved: draft, saving: false));
       _say('تم حفظ وتحديث جدول العمل.', success: true);
+      // نشر الجدول الجديد (أيام الشغل والمواعيد والإجازات) على Firestore
+      // عشان شاشة الحجز عند المريض تعرض المواعيد الحقيقية. فشل النشر صامت.
+      unawaited(DoctorPublishModel.publish());
     } catch (_) {
       emit(state.copyWith(saving: false));
       _say('تعذّر حفظ الجدول');

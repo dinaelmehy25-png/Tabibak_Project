@@ -188,7 +188,8 @@ class ClinicSyncService {
         if (data is! Map) continue;
         final apptId = data['appointmentId']?.toString();
         if (apptId == null || apptId.isEmpty) continue;
-        final idx = upcoming.indexWhere((m) => m['id']?.toString() == apptId);
+        final idx =
+            upcoming.indexWhere((m) => m['id']?.toString() == apptId);
         if (idx < 0) continue;
         final appt = upcoming[idx];
 

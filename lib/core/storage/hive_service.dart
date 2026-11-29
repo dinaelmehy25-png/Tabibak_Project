@@ -95,6 +95,21 @@ class HiveService {
     if (clinic != null) await box(session).put(_clinicKey, clinic);
   }
 
+  // ── Assistant: الطبيب المرتبط ────────────────────────────
+  static const _asstDocIdKey = 'assistant_doctor_id';
+  static const _asstDocNameKey = 'assistant_doctor_name';
+
+  static String? get assistantDoctorId =>
+      box(session).get(_asstDocIdKey) as String?;
+  static String? get assistantDoctorName =>
+      box(session).get(_asstDocNameKey) as String?;
+
+  static Future<void> saveAssistantDoctor(
+      {required String doctorId, String? doctorName}) async {
+    await box(session).put(_asstDocIdKey, doctorId);
+    await box(session).put(_asstDocNameKey, doctorName ?? '');
+  }
+
   // ── API token (used by DioClient once the API is connected) ───────────
   static const _tokenKey = 'access_token';
 
@@ -111,6 +126,8 @@ class HiveService {
     await box(session).delete(_rememberKey);
     await box(session).delete(_nameKey);
     await box(session).delete(_clinicKey);
+    await box(session).delete(_asstDocIdKey);
+    await box(session).delete(_asstDocNameKey);
     await box(queue).clear();
 
     await box(users).clear();

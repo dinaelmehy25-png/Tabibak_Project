@@ -108,7 +108,7 @@ class _Content extends StatelessWidget {
         NotificationKind.appointmentConfirmed ||
         NotificationKind.scheduleChange =>
           const ManageScheduleScreen(),
-
+        NotificationKind.assistantActivity => const DoctorDashboardScreen(),
         _ => null,
       };
 
