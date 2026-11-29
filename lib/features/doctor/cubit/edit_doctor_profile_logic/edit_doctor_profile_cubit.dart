@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
@@ -7,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/services/file_picker_service.dart';
 import '../../../../core/storage/hive_service.dart';
+import '../../models/doctor_publish_model.dart';
 import '../../models/edit_doctor_profile/doctor_profile_demo.dart';
 import '../../models/edit_doctor_profile/doctor_profile_model.dart';
 
@@ -132,6 +134,9 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
         savedPhotoVersion: state.photoVersion,
       ));
       _say('تم حفظ التعديلات');
+      // نشر بيانات الدكتور (الاسم والتخصص والسعر والعنوان) على Firestore
+      // عشان تظهر للمرضى في دليل الأطباء وشاشة الحجز. فشل النشر صامت.
+      unawaited(DoctorPublishModel.publish());
     } catch (_) {
       emit(state.copyWith(saving: false));
       _say('تعذّر حفظ التعديلات');

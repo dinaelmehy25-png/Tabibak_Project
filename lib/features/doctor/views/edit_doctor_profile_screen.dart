@@ -183,7 +183,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.background,
-          bottomNavigationBar: const DoctorBottomNav(currentIndex: 3),
+          bottomNavigationBar: const DoctorBottomNav(currentIndex: 2),
           body: AppBackground(
             child: SafeArea(
               child: BlocBuilder<EditDoctorProfileCubit, EditDoctorProfileState>(

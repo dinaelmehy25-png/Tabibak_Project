@@ -4,11 +4,11 @@ import 'package:get/get.dart';
 import '../../../core/widgets/role_bottom_nav.dart';
 import 'doctor_dashboard_screen.dart';
 import 'edit_doctor_profile_screen.dart';
-
 import 'manage_schedule_screen.dart';
 
 /// Page navigation for the Doctor section (same idea as PatientNavigation).
-/// Tabs: 0 = الرئيسية, 1 = الجدول, 2 = المساعدين, 3 = حسابي.
+/// Tabs: 0 = الرئيسية, 1 = الجدول, 2 = حسابي.
+/// (المساعدين اتنقلت لكارت دعوة في الهوم.)
 class DoctorNavigation {
   DoctorNavigation._();
 
@@ -20,7 +20,6 @@ class DoctorNavigation {
         Get.off(() => const DoctorDashboardScreen());
       case 1:
         Get.off(() => const ManageScheduleScreen());
-    
       case 2:
         Get.off(() => const EditDoctorProfileScreen());
     }
@@ -40,10 +39,6 @@ class DoctorBottomNav extends StatelessWidget {
         label: 'الجدول',
         icon: Icons.calendar_month_outlined,
         route: '/doctor/schedule'),
-    NavItem(
-        label: 'المساعدين',
-        icon: Icons.support_agent_rounded,
-        route: '/doctor/assistants'),
     NavItem(
         label: 'حسابي',
         icon: Icons.person_outline,
