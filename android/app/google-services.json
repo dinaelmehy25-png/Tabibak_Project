@@ -22,6 +22,30 @@
           }
         },
         {
+          "client_id": "422501525931-8dk2tme953ddjkrvc7ugdrp2o0m6nsni.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tabibak.app",
+            "certificate_hash": "3842d8888ce51868e705264bf15ce5f6aa35e8eb"
+          }
+        },
+        {
+          "client_id": "422501525931-f3otar61tptpcpi9clfejp3jlms54hgi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tabibak.app",
+            "certificate_hash": "2c3aa855f384b46bd46d86dc89d6fb1efba724ac"
+          }
+        },
+        {
+          "client_id": "422501525931-i1t18bmvqho91qeac32otke5n5m9jem5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tabibak.app",
+            "certificate_hash": "2d8f36a5756f652050b60d7f1b68a2f74598d750"
+          }
+        },
+        {
           "client_id": "422501525931-0d1itmjgljeidm6mjc140gr5eh4otdd0.apps.googleusercontent.com",
           "client_type": 3
         }

@@ -41,7 +41,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _ageController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
-  final _passcodeController = TextEditingController();
   final _licenseController = TextEditingController();
   final _experienceController = TextEditingController();
 
@@ -123,7 +122,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _ageController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
-    _passcodeController.dispose();
     _licenseController.dispose();
     _experienceController.dispose();
     super.dispose();
@@ -240,10 +238,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       age: int.parse(_ageController.text.trim()),
       gender: _gender!,
       role: _userRole,
-
-      passcode: _isAssistant
-          ? _passcodeController.text.trim()
-          : null,
 
       specialty: _isDoctor ? _specialty : null,
       degree: _isDoctor ? _degree : null,
@@ -439,14 +433,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ],
 
-                        // Assistant only
+                        // Assistant only: التسجيل بالدعوة
                         if (_isAssistant)
-                          AuthTextField(
-                            label: 'رمز الدخول',
-                            hintText: 'أدخل رمز الدخول',
-                            controller: _passcodeController,
-                            textInputAction: TextInputAction.done,
-                            validator: (v) => v.validateRequired,
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              'التسجيل كمساعد بالدعوة فقط: استخدم نفس البريد الإلكتروني الذي أرسل له الطبيب الدعوة.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           ),
 
                         // Terms
