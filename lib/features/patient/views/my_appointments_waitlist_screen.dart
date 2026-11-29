@@ -4,9 +4,11 @@ import 'package:tabibak/core/constants/app_colors.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:flutter/material.dart';
 import '../models/appointmemt_model_demo/appointment_model.dart';
+import '../models/slot_hold_model.dart';
 import '../models/myoppintment_model_demo/my_appointments_demo.dart';
 import '../models/myoppintment_model_demo/my_appointments_model.dart';
 import 'live_queue_tracking_screen.dart';
+import 'patient_navigation.dart';
 import 'payment_screen.dart';
 
 /// «دورك الحالي: رقم 7» → «7»
@@ -124,6 +126,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F8F8),
+      // مواعيدي تبويب رئيسي زي الرئيسية والحساب، فشريط التنقل تحت موجود فيه
+      bottomNavigationBar: const PatientBottomNav(currentIndex: 1),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -656,7 +660,14 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
           _buildCircleIconButton(
             icon: Icons.arrow_forward_rounded,
             onTap: () {
-              if (Navigator.canPop(context)) Navigator.pop(context);
+              // لو الشاشة اتفتحت فوق غيرها (بعد الحجز مثلًا) بنرجع للي وراها.
+              // ولو هي أول صفحة (اتفتحت كتبويب بـ Get.off) مفيش حاجة نرجع لها،
+              // فبنروح للرئيسية بدل ما الزرار يبقى ميت.
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                PatientNavigation.openTab(context, 0);
+              }
             },
           ),
         ],
@@ -1204,7 +1215,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
               const SizedBox(width: 10),
               Expanded(
                 child: InkWell(
-                  onTap: () {
+                  onTap: () async {
                     if (widget.primaryButtonText.contains('تتبع')) {
                       Navigator.push(
                         context,
@@ -1228,6 +1239,24 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                         ),
                       );
                     } else {
+                      // قفل المعاد 10 دقائق جداد قبل إكمال الدفع، عشان محدش
+                      // تاني يحجزه وهو بيدفع (بيتحرر لما الدفع يتم)
+                      final parts = widget.dateTimeText.split(' - ');
+                      final profileName =
+                          HiveService.getPatientProfile()?.fullName.trim();
+                      await SlotHoldModel.holdSlot(
+                        appointmentId: widget.appointmentId,
+                        doctorName: widget.doctorName,
+                        date: parts.first,
+                        time: parts.length > 1
+                            ? parts.sublist(1).join(' - ')
+                            : '',
+                        patientName:
+                            (profileName != null && profileName.isNotEmpty)
+                                ? profileName
+                                : 'مريض',
+                      );
+                      if (!context.mounted) return;
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -1235,6 +1264,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                             selectedDate: widget.dateTimeText,
                             selectedTime: '05:00 م',
                             consultationFee: widget.consultationFee,
+                            appointmentId: widget.appointmentId,
                           ),
                         ),
                       );

@@ -1,9 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../features/assistant/views/assistant_home_screen.dart';
 import '../../features/doctor/views/doctor_dashboard_screen.dart';
-import '../../features/patient/cubit/patient_home_logic/patient_home_cubit.dart';
 import '../../features/patient/views/patient_home_screen.dart';
 
 enum UserRole {
@@ -19,20 +17,16 @@ enum UserRole {
   }
 
   /// الشاشة الرئيسية لكل دور: `Get.offAll(() => role.homeScreen);`
-  /// المريض بياخد PatientHomeCubit هنا (زي ما temp_home كان بيعمل).
+  /// شاشة المريض بتعمل الكيوبت بتاعها جواها بنفسها.
   Widget get homeScreen => switch (this) {
-    UserRole.patient => BlocProvider(
-      create: (_) => PatientHomeCubit()..loadHome(),
-      child: const PatientHomeScreen(),
-    ),
-    UserRole.doctor => const DoctorDashboardScreen(),
-    UserRole.assistant => const AssistantHomeScreen(),
-  };
+        UserRole.patient => const PatientHomeScreen(),
+        UserRole.doctor => const DoctorDashboardScreen(),
+        UserRole.assistant => const AssistantHomeScreen(),
+      };
 
   String get arabicLabel => switch (this) {
-    UserRole.patient => 'مريض',
-    UserRole.doctor => 'طبيب',
-    UserRole.assistant => 'مساعد طبي',
-  };
+        UserRole.patient => 'مريض',
+        UserRole.doctor => 'طبيب',
+        UserRole.assistant => 'مساعد طبي',
+      };
 }
-

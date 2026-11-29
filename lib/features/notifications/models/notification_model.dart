@@ -72,6 +72,7 @@ class NotificationModel extends Equatable {
     this.doneMessage,
     this.isDone = false,
     this.doneAt,
+    this.data = const {},
   });
 
   /// Unique id (the FCM `messageId` for pushed notifications).
@@ -103,6 +104,9 @@ class NotificationModel extends Equatable {
   final bool isDone;
   final DateTime? doneAt;
 
+  /// بيانات إضافية للإجراءات (مثلاً appointmentId وqueueNumber في تأكيد الكاش).
+  final Map<String, dynamic> data;
+
   // ── What the screens show ───────────────────────────────────────────────
   String get displayTitle => isDone ? (doneTitle ?? title) : title;
   String get displayBody => isDone ? (doneBody ?? body) : body;
@@ -130,6 +134,7 @@ class NotificationModel extends Equatable {
         doneMessage: doneMessage,
         isDone: isDone ?? this.isDone,
         doneAt: doneAt ?? this.doneAt,
+        data: data,
       );
 
   /// "الآن" / "منذ 3 دقائق" / "منذ ساعتين" / "أمس 06:30 م" / "15/10/2026"
@@ -151,7 +156,8 @@ class NotificationModel extends Equatable {
         '${at.month.toString().padLeft(2, '0')}/${at.year}';
   }
 
-  static String _plural(int n, String one, String two, String few, String many) {
+  static String _plural(
+      int n, String one, String two, String few, String many) {
     if (n == 1) return one;
     if (n == 2) return two;
     return n <= 10 ? '$n $few' : '$n $many';
@@ -209,11 +215,13 @@ class NotificationModel extends Equatable {
         'doneMessage': doneMessage,
         'isDone': isDone,
         'doneAt': doneAt?.toIso8601String(),
+        'data': data,
       };
 
   /// [m] must be a `Map<String, dynamic>`. Hive returns `Map<dynamic, dynamic>`,
   /// so convert first: `Map<String, dynamic>.from(raw as Map)`.
-  factory NotificationModel.fromMap(Map<String, dynamic> m) => NotificationModel(
+  factory NotificationModel.fromMap(Map<String, dynamic> m) =>
+      NotificationModel(
         id: m['id'] as String,
         kind: NotificationKind.fromName(m['kind'] as String?),
         title: m['title'] as String,
@@ -229,7 +237,10 @@ class NotificationModel extends Equatable {
         doneBadge: m['doneBadge'] as String?,
         doneMessage: m['doneMessage'] as String?,
         isDone: (m['isDone'] as bool?) ?? false,
-        doneAt: m['doneAt'] == null ? null : DateTime.parse(m['doneAt'] as String),
+        doneAt:
+            m['doneAt'] == null ? null : DateTime.parse(m['doneAt'] as String),
+        data: (m['data'] as Map?)?.map((k, v) => MapEntry(k.toString(), v)) ??
+            const {},
       );
 
   @override
@@ -250,5 +261,6 @@ class NotificationModel extends Equatable {
         doneMessage,
         isDone,
         doneAt,
+        data,
       ];
 }

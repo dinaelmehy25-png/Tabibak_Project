@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 import '../models/booking_ result_model_demo/booking_appointment_model.dart';
-import '../models/booking_ result_model_demo/booking_demo.dart';
 import '../cubit/bookin_cuibt_state/booking_cubit.dart';
 import '../cubit/bookin_cuibt_state/booking_state.dart';
+import 'package:tabibak/core/storage/hive_service.dart';
+import '../models/published_doctors_model.dart';
+import '../models/slot_hold_model.dart';
 import 'patient_navigation.dart';
 import 'payment_screen.dart';
 
@@ -19,8 +21,14 @@ class BookAppointmentScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => BookingCubit(
-          initialAmount: (doctor ?? BookingDoctor.fallback).price.toDouble()),
+      create: (context) {
+        final d = doctor ?? BookingDoctor.fallback;
+        return BookingCubit(
+          initialAmount: d.price.toDouble(),
+          // لو الدكتور نشر جدوله: الحجز يفتح على أول يوم شغال قادم
+          initialDate: PublishedDoctorsModel.defaultDateFor(d.id, d.name),
+        );
+      },
       child: Scaffold(
         backgroundColor: const Color(0xFFF4F8F8),
         appBar: _buildCustomAppBar(context),
@@ -60,8 +68,16 @@ class BookAppointmentScreen extends StatelessWidget {
                             const SizedBox(height: 20),
                             _buildSectionHeaderWithDate(state.selectedDate),
                             const SizedBox(height: 12),
-                            _buildTimeSlotsGrid(context, state,
-                                state.selectedDate, state.selectedTime),
+                            // يتحدث لحظيًا لما حجز مؤقت يتزامن من جهاز تاني
+                            StreamBuilder<dynamic>(
+                              stream: HiveService.box(HiveService.appointments)
+                                  .watch(key: 'slot_holds'),
+                              builder: (context, _) => _buildTimeSlotsGrid(
+                                  context,
+                                  state,
+                                  state.selectedDate,
+                                  state.selectedTime),
+                            ),
                             const SizedBox(height: 12),
                             _buildLegend(),
                             const SizedBox(height: 20),
@@ -267,7 +283,9 @@ class BookAppointmentScreen extends StatelessWidget {
 
   Widget _buildDaysHorizontalList(
       BuildContext context, BookingLoaded state, String selectedDate) {
-    final days = BookingDemo.days;
+    // أيام الدكتور المنشورة (7 أيام من النهارده)، وإلا أيام الديمو
+    final d = doctor ?? BookingDoctor.fallback;
+    final days = PublishedDoctorsModel.daysFor(d.id, d.name);
 
     return SizedBox(
       height: 112,
@@ -407,8 +425,11 @@ class BookAppointmentScreen extends StatelessWidget {
 
   Widget _buildTimeSlotsGrid(BuildContext context, BookingLoaded state,
       String selectedDate, String? selectedTime) {
-    final allTimes = BookingDemo.allTimes;
-    final int availableCount = BookingDemo.availableSlotsForDate(selectedDate);
+    // مواعيد الدكتور المنشورة، وإلا الديمو
+    final d = doctor ?? BookingDoctor.fallback;
+    final allTimes = PublishedDoctorsModel.timesFor(d.id, d.name);
+    final int availableCount =
+        PublishedDoctorsModel.availableCountFor(d.id, d.name, selectedDate);
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -424,10 +445,17 @@ class BookAppointmentScreen extends StatelessWidget {
         itemCount: allTimes.length,
         itemBuilder: (context, index) {
           final timeStr = allTimes[index] as String;
-          final isBookedDefault = index >= availableCount;
+          // محجوز: عدّى الأماكن المتاحة (ديمو الجدول)، أو حد حجزه فعلًا
+          // (موعد مؤكد أو حجز مؤقت ساري من أي جهاز)
+          final isBooked = index >= availableCount ||
+              SlotHoldModel.isSlotTaken(
+                doctorName: (doctor ?? BookingDoctor.fallback).name,
+                date: selectedDate,
+                time: timeStr,
+              );
           final isSelected = selectedTime == timeStr;
 
-          if (isBookedDefault) {
+          if (isBooked) {
             return Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(
