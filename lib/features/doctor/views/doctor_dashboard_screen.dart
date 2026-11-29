@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tabibak/features/assistant/cubit/assistants_logic/assistants_cubit.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -11,7 +12,6 @@ import '../../../core/widgets/section_card.dart';
 import '../../notifications/views/doctor_notifications_screen.dart';
 import '../cubit/doctor_dashboard_logic/doctor_dashboard_cubit.dart';
 import 'consultation_screen.dart';
-
 import 'manage_schedule_screen.dart';
 import 'pharmacy_catalog_screen.dart';
 import 'doctor_navigation.dart';
@@ -25,6 +25,17 @@ class DoctorDashboardScreen extends StatefulWidget {
 
 class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   bool _clinicOpen = true;
+
+  /// نافذة صغيرة: إيميل المساعد + إرسال، وتحتها الدعوات والمساعدين.
+  void _showInviteDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => BlocProvider(
+        create: (_) => AssistantsCubit(),
+        child: const _InviteDialog(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +122,14 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Expanded(
+                                child: _QuickActionCard(
+                                  icon: Icons.support_agent_rounded,
+                                  title: 'دعوة مساعد',
+                                  subtitle: 'ابعت دعوة على إيميله',
+                                  onTap: () => _showInviteDialog(context),
+                                ),
+                              ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: _QuickActionCard(
@@ -570,6 +589,126 @@ class _IconTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(11),
       ),
       child: Icon(icon, size: iconSize, color: iconColor),
+    );
+  }
+}
+
+/// نافذة دعوة المساعد (بتوفر الكيوبت بتاعها بنفسها).
+class _InviteDialog extends StatefulWidget {
+  const _InviteDialog();
+
+  @override
+  State<_InviteDialog> createState() => _InviteDialogState();
+}
+
+class _InviteDialogState extends State<_InviteDialog> {
+  final _email = TextEditingController();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: BlocConsumer<AssistantsCubit, AssistantsState>(
+        listenWhen: (a, b) => a.messageId != b.messageId,
+        listener: (context, state) {
+          final m = state.message;
+          if (m == null) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(m),
+            backgroundColor: state.isError ? Colors.red.shade700 : null,
+          ));
+          if (!state.isError && state.message!.startsWith('تم إرسال')) {
+            _email.clear();
+          }
+        },
+        builder: (context, state) {
+          final cubit = context.read<AssistantsCubit>();
+          return AlertDialog(
+            title: const Text('دعوة مساعد'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                        'اكتب إيميل المساعد. لما يسجل بنفس الإيميل كمساعد هيتربط بيك تلقائيًا.'),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      textDirection: TextDirection.ltr,
+                      decoration: const InputDecoration(
+                        hintText: 'assistant@example.com',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: state.sending
+                            ? null
+                            : () => cubit.sendInvite(_email.text),
+                        child: Text(
+                            state.sending ? 'جاري الإرسال...' : 'إرسال الدعوة'),
+                      ),
+                    ),
+                    if (state.invites.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      const Text('دعوات في الانتظار',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      for (final i in state.invites)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(i.email,
+                              textDirection: TextDirection.ltr,
+                              textAlign: TextAlign.end),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.close),
+                            tooltip: 'إلغاء الدعوة',
+                            onPressed: () => cubit.cancelInvite(i.email),
+                          ),
+                        ),
+                    ],
+                    if (state.assistants.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      const Text('المساعدون المرتبطون',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      for (final a in state.assistants)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(a.name.isEmpty ? a.email : a.name),
+                          subtitle: a.name.isEmpty ? null : Text(a.email),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.link_off),
+                            tooltip: 'فك الارتباط',
+                            onPressed: () => cubit.unlinkAssistant(a.uid),
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('إغلاق'),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

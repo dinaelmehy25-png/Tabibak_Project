@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:tabibak/features/assistant/models/queue_control_model.dart';
+
 /// جلسة الكشف الكاملة.
 class ConsultationModel extends Equatable {
   const ConsultationModel({
@@ -68,6 +70,30 @@ class ConsultationModel extends Equatable {
         'ended_at': endedAt?.toIso8601String(),
         'next_patient': nextPatient?.toMap(),
       };
+
+  /// الجلسة من طابور اليوم الحقيقي: المريض الحالي هو اللي «جوه الكشف» في
+  /// الطابور المشترك، والمريض التالي هو تذكرة «التالي».
+  /// العمر والجنس والمؤشرات الحيوية والروشتة السابقة مش موجودين في الطابور،
+  /// فبيكمّلوا من بيانات الديمو لحد ما السجل الطبي المشترك يتوصل.
+  factory ConsultationModel.fromQueue(QueueControlModel q) {
+    final c = q.current!;
+    final demoPatient = ConsultationModel.demo().patient;
+    return ConsultationModel(
+      id: 'q-${c.number}',
+      startedAt: c.startedAt ?? DateTime.now(),
+      patient: ConsultationPatientModel(
+        id: 'q-${c.number}',
+        name: c.patientName,
+        age: demoPatient.age,
+        gender: demoPatient.gender,
+        vitals: demoPatient.vitals,
+        previousPrescription: demoPatient.previousPrescription,
+      ),
+      nextPatient: q.next == null
+          ? null
+          : NextPatientModel(name: q.next!.patientName, queueNumber: q.next!.number),
+    );
+  }
 
   /// بيانات تجريبية مطابقة للي في الشاشة (لحد ما الـ API يتوصل).
   factory ConsultationModel.demo({DateTime? now}) {
