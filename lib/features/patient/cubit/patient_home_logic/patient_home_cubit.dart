@@ -4,6 +4,7 @@ import '../../../../core/storage/hive_service.dart';
 import '../../models/doctor_directory_model.dart';
 import '../../models/published_doctors_model.dart';
 import '../../models/specialty_model.dart';
+import '../patient_profile_logic/patient_profile_cubit.dart';
 import 'patient_home_state.dart';
 
 class PatientHomeCubit extends Cubit<PatientHomeState> {
@@ -42,7 +43,7 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
         specialties: _mockSpecialties,
         doctors: _doctors,
         favoriteDoctorIds: favorites,
-        patientName: HiveService.getPatientProfile()?.fullName,
+        patientName: PatientProfileCubit.syncWithCurrentUser()?.fullName,
         clearError: true,
       ));
     } catch (_) {

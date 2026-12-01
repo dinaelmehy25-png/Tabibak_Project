@@ -1,8 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/services/file_picker_service.dart';
 import '../../../../core/storage/hive_service.dart';
+import '../../../auth/models/user_model.dart';
 import '../../models/patient_model.dart';
 import 'patient_profile_state.dart';
 
@@ -19,7 +21,7 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
   Future<void> loadProfile() async {
     emit(state.copyWith(status: PatientProfileStatus.loading));
     try {
-      PatientProfileModel? profile = HiveService.getPatientProfile();
+      PatientProfileModel? profile = syncWithCurrentUser();
       if (profile == null) {
         profile = PatientProfileModel.fake();
         await HiveService.savePatientProfile(profile);
@@ -37,6 +39,53 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
         message: 'تعذر تحميل الملف الشخصي',
       ));
     }
+  }
+
+  /// يرجّع بروفايل المريض الحالي ويتأكد إنه بتاع المستخدم اللي داخل.
+  /// لو الإيميل المحفوظ مختلف (حساب تاني على نفس الجهاز) بيبني بروفايل جديد
+  /// من بيانات التسجيل. لو مفيش مستخدم بيرجّع اللي محفوظ (أو null).
+  /// الهوم والبروفايل بيستخدموا نفس الدالة عشان الاسم يطلع واحد.
+  static PatientProfileModel? syncWithCurrentUser() {
+    final saved = HiveService.getPatientProfile();
+    final user = _currentUser();
+    if (user == null) return saved;
+    final same = saved != null &&
+        saved.email.trim().toLowerCase() == user.email.trim().toLowerCase();
+    if (same) return saved;
+    final fresh = _profileFromUser(user);
+    HiveService.savePatientProfile(fresh);
+    return fresh;
+  }
+
+  /// المستخدم الحالي من Hive (users[uid])، أو null لو مفيش جلسة.
+  static UserModel? _currentUser() {
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) return null;
+      final raw = HiveService.box(HiveService.users).get(uid);
+      if (raw is! Map) return null;
+      return UserModel.fromMap(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// بروفايل جديد من بيانات التسجيل: الاسم والإيميل والسن، والباقي فاضي لحد ما المريض يكمله.
+  static PatientProfileModel _profileFromUser(UserModel user) {
+    final now = DateTime.now();
+    return PatientProfileModel(
+      fullName: user.name,
+      phone: '',
+      email: user.email,
+      birthDate: DateTime(now.year - user.age, now.month, now.day),
+      city: '',
+      bloodType: '',
+      height: 0,
+      weight: 0,
+      chronicDiseases: const [],
+      notificationsEnabled: true,
+      language: 'العربية',
+    );
   }
 
   Future<void> toggleNotifications(bool value) async {

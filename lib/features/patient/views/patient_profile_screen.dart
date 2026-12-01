@@ -12,6 +12,7 @@ import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/error_state.dart';
+import '../../auth/views/login_screen.dart';
 import '../models/patient_model.dart';
 import '../cubit/patient_profile_logic/patient_profile_cubit.dart';
 import '../cubit/patient_profile_logic/patient_profile_state.dart';
@@ -86,9 +87,7 @@ class _ProfileView extends StatelessWidget {
 
   void _onLoggedOut(BuildContext context) {
     AppToast.show(context, 'تم تسجيل الخروج');
-    // TODO: Get.offAll(() => const AccountTypeScreen()) once that screen is
-    // built (account_type_screen.dart is still empty).
-    // Hive data is NOT deleted on logout.
+    Get.offAll(() => const LoginScreen());
   }
 
   @override
@@ -828,32 +827,11 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<PatientProfileCubit>();
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: _cardDecoration,
       child: Column(
         children: [
-          _SettingRow(
-            icon: Icons.photo_camera_outlined,
-            title: 'تعديل صورة الملف الشخصي',
-            onTap: () => _showPhotoSheet(context),
-            trailing:
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-          ),
-          _divider,
-          _SettingRow(
-            icon: Icons.notifications_none,
-            title: 'إشعارات التطبيق',
-            trailing: Switch(
-              value: profile.notificationsEnabled,
-              onChanged: cubit.toggleNotifications,
-              activeTrackColor: AppColors.primary,
-              thumbColor: const WidgetStatePropertyAll(Colors.white),
-            ),
-          ),
-          _divider,
           _SettingRow(
             icon: Icons.language,
             title: 'اللغة',
@@ -868,14 +846,6 @@ class _SettingsCard extends StatelessWidget {
                 const Icon(Icons.chevron_right, color: AppColors.textSecondary),
               ],
             ),
-          ),
-          _divider,
-          _SettingRow(
-            icon: Icons.lock_outline,
-            title: 'تغيير كلمة المرور',
-            onTap: () => _comingSoon(context),
-            trailing:
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
           ),
           _divider,
           _SettingRow(
