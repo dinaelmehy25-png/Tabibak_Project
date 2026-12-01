@@ -6,7 +6,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/storage/hive_service.dart';
 import '../../models/doctor_publish_model.dart';
-import '../../models/manage_schedule/schedule_demo.dart';
 import '../../models/manage_schedule/schedule_model.dart';
 
 part 'manage_schedule_state.dart';
@@ -27,7 +26,7 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
     emit(state.copyWith(status: ScheduleStatus.loading));
     try {
       if (!_box.containsKey(_key)) {
-        await _box.put(_key, ScheduleDemo.schedule().toMap());
+        await _box.put(_key, ScheduleModel.defaults().toMap());
       }
       final schedule = ScheduleModel.fromMap(
           Map<String, dynamic>.from(_box.get(_key) as Map));

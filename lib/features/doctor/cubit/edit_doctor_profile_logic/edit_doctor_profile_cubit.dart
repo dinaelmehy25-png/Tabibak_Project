@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/services/file_picker_service.dart';
 import '../../../../core/storage/hive_service.dart';
+import '../../../auth/models/user_model.dart';
 import '../../models/doctor_publish_model.dart';
 import '../../models/edit_doctor_profile/doctor_profile_demo.dart';
 import '../../models/edit_doctor_profile/doctor_profile_model.dart';
@@ -32,8 +34,52 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
   String get _key => 'profile:$_doctorId';
   String get _photoKey => 'photo:$_doctorId';
 
+  /// بيتأكد إن البروفايل المحفوظ بتاع الدكتور اللي داخل دلوقتي.
+  /// لو الإيميل المحفوظ مختلف (حساب تاني على نفس الجهاز) بيبني بروفايل جديد
+  /// من بيانات التسجيل ويمسح صورة الحساب القديم. لو مفيش مستخدم مبيغيّرش حاجة.
+  /// اللوحة وشاشة البروفايل بيستخدموا نفس الدالة عشان الاسم يطلع واحد.
+  static void syncWithCurrentUser(String doctorId) {
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) return;
+      final rawUser = HiveService.box(HiveService.users).get(uid);
+      if (rawUser is! Map) return;
+      final user = UserModel.fromMap(rawUser);
+      final box = HiveService.box(HiveService.doctors);
+      final key = 'profile:$doctorId';
+      final raw = box.get(key);
+      if (raw is Map) {
+        final saved = DoctorProfileModel.fromMap(Map<String, dynamic>.from(raw));
+        if (saved.email.trim().toLowerCase() == user.email.trim().toLowerCase()) {
+          return;
+        }
+      }
+      final name = user.name.trim();
+      final fresh = DoctorProfileModel(
+        id: doctorId,
+        name: name.startsWith('د') ? name : 'د. $name',
+        phone: '',
+        email: user.email,
+        nationalId: '',
+        gender: DoctorProfileOptions.genders.contains(user.gender)
+            ? user.gender
+            : DoctorProfileOptions.genders.first,
+        specialty: user.specialty ?? DoctorProfileOptions.specialties.first,
+        degree: user.degree ?? DoctorProfileOptions.degrees.first,
+        licenseNumber: user.licenseNumber ?? '',
+        consultationFee: 0,
+        followUpFee: 0,
+        clinicAddress: '',
+      );
+      box.put(key, fresh.toMap());
+      box.delete('photo:$doctorId');
+      box.delete('schedule:$doctorId');
+    } catch (_) {}
+  }
+
   Future<void> load(String doctorId) async {
     _doctorId = doctorId;
+    syncWithCurrentUser(doctorId);
     emit(state.copyWith(status: ProfileStatus.loading));
     try {
       if (!_box.containsKey(_key)) {
@@ -94,20 +140,6 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
   void removePhoto() {
     if (state.photo == null) return;
     emit(state.copyWith(clearPhoto: true, photoVersion: state.photoVersion + 1));
-  }
-
-  // ── Certificate (file_picker) ───────────────────────────────────────────
-  /// Only the name/size are kept for now.
-  /// TODO: upload the file to Firebase Storage and keep its URL.
-  Future<void> pickCertificate() async {
-    final r = await _picker.pickDocumentInfo();
-    if (r.error != null) return _say(r.error!);
-    if (r.name == null) return; // user cancelled
-    edit((p) => p.copyWith(
-          certificateNote: 'تم اختيار شهادة جديدة · قيد المراجعة ⏳',
-          certificateFileName: r.name,
-          certificateFileSize: r.size,
-        ));
   }
 
   // ── Save / cancel ───────────────────────────────────────────────────────

@@ -38,9 +38,6 @@ class DoctorProfileModel extends Equatable {
     required this.consultationFee,
     required this.followUpFee,
     required this.clinicAddress,
-    this.certificateNote = 'تم رفع الشهادة منذ 3 أشهر',
-    this.certificateFileName,
-    this.certificateFileSize,
     this.syndicateVerified = true,
   });
 
@@ -60,11 +57,6 @@ class DoctorProfileModel extends Equatable {
   final int consultationFee;
   final int followUpFee;
   final String clinicAddress;
-  final String certificateNote;
-
-  /// Name / size (bytes) of the last picked certificate file.
-  final String? certificateFileName;
-  final int? certificateFileSize;
   final bool syndicateVerified;
 
   /// First two letters after the title ("د. أحمد حسام" -> "أح").
@@ -86,9 +78,6 @@ class DoctorProfileModel extends Equatable {
     int? consultationFee,
     int? followUpFee,
     String? clinicAddress,
-    String? certificateNote,
-    String? certificateFileName,
-    int? certificateFileSize,
   }) {
     return DoctorProfileModel(
       id: id,
@@ -105,9 +94,6 @@ class DoctorProfileModel extends Equatable {
       consultationFee: consultationFee ?? this.consultationFee,
       followUpFee: followUpFee ?? this.followUpFee,
       clinicAddress: clinicAddress ?? this.clinicAddress,
-      certificateNote: certificateNote ?? this.certificateNote,
-      certificateFileName: certificateFileName ?? this.certificateFileName,
-      certificateFileSize: certificateFileSize ?? this.certificateFileSize,
       syndicateVerified: syndicateVerified,
     );
   }
@@ -127,9 +113,6 @@ class DoctorProfileModel extends Equatable {
         'consultationFee': consultationFee,
         'followUpFee': followUpFee,
         'clinicAddress': clinicAddress,
-        'certificateNote': certificateNote,
-        'certificateFileName': certificateFileName,
-        'certificateFileSize': certificateFileSize,
         'syndicateVerified': syndicateVerified,
       };
 
@@ -152,9 +135,6 @@ class DoctorProfileModel extends Equatable {
         consultationFee: m['consultationFee'] as int,
         followUpFee: m['followUpFee'] as int,
         clinicAddress: m['clinicAddress'] as String,
-        certificateNote: (m['certificateNote'] as String?) ?? '',
-        certificateFileName: m['certificateFileName'] as String?,
-        certificateFileSize: m['certificateFileSize'] as int?,
         syndicateVerified: (m['syndicateVerified'] as bool?) ?? false,
       );
 
@@ -174,9 +154,6 @@ class DoctorProfileModel extends Equatable {
         consultationFee,
         followUpFee,
         clinicAddress,
-        certificateNote,
-        certificateFileName,
-        certificateFileSize,
         syndicateVerified,
       ];
 }
