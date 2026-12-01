@@ -8,6 +8,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/assistant/models/queue_control_model.dart';
+import 'package:tabibak/features/doctor/cubit/edit_doctor_profile_logic/edit_doctor_profile_cubit.dart';
 import 'package:tabibak/features/doctor/models/doctor_dashboard/doctor_dashboard_model.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
 import 'package:tabibak/features/doctor/models/manage_schedule/schedule_model.dart';
@@ -44,6 +45,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   /// بناء اللوحة من طابور اليوم + البروفايل + الجدول (كلهم من Hive)،
   /// وإجمالي الأسبوع من Firestore (فشله صامت ويرجّع 0).
   static Future<DoctorDashboardModel> _fetchFromQueue() async {
+    EditDoctorProfileCubit.syncWithCurrentUser('me');
     final doctors = HiveService.box(HiveService.doctors);
 
     DoctorProfileModel? profile;
@@ -96,6 +98,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   }
 
   Future<void> load() async {
+    EditDoctorProfileCubit.syncWithCurrentUser('me');
     _watchProfile();
     _watchQueue();
     _syncProfile();
