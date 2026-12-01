@@ -11,6 +11,7 @@ import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../notifications/views/doctor_notifications_screen.dart';
 import '../cubit/doctor_dashboard_logic/doctor_dashboard_cubit.dart';
+import '../models/doctor_dashboard/doctor_dashboard_model.dart';
 import 'consultation_screen.dart';
 import 'manage_schedule_screen.dart';
 import 'pharmacy_catalog_screen.dart';
@@ -64,43 +65,43 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     title: 'نظرة سريعة على اليوم',
                     child: SizedBox(
                       height: 168,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        children: const [
-                          _MetricCard(
-                            icon: Icons.groups_rounded,
-                            label: 'حالات اليوم',
-                            value: '15',
-                            unit: 'حالة',
-                            footnote: '8 تم الكشف • 7 في الانتظار',
-                            progress: 8 / 15,
-                          ),
-                          _MetricCard(
-                            icon: Icons.timer_outlined,
-                            label: 'متوسط زمن الكشف',
-                            value: '12',
-                            unit: 'دقيقة/حالة',
-                            footnote: 'أقل من مدة الموعد (15 دقيقة)',
-                          ),
-                          _MetricCard(
-                            icon: Icons.payments_outlined,
-                            label: 'تحصيل اليوم',
-                            value: '4,500',
-                            unit: 'ج.م',
-                            footnote: 'شامل الكاش والدفع الإلكتروني',
-                            progress: .6,
-                          ),
-                          _MetricCard(
-                            icon: Icons.calendar_month_rounded,
-                            label: 'تحصيل الأسبوع',
-                            value: '28,400',
-                            unit: 'ج.م',
-                            footnote: 'من بداية الأسبوع حتى الآن',
-                            progress: .6,
-                          ),
-                        ],
+                      child: BlocBuilder<DoctorDashboardCubit, DoctorDashboardState>(
+                        buildWhen: (a, b) => a.dashboard != b.dashboard,
+                        builder: (context, state) {
+                          final d = state.dashboard;
+                                          return ListView(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            children: [
+                              _MetricCard(
+                                icon: Icons.groups_rounded,
+                                label: 'حالات اليوم',
+                                value: '${d?.casesTotal ?? 0}',
+                                unit: 'حالة',
+                                footnote:
+                                    '${d?.casesDone ?? 0} تم الكشف • ${d?.casesWaiting ?? 0} في الانتظار',
+                                progress: d?.casesProgress ?? 0,
+                              ),
+                              _MetricCard(
+                                icon: Icons.payments_outlined,
+                                label: 'تحصيل اليوم',
+                                value: DoctorDashboardModel.formatNumber(
+                                    d?.todayCollection ?? 0),
+                                unit: 'ج.م',
+                                footnote: 'كاش وأونلاين',
+                              ),
+                              _MetricCard(
+                                icon: Icons.calendar_month_rounded,
+                                label: 'تحصيل الأسبوع',
+                                value: DoctorDashboardModel.formatNumber(
+                                    d?.weekCollection ?? 0),
+                                unit: 'ج.م',
+                                footnote: 'آخر 7 أيام',
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -522,6 +523,11 @@ class _ScheduleCard extends StatelessWidget {
       'الأحد',
     ];
     final dayName = days[now.weekday - 1];
+    final hours = context.select<DoctorDashboardCubit, DashboardWorkingHours?>(
+        (c) => c.state.dashboard?.hoursFor(now));
+    final todayText = hours == null
+        ? '$dayName: العيادة مقفولة'
+        : '$dayName: من ${hours.from} حتى ${hours.to}';
 
     return SectionCard(
       padding: const EdgeInsets.all(15),
@@ -541,7 +547,7 @@ class _ScheduleCard extends StatelessWidget {
                 Text('ساعات العمل', style: AppTextStyles.caption),
                 const SizedBox(height: 4),
                 Text(
-                  '$dayName: من 04:00 م حتى 09:00 م',
+                  todayText,
                   style: AppTextStyles.body.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
