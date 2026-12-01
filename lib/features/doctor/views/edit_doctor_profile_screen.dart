@@ -18,7 +18,6 @@ import '../../../core/widgets/avatar.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/status_badge.dart';
 import '../cubit/edit_doctor_profile_logic/edit_doctor_profile_cubit.dart';
 import '../models/edit_doctor_profile/doctor_profile_model.dart';
 import 'doctor_navigation.dart';
@@ -150,10 +149,6 @@ class _EditProfileViewState extends State<_EditProfileView> {
         _cubit.removePhoto();
     }
   }
-
-  static String _size(int bytes) => bytes < 1024 * 1024
-      ? '${(bytes / 1024).round()} KB'
-      : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 
   Future<void> _addTag() async {
     final tag = await showDialog<String>(
@@ -369,13 +364,6 @@ class _EditProfileViewState extends State<_EditProfileView> {
                           _cubit.edit((x) => x.copyWith(clinicAddress: v)),
                     ),
                   ]),
-                  _DocumentsSection(
-                    certificateNote: p.certificateNote,
-                    fileLabel: p.certificateFileName == null
-                        ? null
-                        : '${p.certificateFileName} · ${_size(p.certificateFileSize ?? 0)}',
-                    onUpdateCertificate: _cubit.pickCertificate,
-                  ),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: _LanguageSwitchTile(),
@@ -751,130 +739,6 @@ class _AddTagDialogState extends State<_AddTagDialog> {
             child: const Text('إضافة'),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _DocumentsSection extends StatefulWidget {
-  const _DocumentsSection({
-    required this.certificateNote,
-    required this.fileLabel,
-    required this.onUpdateCertificate,
-  });
-
-  final String certificateNote;
-
-  /// "file.pdf · 240 KB" after the doctor picked a file (null before).
-  final String? fileLabel;
-  final VoidCallback onUpdateCertificate;
-
-  @override
-  State<_DocumentsSection> createState() => _DocumentsSectionState();
-}
-
-class _DocumentsSectionState extends State<_DocumentsSection> {
-  bool _expanded = true; // UI-only
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-      child: SectionCard(
-        padding: const EdgeInsets.all(14),
-        borderColor: AppColors.divider,
-        child: Column(
-          children: [
-            InkWell(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Row(
-                children: [
-                  const Icon(Icons.verified_user_outlined,
-                      color: AppColors.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'وثائق التحقق المهني',
-                      style: AppTextStyles.body
-                          .copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  Icon(
-                    _expanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
-            ),
-            if (_expanded) ...[
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(AppTheme.radius),
-                ),
-                child: const Row(
-                  children: [
-                    Expanded(child: Text('تم التحقق من الكارنيه النقابي')),
-                    StatusBadge('تم التحقق', tone: BadgeTone.primary),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.accentSoft,
-                  borderRadius: BorderRadius.circular(AppTheme.radius),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('شهادة التخصص', style: AppTextStyles.body),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.certificateNote,
-                      style: AppTextStyles.caption
-                          .copyWith(color: AppColors.textSecondary),
-                    ),
-                    if (widget.fileLabel != null) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Icon(Icons.attach_file,
-                              size: 16, color: AppColors.primary),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              widget.fileLabel!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textDirection: TextDirection.ltr,
-                              style: AppTextStyles.caption
-                                  .copyWith(color: AppColors.primary),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              CustomButton(
-                label: 'تحديث شهادة التخصص',
-                icon: Icons.upload_file_outlined,
-                color: AppColors.accent,
-                onPressed: widget.onUpdateCertificate,
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }
