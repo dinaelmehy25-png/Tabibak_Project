@@ -1,4 +1,4 @@
- import 'package:equatable/equatable.dart';
+import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -76,12 +76,12 @@ class AssistantProfileCubit extends Cubit<AssistantProfileState> {
   }
 
   /// اختيار صورة من المعرض وحفظ مسارها محلياً (من غير رفع).
-  Future<String?> pickPhoto() async {
+  Future<String?> pickPhoto({ImageSource source = ImageSource.gallery}) async {
     final s = _s;
     if (s == null) return null;
     try {
       final picked = await _picker.pickImage(
-        source: ImageSource.gallery,
+        source: source,
         maxWidth: 800,
         imageQuality: 80,
       );

@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../core/constants/app_colors.dart';
@@ -16,6 +18,7 @@ import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_loading.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/section_card.dart';
+import '../../auth/views/login_screen.dart';
 import '../cubit/assistant_profile_logic/assistant_profile_cubit.dart';
 
 /// الملف الشخصي للمساعد (على تصميم ملف المريض من غير القسم الطبي).
@@ -24,7 +27,7 @@ class AssistantProfileScreen extends StatelessWidget {
   const AssistantProfileScreen({super.key, this.onLoggedOut});
 
   /// بعد تسجيل الخروج. لما شاشة الدخول تتدمج مرر هنا: () => Get.offAll(() => const LoginScreen()).
-  /// لو مفيش، بنرجع لأول شاشة في التطبيق.
+  /// لو مفيش، بنروح لشاشة تسجيل الدخول (LoginScreen).
   final VoidCallback? onLoggedOut;
 
   @override
@@ -110,10 +113,20 @@ class _ProfileViewState extends State<_ProfileView> {
   Future<void> _photoOptions(AssistantProfileCubit cubit, bool hasPhoto) async {
     await showAppBottomSheet<void>(
       context,
-      title: 'صورة الملف الشخصي',
+      title: 'تعديل صورة الملف الشخصي',
       actions: [
         CustomButton(
-          label: hasPhoto ? 'تغيير الصورة' : 'إضافة صورة',
+          label: 'التقاط صورة بالكاميرا',
+          height: 48,
+          onPressed: () async {
+            Navigator.of(context).pop();
+            final msg = await cubit.pickPhoto(source: ImageSource.camera);
+            if (msg != null && mounted) AppToast.show(context, msg);
+          },
+        ),
+        CustomButton(
+          label: 'اختيار من المعرض',
+          variant: ButtonVariant.outline,
           height: 48,
           onPressed: () async {
             Navigator.of(context).pop();
@@ -133,60 +146,6 @@ class _ProfileViewState extends State<_ProfileView> {
           ),
       ],
     );
-  }
-
-  Future<void> _changePassword(AssistantProfileCubit cubit) async {
-    final key = GlobalKey<FormState>();
-    final old = TextEditingController();
-    final pass = TextEditingController();
-    final confirm = TextEditingController();
-    await showAppBottomSheet<void>(
-      context,
-      title: 'تغيير كلمة المرور',
-      body: Form(
-        key: key,
-        child: Column(children: [
-          CustomTextField(
-            label: 'كلمة المرور الحالية',
-            controller: old,
-            isPassword: true,
-            validator: (v) => v.validateRequired,
-          ),
-          const SizedBox(height: 12),
-          CustomTextField(
-            label: 'كلمة المرور الجديدة',
-            controller: pass,
-            isPassword: true,
-            validator: (v) => v.validatePassword(min: 8),
-          ),
-          const SizedBox(height: 12),
-          CustomTextField(
-            label: 'تأكيد كلمة المرور الجديدة',
-            controller: confirm,
-            isPassword: true,
-            validator: (v) => v.validateMatches(pass.text),
-          ),
-        ]),
-      ),
-      actions: [
-        Builder(
-          builder: (ctx) => CustomButton(
-            label: 'حفظ',
-            height: 48,
-            onPressed: () async {
-              if (!(key.currentState?.validate() ?? false)) return;
-              final msg = await cubit.changePassword(
-                  oldPassword: old.text, newPassword: pass.text);
-              if (ctx.mounted) Navigator.of(ctx).pop();
-              if (mounted) AppToast.show(context, msg);
-            },
-          ),
-        ),
-      ],
-    );
-    old.dispose();
-    pass.dispose();
-    confirm.dispose();
   }
 
   Future<void> _logout(AssistantProfileCubit cubit) async {
@@ -223,7 +182,7 @@ class _ProfileViewState extends State<_ProfileView> {
     if (widget.onLoggedOut != null) {
       widget.onLoggedOut!();
     } else {
-      Navigator.of(context).popUntil((r) => r.isFirst);
+      Get.offAll(() => const LoginScreen());
     }
   }
 
@@ -368,22 +327,6 @@ class _ProfileViewState extends State<_ProfileView> {
                 SectionCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: Column(children: [
-                    // إشعارات التطبيق
-                    Row(children: [
-                      const Icon(Icons.notifications_none, color: AppColors.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text('إشعارات التطبيق',
-                            style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
-                      ),
-                      Switch(
-                        value: state.profile.notificationsOn,
-                        onChanged: cubit.setNotifications,
-                        activeColor: Colors.white,
-                        activeTrackColor: AppColors.primary,
-                      ),
-                    ]),
-                    const Divider(height: 1, color: AppColors.divider),
                     // اللغة: بنحفظ الاختيار بس لحد ما ملف الترجمة يجهز
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -407,16 +350,6 @@ class _ProfileViewState extends State<_ProfileView> {
                           },
                         ),
                       ]),
-                    ),
-                    const Divider(height: 1, color: AppColors.divider),
-                    // تغيير كلمة المرور
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.lock_outline, color: AppColors.primary),
-                      title: Text('تغيير كلمة المرور',
-                          style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
-                      trailing: const Icon(Icons.chevron_left, color: AppColors.textSecondary),
-                      onTap: () => _changePassword(cubit),
                     ),
                     const Divider(height: 1, color: AppColors.divider),
                     // تسجيل الخروج
