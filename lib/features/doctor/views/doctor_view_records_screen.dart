@@ -149,7 +149,13 @@ class _Content extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  AppAvatar(size: 48, initials: patient.initials),
+                  AppAvatar(
+                    size: 48,
+                    initials: patient.initials,
+                    image: patient.photoBytes == null
+                        ? null
+                        : MemoryImage(patient.photoBytes!),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

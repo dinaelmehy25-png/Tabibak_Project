@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
+import 'package:tabibak/core/services/profile_photo_helper.dart';
 
 /// Short patient info shown on top of the medical record screen.
 class PatientBriefModel extends Equatable {
@@ -9,6 +12,7 @@ class PatientBriefModel extends Equatable {
     required this.gender,
     this.conditions = const [],
     this.allergies = const [],
+    this.photoBase64,
   });
 
   final String id;
@@ -17,6 +21,12 @@ class PatientBriefModel extends Equatable {
   final String gender;
   final List<String> conditions;
   final List<String> allergies;
+
+  /// صورة بروفايل المريض المنشورة (base64)، أو null لو مفيش صورة.
+  final String? photoBase64;
+
+  /// صورة المريض جاهزة للعرض بـ MemoryImage، وإلا null.
+  Uint8List? get photoBytes => ProfilePhotoHelper.decode(photoBase64);
 
   /// "38 سنة - ذكر"
   String get ageGender => '$age سنة - $gender';
@@ -37,6 +47,7 @@ class PatientBriefModel extends Equatable {
         'gender': gender,
         'conditions': conditions,
         'allergies': allergies,
+        'photoBase64': photoBase64 ?? '',
       };
 
   factory PatientBriefModel.fromMap(Map<String, dynamic> m) => PatientBriefModel(
@@ -46,8 +57,11 @@ class PatientBriefModel extends Equatable {
         gender: m['gender'] as String,
         conditions: List<String>.from((m['conditions'] as List?) ?? const []),
         allergies: List<String>.from((m['allergies'] as List?) ?? const []),
+        photoBase64: (m['photoBase64']?.toString().trim().isNotEmpty == true)
+            ? m['photoBase64'].toString()
+            : null,
       );
 
   @override
-  List<Object?> get props => [id, name, age, gender, conditions, allergies];
+  List<Object?> get props => [id, name, age, gender, conditions, allergies, photoBase64];
 }
