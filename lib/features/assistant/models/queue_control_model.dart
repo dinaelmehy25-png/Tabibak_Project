@@ -1,4 +1,4 @@
- import 'package:equatable/equatable.dart';
+  import 'package:equatable/equatable.dart';
 
 import '../../../core/models/queue_ticket_model.dart';
 import '../../../core/storage/hive_service.dart';
@@ -13,6 +13,7 @@ class QueueEntryModel extends Equatable {
     this.visitType = 'كشف جديد',
     this.fee = 0,
     this.startedAt,
+    this.endedAt,
   });
 
   final int number;
@@ -22,12 +23,13 @@ class QueueEntryModel extends Equatable {
   final String visitType;
   final int fee;
   final DateTime? startedAt; // وقت دخوله للكشف
+  final DateTime? endedAt; // وقت انتهاء الكشف
 
   /// نفس المريض بشكل QueueTicketModel المشترك (لـ QueueTicketTile).
   QueueTicketModel get ticket => QueueTicketModel(
       number: number, patientName: patientName, state: state, payment: payment);
 
-  QueueEntryModel copyWith({TicketState? state, DateTime? startedAt}) => QueueEntryModel(
+  QueueEntryModel copyWith({TicketState? state, DateTime? startedAt, DateTime? endedAt}) => QueueEntryModel(
         number: number,
         patientName: patientName,
         state: state ?? this.state,
@@ -35,6 +37,7 @@ class QueueEntryModel extends Equatable {
         visitType: visitType,
         fee: fee,
         startedAt: startedAt ?? this.startedAt,
+        endedAt: endedAt ?? this.endedAt,
       );
 
   factory QueueEntryModel.fromMap(Map m) {
@@ -49,6 +52,7 @@ class QueueEntryModel extends Equatable {
       visitType: j['visit_type'] as String? ?? 'كشف جديد',
       fee: j['fee'] as int? ?? 0,
       startedAt: j['started_at'] == null ? null : DateTime.parse(j['started_at'] as String),
+      endedAt: j['ended_at'] == null ? null : DateTime.parse(j['ended_at'] as String),
     );
   }
 
@@ -60,10 +64,11 @@ class QueueEntryModel extends Equatable {
         'visit_type': visitType,
         'fee': fee,
         'started_at': startedAt?.toIso8601String(),
+        'ended_at': endedAt?.toIso8601String(),
       };
 
   @override
-  List<Object?> get props => [number, patientName, state, payment, visitType, fee, startedAt];
+  List<Object?> get props => [number, patientName, state, payment, visitType, fee, startedAt, endedAt];
 }
 
 /// طابور اليوم كله. كل العمليات (دخول، إنهاء، غياب...) دوال نقية بترجّع
@@ -129,7 +134,7 @@ class QueueControlModel extends Equatable {
   QueueControlModel finishCurrent() {
     final c = current;
     if (c == null) return this;
-    return _rebuild(null, next, waiting, [c.copyWith(state: TicketState.done), ...done], absent);
+    return _rebuild(null, next, waiting, [c.copyWith(state: TicketState.done, endedAt: DateTime.now()), ...done], absent);
   }
 
   /// المريض الحالي يرجع أول الانتظار.
