@@ -26,6 +26,8 @@ enum NotificationKind {
   assistantActivity(NotificationTone.success, NotificationGroup.general),
   scheduleChange(NotificationTone.info, NotificationGroup.general),
   dailyReport(NotificationTone.info, NotificationGroup.general),
+  // روشتة جديدة وصلت للمريض من الدكتور
+  prescription(NotificationTone.success, NotificationGroup.general),
   general(NotificationTone.info, NotificationGroup.general);
 
   const NotificationKind(this.tone, this.group);
@@ -156,8 +158,7 @@ class NotificationModel extends Equatable {
         '${at.month.toString().padLeft(2, '0')}/${at.year}';
   }
 
-  static String _plural(
-      int n, String one, String two, String few, String many) {
+  static String _plural(int n, String one, String two, String few, String many) {
     if (n == 1) return one;
     if (n == 2) return two;
     return n <= 10 ? '$n $few' : '$n $many';
@@ -220,8 +221,7 @@ class NotificationModel extends Equatable {
 
   /// [m] must be a `Map<String, dynamic>`. Hive returns `Map<dynamic, dynamic>`,
   /// so convert first: `Map<String, dynamic>.from(raw as Map)`.
-  factory NotificationModel.fromMap(Map<String, dynamic> m) =>
-      NotificationModel(
+  factory NotificationModel.fromMap(Map<String, dynamic> m) => NotificationModel(
         id: m['id'] as String,
         kind: NotificationKind.fromName(m['kind'] as String?),
         title: m['title'] as String,
@@ -237,9 +237,9 @@ class NotificationModel extends Equatable {
         doneBadge: m['doneBadge'] as String?,
         doneMessage: m['doneMessage'] as String?,
         isDone: (m['isDone'] as bool?) ?? false,
-        doneAt:
-            m['doneAt'] == null ? null : DateTime.parse(m['doneAt'] as String),
-        data: (m['data'] as Map?)?.map((k, v) => MapEntry(k.toString(), v)) ??
+        doneAt: m['doneAt'] == null ? null : DateTime.parse(m['doneAt'] as String),
+        data: (m['data'] as Map?)
+                ?.map((k, v) => MapEntry(k.toString(), v)) ??
             const {},
       );
 

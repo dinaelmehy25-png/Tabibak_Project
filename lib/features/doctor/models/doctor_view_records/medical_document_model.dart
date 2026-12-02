@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/date_formatter.dart';
+
 /// Tab the document belongs to.
 enum DocCategory { lab, rad, rx }
 
@@ -100,6 +102,31 @@ class MedicalDocumentModel extends Equatable {
             .toList(),
         lab: m['lab'] as String?,
       );
+
+  /// مستند رفعه المريض من شاشة «السجلات الطبية» بتاعته (MedicalRecordModel
+  /// بتاع المريض: title/category/fileType/date/sharedWith) معروض بصيغة
+  /// شاشة الدكتور. [id] رقم تسلسلي بيتولد وقت العرض.
+  factory MedicalDocumentModel.fromPatientRecord(
+      Map<String, dynamic> m, int id) {
+    final cat = m['category']?.toString() ?? '';
+    final (category, kind, icon) = switch (cat) {
+      'imaging' => (DocCategory.rad, DocKind.xray, '🩻'),
+      'prescriptions' => (DocCategory.rx, DocKind.rx, '📄'),
+      _ => (DocCategory.lab, DocKind.lab, '🧪'),
+    };
+    final date = DateTime.tryParse(m['date']?.toString() ?? '');
+    final sharedWith = m['sharedWith']?.toString() ?? '';
+    return MedicalDocumentModel(
+      id: id,
+      category: category,
+      icon: icon,
+      title: m['title']?.toString() ?? '',
+      source: sharedWith.isEmpty ? 'المريض' : sharedWith,
+      date: date == null ? '' : DateFormatter.dayMonth(date),
+      summary: 'مستند مرفوع من المريض',
+      kind: kind,
+    );
+  }
 
   @override
   List<Object?> get props =>

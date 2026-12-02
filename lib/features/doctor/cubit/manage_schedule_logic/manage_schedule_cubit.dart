@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -22,9 +23,16 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
 
   // ── Load ────────────────────────────────────────────────────────────────
   Future<void> load(String doctorId) async {
-    _doctorId = doctorId;
+    // 'me' (الافتراضي القديم) بقت تعني uid بتاع الدكتور المسجل دخوله.
+    _doctorId = doctorId == 'me'
+        ? (FirebaseAuth.instance.currentUser?.uid ?? 'me')
+        : doctorId;
     emit(state.copyWith(status: ScheduleStatus.loading));
     try {
+      if (!_box.containsKey(_key)) {
+        // جهاز جديد: نحاول نسحب الجدول المنشور من Firestore الأول.
+        await DoctorPublishModel.pull();
+      }
       if (!_box.containsKey(_key)) {
         await _box.put(_key, ScheduleModel.defaults().toMap());
       }
