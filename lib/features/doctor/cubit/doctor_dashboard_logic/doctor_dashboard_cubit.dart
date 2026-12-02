@@ -8,6 +8,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/assistant/models/queue_control_model.dart';
+import 'package:tabibak/features/doctor/cubit/edit_doctor_profile_logic/edit_doctor_profile_cubit.dart';
 import 'package:tabibak/features/doctor/models/doctor_dashboard/doctor_dashboard_model.dart';
 import 'package:tabibak/features/doctor/models/doctor_publish_model.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
@@ -33,7 +34,8 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
 
   final Future<DoctorDashboardModel> Function() _fetchDashboard;
   static const _key = 'current';
-  // مفاتيح بروفايل الدكتور الحالي (uid لو مسجل دخوله، وإلا 'me' زي الأول).
+  // مفاتيح البروفايل والصورة والجدول بقت لكل دكتور (uid)، مش مفتاح واحد
+  // 'me' لكل الحسابات — نفس المفاتيح اللي DoctorPublishModel بتستخدمها.
   static String get _profileKey => 'profile:${DoctorPublishModel.doctorKey}';
   static String get _photoKey => 'photo:${DoctorPublishModel.doctorKey}';
   static String get _scheduleKey => 'schedule:${DoctorPublishModel.doctorKey}';
@@ -47,6 +49,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   /// بناء اللوحة من طابور اليوم + البروفايل + الجدول (كلهم من Hive)،
   /// وإجمالي الأسبوع من Firestore (فشله صامت ويرجّع 0).
   static Future<DoctorDashboardModel> _fetchFromQueue() async {
+    EditDoctorProfileCubit.syncWithCurrentUser(DoctorPublishModel.doctorKey);
     final doctors = HiveService.box(HiveService.doctors);
 
     DoctorProfileModel? profile;
@@ -99,6 +102,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   }
 
   Future<void> load() async {
+    EditDoctorProfileCubit.syncWithCurrentUser(DoctorPublishModel.doctorKey);
     _watchProfile();
     _watchQueue();
     _syncProfile();
@@ -195,6 +199,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   void _watchProfile() {
     _profileSub ??= _doctors.watch().listen((event) {
       if (event.key == _profileKey || event.key == _photoKey) _syncProfile();
+      if (event.key == _scheduleKey) _refreshDashboard();
     });
   }
 
@@ -211,6 +216,18 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
       ));
     } catch (_) {
       // بيانات تالفة: نكمّل بالقيم الافتراضية
+    }
+  }
+
+  /// الجدول اتحفظ أو اتمسح: نعيد بناء اللوحة عشان ساعات اليوم تتحدث.
+  Future<void> _refreshDashboard() async {
+    if (isClosed || state.status != DoctorDashboardStatus.loaded) return;
+    try {
+      final fresh = await _fetchDashboard();
+      emit(state.copyWith(dashboard: fresh));
+      await _persist(fresh);
+    } catch (_) {
+      // نسيب آخر نسخة معروضة
     }
   }
 
