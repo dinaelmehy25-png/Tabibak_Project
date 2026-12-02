@@ -365,8 +365,8 @@ class ClinicSyncService {
   /// طابور فاضي لليوم ده (أول تشغيل قبل ما حد يحجز).
   static Map<String, dynamic> emptyQueueMap() => _emptyQueueMap();
 
-  /// إجمالي الكاش بتاع الأسبوع ده (من الإثنين): بيجمع فلوس المرضى الكاش
-  /// اللي دخلوا العيادة من طوابير الأيام السابقة على Firestore.
+  /// إجمالي تحصيل الأسبوع ده (من الإثنين): كاش المرضى اللي دخلوا العيادة
+  /// + الأونلاين المدفوع، من طوابير الأيام على Firestore.
   /// بيرجّع null لو مفيش نت أو Firestore مش متفعل.
   static Future<int?> weekCashTotal() async {
     if (!_ready) return null;
@@ -380,12 +380,26 @@ class ClinicSyncService {
       var total = 0;
       for (final doc in snap.docs) {
         final d = doc.data();
-        final entries = [
+        // الكاش بعد دخول المريض (جوه أو خلّص)، والأونلاين من لحظة الحجز
+        // (أي تذكرة أونلاين في اليوم فلوسها اتدفعت).
+        final entered = [
           if (d['current'] is Map) d['current'] as Map,
           ...((d['done'] as List?) ?? const []).whereType<Map>(),
         ];
-        for (final e in entries) {
+        for (final e in entered) {
           if (e['payment'] == 'cash') {
+            total += (e['fee'] as num?)?.toInt() ?? 0;
+          }
+        }
+        final all = [
+          if (d['current'] is Map) d['current'] as Map,
+          if (d['next'] is Map) d['next'] as Map,
+          ...((d['waiting'] as List?) ?? const []).whereType<Map>(),
+          ...((d['done'] as List?) ?? const []).whereType<Map>(),
+          ...((d['absent'] as List?) ?? const []).whereType<Map>(),
+        ];
+        for (final e in all) {
+          if (e['payment'] == 'online') {
             total += (e['fee'] as num?)?.toInt() ?? 0;
           }
         }

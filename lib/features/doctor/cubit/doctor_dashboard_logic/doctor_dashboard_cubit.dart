@@ -35,6 +35,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   static const _key = 'current';
   static const _profileKey = 'profile:me';
   static const _photoKey = 'photo:me';
+  static const _scheduleKey = 'schedule:me';
   Box get _box => HiveService.box(HiveService.doctorDashboard);
   Box get _doctors => HiveService.box(HiveService.doctors);
   Box get _queueBox => HiveService.box(HiveService.queue);
@@ -195,6 +196,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   void _watchProfile() {
     _profileSub ??= _doctors.watch().listen((event) {
       if (event.key == _profileKey || event.key == _photoKey) _syncProfile();
+      if (event.key == _scheduleKey) _refreshDashboard();
     });
   }
 
@@ -211,6 +213,18 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
       ));
     } catch (_) {
       // بيانات تالفة: نكمّل بالقيم الافتراضية
+    }
+  }
+
+  /// الجدول اتحفظ أو اتمسح: نعيد بناء اللوحة عشان ساعات اليوم تتحدث.
+  Future<void> _refreshDashboard() async {
+    if (isClosed || state.status != DoctorDashboardStatus.loaded) return;
+    try {
+      final fresh = await _fetchDashboard();
+      emit(state.copyWith(dashboard: fresh));
+      await _persist(fresh);
+    } catch (_) {
+      // نسيب آخر نسخة معروضة
     }
   }
 

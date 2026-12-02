@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:tabibak/core/models/queue_ticket_model.dart';
 import 'package:tabibak/features/assistant/models/queue_control_model.dart';
 import 'package:tabibak/features/doctor/models/doctor_publish_model.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
@@ -151,7 +152,7 @@ class DoctorDashboardModel extends Equatable {
   }) {
     final demo = DoctorDashboardModel.demo();
     final workingHours = <DashboardWorkingHours>[
-      for (final d in schedule?.days ?? const <WorkDayModel>[])
+      for (final d in (schedule ?? ScheduleModel.defaults()).days)
         if (d.open && d.end > d.start)
           DashboardWorkingHours(
             weekday: DoctorPublishModel.weekdayOfKey(d.key),
@@ -173,12 +174,26 @@ class DoctorDashboardModel extends Equatable {
       casesDone: q.done.length,
       avgVisitMinutes: demo.avgVisitMinutes,
       appointmentMinutes: schedule?.duration ?? demo.appointmentMinutes,
-      todayCollection: q.cashTotal,
+      todayCollection: _collection(q),
       dailyGoal: demo.dailyGoal,
       weekCollection: weekTotal,
       weeklyGoal: demo.weeklyGoal,
-      workingHours: workingHours.isEmpty ? demo.workingHours : workingHours,
+      workingHours: workingHours,
     );
+  }
+
+  /// تحصيل النهارده: الكاش بعد دخول المريض العيادة (زي cashTotal)،
+  /// والأونلاين من لحظة الحجز والدفع، يعني أي تذكرة أونلاين في الطابور
+  /// (جوه أو منتظر أو خلّص أو غايب) فلوسها اتدفعت فعلاً.
+  static int _collection(QueueControlModel q) {
+    final online = [
+      if (q.current != null) q.current!,
+      if (q.next != null) q.next!,
+      ...q.waiting,
+      ...q.done,
+      ...q.absent,
+    ].where((e) => e.payment == PaymentKind.online).fold<int>(0, (s, e) => s + e.fee);
+    return q.cashTotal + online;
   }
 
   /// بيانات تجريبية مطابقة للشاشة (لحد ما الـ API يتوصل).
