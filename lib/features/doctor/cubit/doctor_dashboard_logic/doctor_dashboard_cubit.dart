@@ -74,21 +74,26 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
       }
     }
 
-    final queue = QueueControlModel.load() ??
-        const QueueControlModel(
+    // طابور الدكتور ده بس (كل دكتور ليه دوكيومنت طابور لوحده في اليوم).
+    final queue = QueueControlModel.load(doctorKey: DoctorPublishModel.doctorKey) ??
+        QueueControlModel(
+          doctorKey: DoctorPublishModel.doctorKey,
           clinicOpen: true,
           capacity: 20,
           smartWaitlist: 0,
           current: null,
           next: null,
-          waiting: [],
-          done: [],
-          absent: [],
+          waiting: const [],
+          done: const [],
+          absent: const [],
         );
 
     int weekTotal = 0;
     try {
-      weekTotal = await ClinicSyncService.weekCashTotal() ?? 0;
+      // إجمالي كاش الأسبوع بتاع الدكتور ده بس.
+      weekTotal = await ClinicSyncService.weekCashTotal(
+              doctorKey: DoctorPublishModel.doctorKey) ??
+          0;
     } catch (_) {
       weekTotal = 0;
     }
@@ -156,7 +161,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
     ));
     await _persist(updated);
     try {
-      final q = QueueControlModel.load();
+      final q = QueueControlModel.load(doctorKey: DoctorPublishModel.doctorKey);
       final map = <String, dynamic>{
         if (q != null)
           ...q.toMap()
@@ -169,10 +174,12 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
             'done': const [],
             'absent': const [],
           },
+        'doctorKey': DoctorPublishModel.doctorKey,
         'clinic_open': isOpen,
         'date': DateTime.now().toIso8601String().substring(0, 10),
       };
-      await _queueBox.put('today', map);
+      await _queueBox.put(
+          QueueControlModel.cacheKeyFor(DoctorPublishModel.doctorKey), map);
       await ClinicSyncService.pushQueueMap(map);
     } catch (_) {
       // فشل المزامنة: الحالة المحلية محفوظة، وأول تغيير جاي على الطابور
@@ -183,7 +190,9 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   /// تحديث اللوحة لحظيًا أول ما طابور اليوم يتغير (من المساعد أو المريض أو
   /// مزامنة Firestore نفسها).
   void _watchQueue() {
-    _queueSub ??= _queueBox.watch(key: 'today').listen((_) async {
+    _queueSub ??= _queueBox
+        .watch(key: QueueControlModel.cacheKeyFor(DoctorPublishModel.doctorKey))
+        .listen((_) async {
       if (isClosed || state.status != DoctorDashboardStatus.loaded) return;
       try {
         final fresh = await _fetchDashboard();

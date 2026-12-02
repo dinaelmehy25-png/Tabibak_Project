@@ -27,9 +27,14 @@ class ConsultationCubit extends Cubit<ConsultationState> {
         _now = clock ?? DateTime.now,
         super(const ConsultationState());
 
+  /// طابور الدكتور اللي داخل دلوقتي (uid)، وإلا 'me' زي دوكيومنت النشر —
+  /// كل دكتور بيكشف من طابوره هو بس.
+  static String get _doctorKey =>
+      FirebaseAuth.instance.currentUser?.uid ?? 'me';
+
   /// الجلسة من طابور اليوم؛ ديمو لو الطابور فاضي أو مفيش حد جوه الكشف.
   static Future<ConsultationModel> _fetchFromQueue() async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null || q.current == null) return ConsultationModel.demo();
     return ConsultationModel.fromQueue(q);
   }
@@ -191,7 +196,7 @@ class ConsultationCubit extends Cubit<ConsultationState> {
     unawaited(ClinicSyncService.pushConsultation(outcome));
 
     try {
-      final q = QueueControlModel.load();
+      final q = QueueControlModel.load(doctorKey: _doctorKey);
       if (q != null && q.current != null) {
         await q.finishCurrent().enterNext(now: _now()).save();
       }
