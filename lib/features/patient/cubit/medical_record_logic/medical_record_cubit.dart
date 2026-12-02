@@ -7,6 +7,7 @@ import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/services/file_picker_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/medical_record_model.dart';
+import '../../models/published_doctors_model.dart';
 import 'medical_record_state.dart';
 
 class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
@@ -25,8 +26,16 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
     try {
       List<MedicalRecordModel>? records = HiveService.getMedicalRecords();
       if (records == null) {
-        records = _fakeRecords();
+        // أول تشغيل: سجل فاضي (من غير مستندات تجريبية)
+        records = <MedicalRecordModel>[];
         await HiveService.saveMedicalRecords(records);
+      } else {
+        // تنضيف المستندات التجريبية اللي اتزرعت في النسخ القديمة
+        final cleaned = records.where((r) => !_isSeedRecord(r)).toList();
+        if (cleaned.length != records.length) {
+          records = cleaned;
+          await HiveService.saveMedicalRecords(records);
+        }
       }
       if (isClosed) return;
       emit(state.copyWith(
@@ -48,9 +57,19 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
 
   void search(String text) => emit(state.copyWith(query: text.trim()));
 
-  /// Doctors shown in the share sheet.
+  /// Doctors shown in the share sheet: the published doctors (Firestore),
+  /// otherwise the demo names.
   /// TODO(backend): load the patient's doctors from the API.
-  static const shareDoctors = ['د. أحمد حسام', 'د. سارة منصور'];
+  static List<String> get shareDoctors {
+    final names = <String>{
+      for (final d in PublishedDoctorsModel.docs())
+        if ((d['name']?.toString() ?? '').trim().isNotEmpty)
+          d['name'].toString().trim(),
+    };
+    return names.isEmpty
+        ? const ['د. أحمد حسام', 'د. سارة منصور']
+        : names.toList();
+  }
 
   /// Shares the record with [doctor]. Pass null to stop sharing.
   Future<void> share(String id, String? doctor) async {
@@ -135,10 +154,11 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
           'conditions': profile?.chronicDiseases ?? const <String>[],
           'allergies': const <String>[],
         },
+        // الدكتور يشوف بس المستندات اللي المريض شاركها (sharedWith)
         docs: [
           for (final r in HiveService.getMedicalRecords() ??
               const <MedicalRecordModel>[])
-            r.toMap(),
+            if ((r.sharedWith ?? '').trim().isNotEmpty) r.toMap(),
         ],
       ));
     } catch (_) {
@@ -147,36 +167,13 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
   }
 }
 
-List<MedicalRecordModel> _fakeRecords() => [
-      MedicalRecordModel(
-        id: '1',
-        title: 'صورة دم كاملة CBC - معمل المختبر',
-        category: RecordCategory.labs,
-        fileType: RecordFileType.pdf,
-        date: DateTime(2026, 10, 5),
-        sharedWith: 'د. أحمد حسام',
-      ),
-      MedicalRecordModel(
-        id: '2',
-        title: 'أشعة عادية على الصدر - مركز النيل للأشعة',
-        category: RecordCategory.imaging,
-        fileType: RecordFileType.image,
-        date: DateTime(2026, 9, 28),
-        sharedWith: 'د. أحمد حسام',
-      ),
-      MedicalRecordModel(
-        id: '3',
-        title: 'روشتة علاج السكر - د. أحمد حسام',
-        category: RecordCategory.prescriptions,
-        fileType: RecordFileType.pdf,
-        date: DateTime(2026, 9, 12),
-        sharedWith: 'د. أحمد حسام',
-      ),
-      MedicalRecordModel(
-        id: '4',
-        title: 'تحليل سكر تراكمي HbA1c - معمل البرج',
-        category: RecordCategory.labs,
-        fileType: RecordFileType.pdf,
-        date: DateTime(2026, 8, 20),
-      ),
-    ];
+/// المستندات التجريبية القديمة (id 1..4 بنفس العناوين): بتتشال من سجل المريض.
+bool _isSeedRecord(MedicalRecordModel r) {
+  const seeds = {
+    '1': 'صورة دم كاملة CBC - معمل المختبر',
+    '2': 'أشعة عادية على الصدر - مركز النيل للأشعة',
+    '3': 'روشتة علاج السكر - د. أحمد حسام',
+    '4': 'تحليل سكر تراكمي HbA1c - معمل البرج',
+  };
+  return seeds[r.id] == r.title;
+}

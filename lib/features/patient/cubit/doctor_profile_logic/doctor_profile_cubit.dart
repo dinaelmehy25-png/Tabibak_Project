@@ -10,6 +10,17 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
   DoctorProfileCubit() : super(const DoctorProfileState());
 
   void loadProfile(String doctorId) {
+    // الدكتور مش موجود (اتشال من النشر مثلًا): رسالة خطأ بدل ما نفتح دكتور تاني
+    final exists =
+        PublishedDoctorsModel.directoryDoctorById(doctorId) != null ||
+            fakeDoctors.any((d) => d.id == doctorId);
+    if (!exists) {
+      emit(state.copyWith(
+        status: DoctorProfileStatus.error,
+        message: 'الدكتور ده مش متاح دلوقتي',
+      ));
+      return;
+    }
     // TODO: replace fake data with the doctor profile API once the backend
     // is ready.
     emit(state.copyWith(
@@ -44,6 +55,10 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
           (d) => d.id == id,
           orElse: () => fakeDoctors.first,
         );
+    // دكتور منشور (حقيقي): ممنوع أرقام وهمية — الخبرة والمرضى والتقييمات
+    // بتتخفي من الشاشة (hasVerifiedStats = false)، والبايو من غير ادعاءات.
+    // دكتور الديمو (مش منشور): نفس الأرقام القديمة زي ما هي.
+    final isReal = published != null;
     return DoctorProfileModel(
       id: doctor.id,
       name: doctor.name,
@@ -52,37 +67,44 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
       reviewsCount: doctor.reviewsCount,
       price: doctor.price,
       waitMinutes: doctor.waitMinutes ?? 15,
-      experienceYears: 12,
-      patientsCount: 1500,
-      bio: '${doctor.title}. يتمتع بخبرة تزيد عن 12 عاماً في تشخيص وعلاج '
-          'حالات ${doctor.specialty}، مع اهتمام خاص بالمتابعة الدورية وراحة '
-          'المريض.',
+      experienceYears: isReal ? 0 : 12,
+      patientsCount: isReal ? 0 : 1500,
+      bio: isReal
+          ? '${doctor.title}. متخصص في ${doctor.specialty}.'
+          : '${doctor.title}. يتمتع بخبرة تزيد عن 12 عاماً في تشخيص وعلاج '
+              'حالات ${doctor.specialty}، مع اهتمام خاص بالمتابعة الدورية وراحة '
+              'المريض.',
       services: _fakeServices[doctor.specialty] ??
           const ['كشف واستشارة', 'متابعة دورية'],
       address: PublishedDoctorsModel.addressOf(id) ??
           '${doctor.governorate} - ${doctor.area}',
       workingHours: PublishedDoctorsModel.workingHoursLabel(id, doctor.name),
-      ratingPercents: const {5: 82, 4: 12, 3: 4, 2: 1, 1: 1},
-      reviews: const [
-        ReviewModel(
-          name: 'محمود A.',
-          rating: 5,
-          comment: 'طبيب ممتاز ومستمع جيد جداً، والتنظيم في العيادة ممتاز.',
-          timeAgo: 'منذ أسبوع',
-        ),
-        ReviewModel(
-          name: 'سارة ك.',
-          rating: 5,
-          comment: 'شرح مفصل للحالة وخطة علاج واضحة. أنصح به بشدة.',
-          timeAgo: 'منذ أسبوعين',
-        ),
-        ReviewModel(
-          name: 'يوسف م.',
-          rating: 4,
-          comment: 'كشف دقيق ومحترم، والانتظار كان معقولاً.',
-          timeAgo: 'منذ شهر',
-        ),
-      ],
+      ratingPercents:
+          isReal ? const {} : const {5: 82, 4: 12, 3: 4, 2: 1, 1: 1},
+      reviews: isReal
+          ? const []
+          : const [
+              ReviewModel(
+                name: 'محمود A.',
+                rating: 5,
+                comment:
+                    'طبيب ممتاز ومستمع جيد جداً، والتنظيم في العيادة ممتاز.',
+                timeAgo: 'منذ أسبوع',
+              ),
+              ReviewModel(
+                name: 'سارة ك.',
+                rating: 5,
+                comment: 'شرح مفصل للحالة وخطة علاج واضحة. أنصح به بشدة.',
+                timeAgo: 'منذ أسبوعين',
+              ),
+              ReviewModel(
+                name: 'يوسف م.',
+                rating: 4,
+                comment: 'كشف دقيق ومحترم، والانتظار كان معقولاً.',
+                timeAgo: 'منذ شهر',
+              ),
+            ],
+      hasVerifiedStats: !isReal,
     );
   }
 }

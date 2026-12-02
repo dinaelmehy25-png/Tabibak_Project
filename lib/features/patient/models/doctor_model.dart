@@ -44,6 +44,11 @@ class DoctorProfileModel extends Equatable {
   final Map<int, int> ratingPercents; // star -> percent
   final List<ReviewModel> reviews;
 
+  /// الإحصائيات والتقييمات دي حقيقية ولا ديمو؟ false للدكتور المنشور
+  /// (الحقيقي) عشان الشاشة تخفي أرقام الخبرة والمرضى والتقييمات بدل ما
+  /// تعرض أرقام ثابتة وهمية عليه.
+  final bool hasVerifiedStats;
+
   const DoctorProfileModel({
     required this.id,
     required this.name,
@@ -60,6 +65,7 @@ class DoctorProfileModel extends Equatable {
     required this.workingHours,
     required this.ratingPercents,
     required this.reviews,
+    this.hasVerifiedStats = true,
   });
 
   factory DoctorProfileModel.fromJson(Map<String, dynamic> json) {
@@ -86,6 +92,7 @@ class DoctorProfileModel extends Equatable {
       reviews: (json['reviews'] as List? ?? [])
           .map((e) => ReviewModel.fromJson(e))
           .toList(),
+      hasVerifiedStats: json['hasVerifiedStats'] ?? true,
     );
   }
 
@@ -106,5 +113,6 @@ class DoctorProfileModel extends Equatable {
         workingHours,
         ratingPercents,
         reviews,
+        hasVerifiedStats,
       ];
 }

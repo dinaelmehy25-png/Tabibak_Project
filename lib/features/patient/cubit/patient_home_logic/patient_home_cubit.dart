@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/storage/hive_service.dart';
+import '../../../notifications/cubit/notifications_cubit.dart';
 import '../../models/doctor_directory_model.dart';
 import '../../models/published_doctors_model.dart';
 import '../../models/specialty_model.dart';
@@ -33,6 +36,10 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
     ));
 
     try {
+      // فحص عروض قائمة الانتظار المنتهية عند فتح التطبيق: لو العرض اللي
+      // قبلي خلّص من غير تأكيد ودوري جه، العرض يتبعت من جهازي على طول
+      // (حتى لو جهاز المساعد مقفول)
+      unawaited(NotificationsCubit.resumeExpiredOffers());
       // Temporary local data; replace with repository calls later.
       // Favourite doctors are saved on the phone with Hive.
       final favorites = HiveService.getFavoriteDoctorIds();
