@@ -24,6 +24,9 @@ class PatientHomeState extends Equatable {
   /// Patient's full name for "أهلاً بك، …" (null until the profile is saved).
   final String? patientName;
 
+  /// مسار صورة بروفايل المريض على الموبايل (null = نعرض أول حرف من الاسم).
+  final String? patientPhotoPath;
+
   const PatientHomeState({
     this.status = PatientHomeStatus.initial,
     this.specialties = const [],
@@ -33,6 +36,7 @@ class PatientHomeState extends Equatable {
     this.favoriteDoctorIds = const {},
     this.errorMessage,
     this.patientName,
+    this.patientPhotoPath,
   });
 
   PatientHomeState copyWith({
@@ -46,6 +50,7 @@ class PatientHomeState extends Equatable {
     String? errorMessage,
     bool clearError = false,
     String? patientName,
+    String? patientPhotoPath,
   }) {
     return PatientHomeState(
       status: status ?? this.status,
@@ -58,6 +63,7 @@ class PatientHomeState extends Equatable {
       favoriteDoctorIds: favoriteDoctorIds ?? this.favoriteDoctorIds,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       patientName: patientName ?? this.patientName,
+      patientPhotoPath: patientPhotoPath ?? this.patientPhotoPath,
     );
   }
 
@@ -71,5 +77,6 @@ class PatientHomeState extends Equatable {
         favoriteDoctorIds,
         errorMessage,
         patientName,
+        patientPhotoPath,
       ];
 }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
@@ -108,7 +110,7 @@ class _HomeContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        _Header(name: state.patientName),
+        _Header(name: state.patientName, photoPath: state.patientPhotoPath),
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -182,14 +184,16 @@ class _HomeContent extends StatelessWidget {
 // ───────────────────────── Header ─────────────────────────
 
 class _Header extends StatelessWidget {
-  const _Header({this.name});
+  const _Header({this.name, this.photoPath});
   final String? name;
+  final String? photoPath;
 
   @override
   Widget build(BuildContext context) {
     final fullName = name?.trim() ?? '';
     final firstName = fullName.isEmpty ? '' : fullName.split(' ').first;
     final initial = fullName.isEmpty ? '' : fullName.substring(0, 1);
+    final hasPhoto = photoPath != null && File(photoPath!).existsSync();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
@@ -207,10 +211,19 @@ class _Header extends StatelessWidget {
                     colors: [AppColors.primary, AppColors.tealLight],
                   ),
                 ),
-                child: initial.isEmpty
-                    ? const Icon(Icons.person, color: Colors.white)
-                    : Text(initial,
-                        style: _text(18, bold: true, color: Colors.white)),
+                child: hasPhoto
+                    ? ClipOval(
+                        child: Image.file(
+                          File(photoPath!),
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    : initial.isEmpty
+                        ? const Icon(Icons.person, color: Colors.white)
+                        : Text(initial,
+                            style: _text(18, bold: true, color: Colors.white)),
               ),
               // Small "online" dot, like the design.
               PositionedDirectional(
@@ -621,8 +634,16 @@ class _DoctorCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(16),
+                      image: doctor.photoBytes == null
+                          ? null
+                          : DecorationImage(
+                              image: MemoryImage(doctor.photoBytes!),
+                              fit: BoxFit.cover,
+                            ),
                     ),
-                    child: const Text('🩺', style: TextStyle(fontSize: 30)),
+                    child: doctor.photoBytes == null
+                        ? const Text('🩺', style: TextStyle(fontSize: 30))
+                        : null,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
