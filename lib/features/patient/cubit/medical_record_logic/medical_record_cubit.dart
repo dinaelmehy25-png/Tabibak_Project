@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/services/clinic_sync_service.dart';
+import '../../../../core/services/cloudinary_upload.dart';
 import '../../../../core/services/file_picker_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/medical_record_model.dart';
@@ -73,6 +75,21 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
 
   /// Shares the record with [doctor]. Pass null to stop sharing.
   Future<void> share(String id, String? doctor) async {
+    // لو الملف لسه مترفعش (الرفع فشل قبل كده) نحاول تاني قبل المشاركة.
+    if (doctor != null) {
+      for (final r in state.records) {
+        if (r.id == id && r.fileUrl == null && r.filePath != null) {
+          final url = await CloudinaryUpload.uploadFile(File(r.filePath!));
+          if (url != null) {
+            final withUrl = state.records
+                .map((x) => x.id == id ? x.copyWith(fileUrl: url) : x)
+                .toList();
+            emit(state.copyWith(records: withUrl));
+            await HiveService.saveMedicalRecords(withUrl);
+          }
+        }
+      }
+    }
     final updated = state.records
         .map((r) => r.id == id
             ? r.copyWith(sharedWith: doctor, clearSharedWith: doctor == null)
@@ -105,7 +122,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
       if (file == null) return null; // user cancelled
 
       emit(state.copyWith(uploading: true)); // "جارٍ رفع الملف..."
-      // TODO(backend): upload the file to the server here.
+      final url = await CloudinaryUpload.uploadFile(File(file.path));
       final name = file.path.split(RegExp(r'[\\/]')).last;
       final record = MedicalRecordModel(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -116,13 +133,16 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
             : RecordFileType.image,
         date: DateTime.now(),
         filePath: file.path, // so the file can be previewed later
+        fileUrl: url,
       );
       await HiveService.addMedicalRecord(record);
       if (isClosed) return null;
       emit(state
           .copyWith(records: [record, ...state.records], uploading: false));
       _pushToFirestore();
-      return 'تم رفع المستند بنجاح ✅';
+      return url == null
+          ? 'اتحفظ المستند، بس مارفعش للدكتور (اتأكدي من النت وشاركيه تاني)'
+          : 'تم رفع المستند بنجاح ✅';
     } catch (_) {
       if (!isClosed) emit(state.copyWith(uploading: false));
       return 'تعذر رفع الملف';
