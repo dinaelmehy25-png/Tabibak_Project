@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
 
@@ -99,15 +100,18 @@ class PatientAlertsScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.2),
+                    GestureDetector(
+                      onTap: () => Get.back(),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withOpacity(0.2),
+                        ),
+                        child: const Icon(Icons.chevron_right_rounded,
+                            color: Colors.white, size: 22),
                       ),
-                      child: const Icon(Icons.chevron_right_rounded,
-                          color: Colors.white, size: 22),
                     ),
                   ],
                 ),
