@@ -7,8 +7,8 @@ class CloudinaryUpload {
   CloudinaryUpload._();
 
   // TODO: انسخي نفس القيمتين من كود رفع كارنيه الدكتور.
-  static const String cloudName = 'PUT_CLOUD_NAME_HERE';
-  static const String uploadPreset = 'PUT_UPLOAD_PRESET_HERE';
+  static const String cloudName = 'xcwjqr1v';
+  static const String uploadPreset = 'tabibak_cards';
 
   static Future<String?> uploadFile(File file) async {
     final client = HttpClient()
