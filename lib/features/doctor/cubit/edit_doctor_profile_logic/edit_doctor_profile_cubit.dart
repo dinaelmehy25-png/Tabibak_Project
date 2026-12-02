@@ -154,6 +154,9 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
     final draft = state.draft;
     if (draft == null || state.saving) return;
     if (!state.changed) {
+      // مفيش تعديلات جديدة، بس نعيد النشر على Firestore برضه عشان أي تحديث
+      // في طريقة النشر (زي صورة البروفايل) يوصل حتى من غير ما نغيّر حاجة.
+      unawaited(DoctorPublishModel.publish());
       _say('لا توجد تغييرات للحفظ');
       return;
     }
