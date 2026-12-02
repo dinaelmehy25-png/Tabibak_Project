@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/storage/hive_service.dart';
 import '../../../notifications/cubit/notifications_cubit.dart';
@@ -12,6 +13,26 @@ import 'patient_home_state.dart';
 
 class PatientHomeCubit extends Cubit<PatientHomeState> {
   PatientHomeCubit() : super(const PatientHomeState());
+
+  /// اشتراك على كاش الدكاترة المنشورين: أول ما بيانات أو صورة دكتور توصل
+  /// من Firestore بتتحدث القايمة في الهوم لحظيًا من غير ما المريض يقفل
+  /// الشاشة ويفتحها تاني.
+  StreamSubscription<BoxEvent>? _doctorsSub;
+
+  void _watchPublishedDoctors() {
+    _doctorsSub ??= HiveService.box(HiveService.appointments)
+        .watch(key: 'published_doctors')
+        .listen((_) {
+      if (isClosed || state.status != PatientHomeStatus.success) return;
+      emit(state.copyWith(doctors: _doctors));
+    });
+  }
+
+  @override
+  Future<void> close() {
+    _doctorsSub?.cancel();
+    return super.close();
+  }
 
   // Temporary mock data until the API is available.
   static const List<SpecialtyModel> _mockSpecialties = [
@@ -55,6 +76,7 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
         patientPhotoPath: profile?.photoPath,
         clearError: true,
       ));
+      _watchPublishedDoctors();
     } catch (_) {
       if (isClosed) return;
       emit(state.copyWith(

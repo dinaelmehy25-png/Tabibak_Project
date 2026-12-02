@@ -131,6 +131,23 @@ class PublishedDoctorsModel {
   static String fullDateOf(DateTime d) =>
       '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
 
+  /// تاريخ اليوم بصيغة ISO (yyyy-MM-dd) — بيتخزّن على الحجز عشان دوكيومنت
+  /// الطابور بتاع يوم الموعد عند الدكتور يتحدد منه من غير تخمين.
+  static String _iso(DateTime d) => d.toIso8601String().substring(0, 10);
+
+  /// تاريخ ISO المقابل لنص اليوم العربي (fullDate) المعروض في أسبوع الحجز.
+  /// بيطابق على نفس المصدر (fullDateOf على 7 أيام من النهارده) اللي الشاشة
+  /// عرضت منه، وبيرجّع تاريخ النهارده لو النص مش من الأسبوع المعروض
+  /// (مفروض ميحصلش).
+  static String dateIsoFor(String fullDate) {
+    final now = DateTime.now();
+    for (var i = 0; i < 7; i++) {
+      final d = now.add(Duration(days: i));
+      if (fullDateOf(d) == fullDate) return _iso(d);
+    }
+    return _iso(now);
+  }
+
   /// أيام أسبوع الحجز: من جدول الدكتور المنشور (7 أيام من النهارده)،
   /// وإلا أيام الديمو. نفس شكل ماب الديمو عشان الشاشة متتغيرش.
   static List<dynamic> daysFor(String doctorId, String doctorName) {
