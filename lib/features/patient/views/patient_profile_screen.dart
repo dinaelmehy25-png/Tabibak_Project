@@ -141,7 +141,14 @@ class _Content extends StatefulWidget {
 }
 
 class _ContentState extends State<_Content> {
-  _EditSection _editing = _EditSection.none;
+  // لو المعلومات الطبية لسه فاضية (حساب جديد) بنفتح التعديل علطول،
+  // المريض يكتب ويدوس حفظ. بعد كده بيعدّل من زرار "تعديل".
+  late _EditSection _editing = _medicalIsEmpty(widget.profile)
+      ? _EditSection.medical
+      : _EditSection.none;
+
+  static bool _medicalIsEmpty(PatientProfileModel p) =>
+      p.bloodType.isEmpty && p.height <= 0 && p.weight <= 0;
 
   void _startEdit(_EditSection section) {
     if (_editing != _EditSection.none) {
@@ -640,7 +647,7 @@ class _MedicalInfo extends StatelessWidget {
             Expanded(
               child: _MedicalBox(
                 icon: Icons.water_drop,
-                value: profile.bloodType,
+                value: profile.bloodType.isEmpty ? '—' : profile.bloodType,
                 label: 'فصيلة الدم',
                 highlight: true,
               ),
@@ -649,7 +656,9 @@ class _MedicalInfo extends StatelessWidget {
             Expanded(
               child: _MedicalBox(
                 icon: Icons.height,
-                value: '${_arDigits('${profile.height}')} سم',
+                value: profile.height > 0
+                    ? '${_arDigits('${profile.height}')} سم'
+                    : '—',
                 label: 'الطول',
               ),
             ),
@@ -657,7 +666,9 @@ class _MedicalInfo extends StatelessWidget {
             Expanded(
               child: _MedicalBox(
                 icon: Icons.monitor_weight_outlined,
-                value: '${_arDigits('${profile.weight}')} كجم',
+                value: profile.weight > 0
+                    ? '${_arDigits('${profile.weight}')} كجم'
+                    : '—',
                 label: 'الوزن',
               ),
             ),
@@ -764,9 +775,6 @@ class _SettingsCard extends StatelessWidget {
 
   const _SettingsCard({required this.profile});
 
-  void _comingSoon(BuildContext context) =>
-      AppToast.show(context, 'هذه الميزة غير متاحة حالياً');
-
   Future<void> _confirmLogout(BuildContext context) async {
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -835,15 +843,18 @@ class _SettingsCard extends StatelessWidget {
           _SettingRow(
             icon: Icons.language,
             title: 'اللغة',
-            onTap: () => _comingSoon(context),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(profile.language,
                     style: _text(14, color: AppColors.textSecondary)),
-                const SizedBox(width: 8),
-                // chevron_right points left in RTL (as in the design).
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                const SizedBox(width: 4),
+                Switch.adaptive(
+                  value: profile.language == 'العربية',
+                  activeColor: AppColors.primary,
+                  onChanged: (v) =>
+                      context.read<PatientProfileCubit>().setLanguage(v),
+                ),
               ],
             ),
           ),
@@ -909,8 +920,10 @@ class _EditActions extends StatelessWidget {
   final bool saving;
   final VoidCallback onCancel;
   final VoidCallback onSave;
+  final String saveLabel;
 
   const _EditActions({
+    this.saveLabel = 'حفظ التغييرات',
     required this.saving,
     required this.onCancel,
     required this.onSave,
@@ -938,7 +951,7 @@ class _EditActions extends StatelessWidget {
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('حفظ التغييرات'),
+                : Text(saveLabel),
           ),
         ),
       ],
@@ -1115,14 +1128,20 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
   static const _bloodTypes = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 
   final _formKey = GlobalKey<FormState>();
-  late String _bloodType = _bloodTypes.contains(widget.profile.bloodType)
+  late String? _bloodType = _bloodTypes.contains(widget.profile.bloodType)
       ? widget.profile.bloodType
-      : _bloodTypes.first;
-  late final _height = TextEditingController(text: '${widget.profile.height}');
-  late final _weight = TextEditingController(text: '${widget.profile.weight}');
+      : null;
+  late final _height = TextEditingController(
+      text: widget.profile.height > 0 ? '${widget.profile.height}' : '');
+  late final _weight = TextEditingController(
+      text: widget.profile.weight > 0 ? '${widget.profile.weight}' : '');
   final _newDisease = TextEditingController();
   late final List<String> _diseases = [...widget.profile.chronicDiseases];
   bool _saving = false;
+  // أول مرة بيملا فيها المعلومات الطبية = "حفظ"، بعد كده = "حفظ التغييرات".
+  late final bool _firstFill = widget.profile.bloodType.isEmpty &&
+      widget.profile.height <= 0 &&
+      widget.profile.weight <= 0;
 
   @override
   void dispose() {
@@ -1156,12 +1175,12 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
-      AppToast.show(context, 'تأكد من الطول والوزن');
+      AppToast.show(context, 'كمّل فصيلة الدم والطول والوزن');
       return;
     }
     setState(() => _saving = true);
     await widget.onSave(
-      _bloodType,
+      _bloodType!,
       int.parse(_height.text),
       int.parse(_weight.text),
       _diseases,
@@ -1180,6 +1199,7 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
           children: [
             DropdownButtonFormField<String>(
               initialValue: _bloodType,
+              validator: (v) => v == null ? 'اختار فصيلة الدم' : null,
               decoration: const InputDecoration(
                 labelText: 'فصيلة الدم',
                 prefixIcon: Icon(Icons.water_drop_outlined),
@@ -1192,8 +1212,7 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
                         textDirection: TextDirection.ltr, style: _text(15)),
                   ),
               ],
-              onChanged: (value) =>
-                  setState(() => _bloodType = value ?? _bloodType),
+              onChanged: (value) => setState(() => _bloodType = value),
             ),
             const SizedBox(height: 12),
             Row(
@@ -1260,6 +1279,9 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
                 ),
                 const SizedBox(width: 10),
                 ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(80, 54),
+                  ),
                   onPressed: _addDisease,
                   child: const Text('إضافة'),
                 ),
@@ -1267,6 +1289,7 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
             ),
             const SizedBox(height: 16),
             _EditActions(
+              saveLabel: _firstFill ? 'حفظ' : 'حفظ التغييرات',
               saving: _saving,
               onCancel: widget.onCancel,
               onSave: _save,
