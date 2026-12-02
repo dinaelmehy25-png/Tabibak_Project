@@ -1,4 +1,3 @@
-// TODO(tabibak): implement medical_record_model
 import 'package:equatable/equatable.dart';
 
 enum RecordCategory {
@@ -29,6 +28,7 @@ class MedicalRecordModel extends Equatable {
     required this.date,
     this.sharedWith,
     this.filePath,
+    this.fileUrl,
   });
 
   final String id;
@@ -43,11 +43,15 @@ class MedicalRecordModel extends Equatable {
   /// Where the file is saved on the phone, or null (fake data has no file).
   final String? filePath;
 
+  /// رابط الملف على Cloudinary (بعد الرفع) عشان الدكتور يفتحه.
+  final String? fileUrl;
+
   /// Copy of this record with some fields changed.
   /// Pass clearSharedWith: true to stop sharing (sets sharedWith to null).
   MedicalRecordModel copyWith({
     String? sharedWith,
     bool clearSharedWith = false,
+    String? fileUrl,
   }) {
     return MedicalRecordModel(
       id: id,
@@ -57,6 +61,7 @@ class MedicalRecordModel extends Equatable {
       date: date,
       sharedWith: clearSharedWith ? null : (sharedWith ?? this.sharedWith),
       filePath: filePath,
+      fileUrl: fileUrl ?? this.fileUrl,
     );
   }
 
@@ -70,6 +75,7 @@ class MedicalRecordModel extends Equatable {
       'date': date.toIso8601String(),
       'sharedWith': sharedWith,
       'filePath': filePath,
+      'fileUrl': fileUrl,
     };
   }
 
@@ -82,10 +88,11 @@ class MedicalRecordModel extends Equatable {
       date: DateTime.tryParse(map['date'] ?? '') ?? DateTime.now(),
       sharedWith: map['sharedWith'],
       filePath: map['filePath'],
+      fileUrl: map['fileUrl'],
     );
   }
 
   @override
   List<Object?> get props =>
-      [id, title, category, fileType, date, sharedWith, filePath];
+      [id, title, category, fileType, date, sharedWith, filePath, fileUrl];
 }
