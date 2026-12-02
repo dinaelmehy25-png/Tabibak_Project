@@ -1,10 +1,18 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'dart:async';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
+import '../../../../core/storage/hive_service.dart';
 import '../../models/published_doctors_model.dart';
 import 'doctor_directory_state.dart';
 
 class DoctorsDirectoryCubit extends Cubit<DoctorsDirectoryState> {
   DoctorsDirectoryCubit() : super(const DoctorsDirectoryState());
+
+  /// اشتراك على كاش الدكاترة المنشورين: أول ما بيانات أو صورة دكتور توصل
+  /// من Firestore بتتحدث القايمة في الدليل لحظيًا من غير إعادة فتح الشاشة.
+  StreamSubscription<BoxEvent>? _doctorsSub;
 
   /// الدكاترة المنشورين من Firestore (لو فيه)، وإلا البيانات التجريبية.
   Future<void> load() async {
@@ -12,22 +20,42 @@ class DoctorsDirectoryCubit extends Cubit<DoctorsDirectoryState> {
     try {
       await Future<void>.delayed(const Duration(milliseconds: 400));
       if (isClosed) return; // screen was left while loading
-      final doctors = PublishedDoctorsModel.directoryDoctors();
-      emit(state.copyWith(
-        status: DirectoryStatus.loaded,
-        doctors: doctors,
-        governorates: _governorates,
-        specialties: PublishedDoctorsModel.hasPublished
-            ? {for (final d in doctors) d.specialty}
-                .where((s) => s.isNotEmpty)
-                .toList()
-            : _fakeSpecialties,
-      ));
+      _emitLoaded();
+      _watchPublishedDoctors();
     } catch (_) {
       if (isClosed) return;
       emit(state.copyWith(
           status: DirectoryStatus.error, errorMessage: 'تعذر تحميل الأطباء'));
     }
+  }
+
+  void _emitLoaded() {
+    final doctors = PublishedDoctorsModel.directoryDoctors();
+    emit(state.copyWith(
+      status: DirectoryStatus.loaded,
+      doctors: doctors,
+      governorates: _governorates,
+      specialties: PublishedDoctorsModel.hasPublished
+          ? {for (final d in doctors) d.specialty}
+              .where((s) => s.isNotEmpty)
+              .toList()
+          : _fakeSpecialties,
+    ));
+  }
+
+  void _watchPublishedDoctors() {
+    _doctorsSub ??= HiveService.box(HiveService.appointments)
+        .watch(key: 'published_doctors')
+        .listen((_) {
+      if (isClosed || state.status != DirectoryStatus.loaded) return;
+      _emitLoaded();
+    });
+  }
+
+  @override
+  Future<void> close() {
+    _doctorsSub?.cancel();
+    return super.close();
   }
 
   void search(String text) => emit(state.copyWith(query: text.trim()));
