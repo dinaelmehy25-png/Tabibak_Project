@@ -1,4 +1,4 @@
-  import 'dart:async';
+   import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,13 +7,12 @@ import '../../../../core/storage/hive_service.dart';
 import '../../../notifications/cubit/notifications_cubit.dart';
 import '../../models/assistant_profile_model.dart';
 import '../../models/queue_control_model.dart';
-import '../../models/assistant_home_demo.dart';
 import '../../models/assistant_home_model.dart';
 
 part 'assistant_home_state.dart';
 
 /// لوحة المساعد: بتقرا طابور اليوم والتنبيهات من Hive، وبتسمع على أي تغيير
-/// فيهم (من أي شاشة) فتتحدث لوحدها. لما الـ API يتوصل، بنبدّل Hive بـ Dio هنا بس.
+/// فيهم (من أي شاشة أو جهاز تاني عن طريق ClinicSyncService) فتتحدث لوحدها.
 class AssistantHomeCubit extends Cubit<AssistantHomeState> {
   AssistantHomeCubit() : super(const AssistantHomeInitial());
 
@@ -29,8 +28,10 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
   Future<void> load() async {
     emit(const AssistantHomeLoading());
     try {
-      // بيانات تجريبية للهوم كله (تتشال لما الـ backend يجهز)
-      await AssistantHomeDemo.seedIfEmpty(_owner);
+      // طابور فاضي لليوم لو لسه مفيش (بيتزامن مع Firestore من save)
+      if (QueueControlModel.load() == null) {
+        await QueueControlModel.emptyToday().save();
+      }
       _refresh();
       _queueSub ??= HiveService.box(HiveService.queue).watch().listen((_) => _refresh());
       _notificationsSub ??=
@@ -39,7 +40,14 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
           HiveService.box(HiveService.appointments).watch(key: 'smart_waitlist').listen((_) => _refresh());
       // الاسم والصورة بيتغيروا من شاشة الملف الشخصي، فنسمع على الـ session
       _sessionSub ??= HiveService.box(HiveService.session).watch().listen((_) => _refresh());
-      _clock ??= Timer.periodic(const Duration(minutes: 1), (_) => _refresh());
+      // فحص عروض قائمة الانتظار المنتهية: مرة عند الفتح + كل دقيقة وهو
+      // مفتوح. وقت الانتهاء متخزن وبيتزامن على Firestore، فأي جهاز مفتوح
+      // يقدر ينقل العرض للي بعده حتى لو اللي بعته قفل تطبيقه
+      unawaited(NotificationsCubit.resumeExpiredOffers());
+      _clock ??= Timer.periodic(const Duration(minutes: 1), (_) {
+        _refresh();
+        unawaited(NotificationsCubit.resumeExpiredOffers());
+      });
     } catch (_) {
       emit(const AssistantHomeFailure('تعذر تحميل بيانات اليوم'));
     }
