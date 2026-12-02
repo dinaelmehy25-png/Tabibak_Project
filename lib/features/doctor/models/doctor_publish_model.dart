@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:tabibak/core/services/clinic_sync_service.dart';
+import 'package:tabibak/core/services/profile_photo_helper.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
 import 'package:tabibak/features/doctor/models/manage_schedule/schedule_model.dart';
@@ -15,8 +16,8 @@ import 'package:tabibak/features/doctor/models/manage_schedule/schedule_model.da
 ///
 /// النتيجة بتتكتب في `clinics/main/doctors/doctor:<uid>` بنفس الشكل اللي
 /// `PublishedDoctorsModel` بتاع المريض بيقراه:
-///   id, name, title, specialty, price, address,
-///   workingWeekdays (الإثنين=1 .. الأحد=7), slotTimes, vacations
+///   id, name, title, specialty, price, address, photoBase64 (صورة البروفايل
+///   مصغّرة)، workingWeekdays (الإثنين=1 .. الأحد=7), slotTimes, vacations
 ///
 /// زيادة على كده بنخزن جوه نفس الدوكيومنت نسخة خام من البروفايل والجدول
 /// (حقول `profile` و`schedule`) — المريض بيتجاهلها، لكن الدكتور لما يدخل من
@@ -127,6 +128,14 @@ abstract final class DoctorPublishModel {
       final doc = buildDoc(profile, schedule);
       if (doc == null) return;
 
+      // صورة البروفايل (المتحفوظة في Hive) بتتنشر مع البيانات عشان تظهر
+      // للمرضى في الدليل وشاشة البروفايل. فشل الترميز أو مفيش صورة = نص فاضي
+      // (عشان شيل الصورة من جهاز يشيلها من عند المرضى كمان).
+      final rawPhoto = box.get('photo:$doctorKey');
+      doc['photoBase64'] = await ProfilePhotoHelper.encodeBytes(
+              rawPhoto is Uint8List ? rawPhoto : null) ??
+          '';
+
       // دمج مع باقي الدكاترة المنشورين (الكاش المحلي من السينك) بدل ما
       // نمسحهم: pushDoctors بتستبدل الكولكشن كله.
       final cached = HiveService.box(HiveService.appointments)
@@ -174,6 +183,17 @@ abstract final class DoctorPublishModel {
       final schedule = doc['schedule'];
       if (schedule is Map) {
         await box.put('schedule:$key', Map<String, dynamic>.from(schedule));
+        wrote = true;
+      }
+      // صورة البروفايل: بنرجّعها من النسخة المنشورة (نص فاضي = اتشالت).
+      if (doc.containsKey('photoBase64')) {
+        final photoBytes =
+            ProfilePhotoHelper.decode(doc['photoBase64']?.toString());
+        if (photoBytes != null) {
+          await box.put('photo:$key', photoBytes);
+        } else {
+          await box.delete('photo:$key');
+        }
         wrote = true;
       }
       if (wrote && remoteStamp.isNotEmpty) {
