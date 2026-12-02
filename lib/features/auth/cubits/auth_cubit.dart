@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -10,6 +11,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/constants/user_role.dart';
 import '../../../core/storage/hive_service.dart';
+import '../../doctor/models/doctor_publish_model.dart';
 import '../models/login_request.dart';
 import '../models/register_request.dart';
 import '../models/user_model.dart';
@@ -933,6 +935,12 @@ class AuthCubit extends Cubit<AuthState> {
       } catch (e) {
         debugPrint('assistant link read skipped: $e');
       }
+    }
+
+    // الدكتور: نسحب بروفايله وجدوله المنشورين من Firestore، عشان لو دخل
+    // من جهاز جديد يلاقي بياناته (فشلها صامت ومش بيوقف الدخول).
+    if (user.role == UserRole.doctor) {
+      unawaited(DoctorPublishModel.pull());
     }
   }
 
