@@ -79,7 +79,10 @@ class _Content extends StatelessWidget {
               const SizedBox(height: 16),
               _StatsGrid(profile: profile),
               const SizedBox(height: 16),
-              _Tabs(selected: tab, reviewsCount: profile.reviewsCount),
+              _Tabs(
+                  selected: tab,
+                  reviewsCount: profile.reviewsCount,
+                  showCount: profile.hasVerifiedStats),
               const SizedBox(height: 16),
               if (tab == 0) _AboutTab(profile: profile),
               if (tab == 1) _ClinicTab(profile: profile),
@@ -380,26 +383,30 @@ class _StatsGrid extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _StatCard(
-                emoji: '🧑‍⚕️',
-                label: 'الخبرة',
-                value: '+${profile.experienceYears} سنة',
+        // أرقام الخبرة والمرضى بتتعرض بس لما تكون موثوقة (وضع الديمو).
+        // للدكتور المنشور (الحقيقي) مفيش أرقام وهمية على بروفايله.
+        if (profile.hasVerifiedStats) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _StatCard(
+                  emoji: '🧑‍⚕️',
+                  label: 'الخبرة',
+                  value: '+${profile.experienceYears} سنة',
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _StatCard(
-                emoji: '👥',
-                label: 'المرضى',
-                value: '+${profile.patientsCount} مريض',
+              const SizedBox(width: 12),
+              Expanded(
+                child: _StatCard(
+                  emoji: '👥',
+                  label: 'المرضى',
+                  value: '+${profile.patientsCount} مريض',
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -469,14 +476,20 @@ class _Tabs extends StatelessWidget {
   final int selected;
   final int reviewsCount;
 
-  const _Tabs({required this.selected, required this.reviewsCount});
+  /// عدد التقييمات بيظهر في اسم التبويب بس لما يكون عدد موثوق (ديمو).
+  final bool showCount;
+
+  const _Tabs(
+      {required this.selected,
+      required this.reviewsCount,
+      this.showCount = true});
 
   @override
   Widget build(BuildContext context) {
     final titles = [
       'عن الطبيب',
       'العنوان والعيادة',
-      'التقييمات ($reviewsCount)'
+      showCount ? 'التقييمات ($reviewsCount)' : 'التقييمات'
     ];
     return Container(
       padding: const EdgeInsets.all(6),
@@ -678,6 +691,25 @@ class _ReviewsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // الدكتور المنشور (الحقيقي): مفيش تقييمات وهمية — حالة فاضية صادقة
+    if (!profile.hasVerifiedStats) {
+      return const _Card(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 24),
+          child: Center(
+            child: Text(
+              'لا توجد تقييمات معروضة لهذا الطبيب بعد',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppTextStyles.fontAr,
+                fontSize: 14,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Column(
       children: [
         _Card(
