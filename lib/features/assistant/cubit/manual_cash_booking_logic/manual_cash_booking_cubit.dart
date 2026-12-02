@@ -1,7 +1,8 @@
- import 'package:equatable/equatable.dart';
+  import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/models/queue_ticket_model.dart';
+import '../../../../core/storage/hive_service.dart';
 import '../../models/queue_control_model.dart';
 
 part 'manual_cash_booking_state.dart';
@@ -47,10 +48,17 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
     _refresh();
   }
 
+  /// المساعدة مرتبطة بدكتور واحد (من دعوة التسجيل) — الحجز اليدوي بيتسجّل
+  /// في طابور دكتورها تلقائيًا، من غير اختيار دكتور في الشاشة.
+  static String get _doctorKey {
+    final id = HiveService.assistantDoctorId?.trim() ?? '';
+    return id.isNotEmpty ? id : 'clinic';
+  }
+
   void _refresh() {
     if (isClosed) return;
     // عادي: في آخر الطابور. طارئ: بعد اللي جوه على طول.
-    final queue = QueueControlModel.load();
+    final queue = QueueControlModel.load(doctorKey: _doctorKey);
     final ticket = queue?.nextNumber ?? 1;
     final inQueue = queue == null ? 0 : queue.waitingCount;
     final ahead = _urgent ? 0 : inQueue + (queue?.current != null ? 1 : 0) - 1; // كام مريض قدامه
@@ -108,7 +116,7 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
   /// تأكيد الحجز (الشاشة بتتأكد من صحة الحقول الأول) ← شاشة «تم الحجز».
   /// بيرجّع رسالة خطأ لو الحجز مرفوض (عيادة مقفولة / السعة خلصت / مريض مكرر)، وإلا null.
   Future<String?> confirm(String name) async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q != null) {
       if (!q.clinicOpen) return 'العيادة مغلقة، افتحها الأول';
       if (q.entered + q.waitingCount >= q.capacity) return 'السعة اليومية اكتملت (${q.capacity} مريض)';
