@@ -1,4 +1,4 @@
-import 'dart:async';
+ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,14 +21,23 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
   int _tab = 0; // 0 انتظار، 1 تم الكشف، 2 غائب
 
   /// رقم آخر مريض اتسجّل غائب (بصيغة «09»). لو مش null بيظهر تنبيه الشاغر.
-  /// بتبدأ بقيمة تجريبية زي الشاشة القديمة لحد ما الـ backend يجهز.
-  String? _absentAlert = '09';
+  /// رقم آخر مريض اتسجّل غائب (بصيغة «09»). لو مش null بيظهر تنبيه الشاغر.
+  String? _absentAlert;
+
+  /// المساعدة مرتبطة بدكتور واحد (من دعوة التسجيل) — طابورها هو طابوره.
+  /// مفيش ربط (حساب قديم) ← الطابور المشترك 'clinic' زي زمان.
+  static String get _doctorKey {
+    final id = HiveService.assistantDoctorId?.trim() ?? '';
+    return id.isNotEmpty ? id : 'clinic';
+  }
 
   Future<void> load() async {
     emit(const AssistantQueueLoading());
     try {
-      // بيانات تجريبية لو الطابور لسه فاضي (تتشال لما الـ backend يجهز)
-      if (QueueControlModel.load() == null) await QueueControlModel.sample().save();
+      // طابور فاضي لليوم لو لسه مفيش (بيتزامن مع Firestore من save)
+      if (QueueControlModel.load(doctorKey: _doctorKey) == null) {
+        await QueueControlModel.emptyToday(doctorKey: _doctorKey).save();
+      }
       _refresh();
       _queueSub ??= HiveService.box(HiveService.queue).watch().listen((_) => _refresh());
       // عداد الوقت المستغرق مع المريض الحالي: بيحدّث «دلوقتي» كل ثانية
@@ -39,7 +48,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
   }
 
   void _refresh() {
-    final queue = QueueControlModel.load();
+    final queue = QueueControlModel.load(doctorKey: _doctorKey);
     if (isClosed || queue == null) return;
     emit(AssistantQueueLoaded(
       queue: queue,
@@ -66,7 +75,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// التالي يدخل العيادة.
   Future<String> enterNext() async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return 'تعذر تحميل الطابور';
     if (q.current != null) return 'أنهِ الكشف الحالي أولاً';
     if (!q.clinicOpen) return 'العيادة مغلقة';
@@ -78,7 +87,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// المريض الحالي خلّص كشفه.
   Future<String> finishCurrent() async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return 'تعذر تحميل الطابور';
     if (q.current == null) return 'لا يوجد مريض بالداخل';
     await q.finishCurrent().save();
@@ -87,7 +96,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// المريض الحالي يرجع أول الانتظار.
   Future<String> pauseCurrent() async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return 'تعذر تحميل الطابور';
     final c = q.current;
     if (c == null) return 'لا يوجد مريض بالداخل';
@@ -97,7 +106,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// التالي غائب: بينقله لقايمة الغائبين ويفعّل تنبيه الشاغر.
   Future<void> markNextAbsent() async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     final n = q?.next;
     if (q == null || n == null) return;
     _absentAlert = n.number.toString().padLeft(2, '0');
@@ -106,14 +115,14 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// تقديم/تأخير مريض في الانتظار (delta: -1 لفوق، +1 لتحت).
   Future<void> moveWaiting(int index, int delta) async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return;
     await q.move(index, delta).save();
   }
 
   /// مريض من الانتظار يتسجل غائب.
   Future<String> markWaitingAbsent(int index) async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null || index < 0 || index >= q.waiting.length) return 'تعذر تحميل الطابور';
     await q.markAbsent(index).save();
     return 'سُجّل كغائب';

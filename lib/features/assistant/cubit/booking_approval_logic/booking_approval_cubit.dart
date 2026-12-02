@@ -1,4 +1,4 @@
- import 'dart:async';
+  import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -117,6 +117,8 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
       payment: 'cash',
       visitType: r.type,
       fee: r.price,
+      doctorKey: ClinicSyncService.queueDoctorKey(r.doctorId),
+      dateIso: r.dateIso,
     );
     await _notifyPatient(r, accepted: true, queueNumber: number);
     _emit(rest);
@@ -134,6 +136,8 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
         payment: 'cash',
         visitType: r.type,
         fee: r.price,
+        doctorKey: ClinicSyncService.queueDoctorKey(r.doctorId),
+        dateIso: r.dateIso,
       );
       await _notifyPatient(r, accepted: true, queueNumber: number);
     }

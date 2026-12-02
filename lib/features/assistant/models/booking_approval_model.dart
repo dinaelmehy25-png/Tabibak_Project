@@ -1,4 +1,4 @@
- import 'package:equatable/equatable.dart';
+  import 'package:equatable/equatable.dart';
 
 import '../../../core/services/clinic_sync_service.dart';
 import '../../../core/storage/hive_service.dart';
@@ -18,6 +18,8 @@ class BookingApprovalModel extends Equatable {
     this.doctorName,
     this.date,
     this.patientKey,
+    this.doctorId,
+    this.dateIso,
   });
 
   final int id;
@@ -36,6 +38,12 @@ class BookingApprovalModel extends Equatable {
   final String? date;
   final String? patientKey;
 
+  /// id الدكتور المنشور ('doctor:<uid>') وتاريخ الموعد ISO — بيحددوا
+  /// دوكيومنت الطابور اللي التذكرة بتدخله عند القبول (طابور الدكتور في
+  /// يوم الموعد، مش طابور عيادة واحد مشترك).
+  final String? doctorId;
+  final String? dateIso;
+
   factory BookingApprovalModel.fromMap(Map m) {
     final j = Map<String, dynamic>.from(m);
     return BookingApprovalModel(
@@ -51,6 +59,8 @@ class BookingApprovalModel extends Equatable {
       doctorName: j['doctorName'] as String?,
       date: j['date'] as String?,
       patientKey: j['patientKey'] as String?,
+      doctorId: j['doctorId'] as String?,
+      dateIso: j['dateIso'] as String?,
     );
   }
 
@@ -67,6 +77,8 @@ class BookingApprovalModel extends Equatable {
         'doctorName': doctorName,
         'date': date,
         'patientKey': patientKey,
+        'doctorId': doctorId,
+        'dateIso': dateIso,
       };
 
   // ───────────── Hive ─────────────
@@ -102,6 +114,8 @@ class BookingApprovalModel extends Equatable {
         appointmentId,
         doctorName,
         date,
-        patientKey
+        patientKey,
+        doctorId,
+        dateIso
       ];
 }
