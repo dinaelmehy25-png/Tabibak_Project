@@ -136,17 +136,11 @@ abstract final class DoctorPublishModel {
               rawPhoto is Uint8List ? rawPhoto : null) ??
           '';
 
-      // دمج مع باقي الدكاترة المنشورين (الكاش المحلي من السينك) بدل ما
-      // نمسحهم: pushDoctors بتستبدل الكولكشن كله.
-      final cached = HiveService.box(HiveService.appointments)
-          .get('published_doctors');
-      final others = <Map<String, dynamic>>[
-        if (cached is List)
-          for (final e in cached)
-            if (e is Map && e['id']?.toString() != publishedId)
-              Map<String, dynamic>.from(e),
-      ];
-      await ClinicSyncService.pushDoctors([...others, doc]);
+      // بنحدّث دوكيومنت الدكتور ده بس (upsert بدمج merge) من غير ما نعيد
+      // كتابة الكولكشن كلها من الكاش المحلي. الطريقة القديمة (pushDoctors
+      // بالكاش) كانت بترجّع نسخة قديمة مكان الأحدث وتمسح أي دوكيومنت مش في
+      // الكاش — وده اللي كان بيضيّع صورة البروفايل المنشورة من جهاز تاني.
+      await ClinicSyncService.upsertDoctorDoc(publishedId, doc);
 
       // نفتكر آخر نسخة نشرناها عشان pull ميكتبش على داتا أحدث محليًا.
       await box.put('published_at:$doctorKey', doc['updatedAt']);
@@ -185,16 +179,18 @@ abstract final class DoctorPublishModel {
         await box.put('schedule:$key', Map<String, dynamic>.from(schedule));
         wrote = true;
       }
-      // صورة البروفايل: بنرجّعها من النسخة المنشورة (نص فاضي = اتشالت).
+      // صورة البروفايل: بنرجّعها من النسخة المنشورة بس لو فيها صورة فعلًا.
+      // القيمة الفاضية ممكن توصل من نسخة ناقصة أو جهاز فقد صورته المحلية،
+      // فممنمسحش الصورة المحلية السليمة بسببها — مسح الصورة بيتم محليًا
+      // بس لما الدكتور يشيلها بنفسه (ووقتها النشر بيبعت القيمة الفاضية
+      // للمرضى عادي).
       if (doc.containsKey('photoBase64')) {
         final photoBytes =
             ProfilePhotoHelper.decode(doc['photoBase64']?.toString());
         if (photoBytes != null) {
           await box.put('photo:$key', photoBytes);
-        } else {
-          await box.delete('photo:$key');
+          wrote = true;
         }
-        wrote = true;
       }
       if (wrote && remoteStamp.isNotEmpty) {
         await box.put(markerKey, remoteStamp);
