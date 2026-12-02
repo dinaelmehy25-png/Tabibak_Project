@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get/get.dart';
 import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
+import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
+import 'package:tabibak/features/patient/models/published_doctors_model.dart';
+import 'package:tabibak/features/patient/views/book_appointment_screen.dart';
 
 import '../../notifications/models/notification_model.dart';
 import '../../notifications/views/notification_kind_ui.dart';
@@ -100,18 +103,15 @@ class PatientAlertsScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    GestureDetector(
-                      onTap: () => Get.back(),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withOpacity(0.2),
-                        ),
-                        child: const Icon(Icons.chevron_right_rounded,
-                            color: Colors.white, size: 22),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withOpacity(0.2),
                       ),
+                      child: const Icon(Icons.chevron_right_rounded,
+                          color: Colors.white, size: 22),
                     ),
                   ],
                 ),
@@ -255,6 +255,44 @@ class PatientAlertsScreen extends StatelessWidget {
     );
   }
 
+  /// زرار «تأكيد الحجز الآن» في إشعار «موعد متاح»: يفتح شاشة الحجز على نفس
+  /// الدكتور واليوم والمعاد اللي اتاح، عشان المريض يكمل التأكيد والدفع
+  /// (بدل ما الزرار كان بيقفل الكارت بس). بيانات الدكتور بتتجاب من الأطباء
+  /// المنشورين بالاسم، ولو مش موجود يتبنى كارت باسمه من الإشعار نفسه.
+  void _openOfferedSlot(NotificationModel n) {
+    final doctorName = n.data['doctorName']?.toString() ?? '';
+    if (doctorName.isEmpty) return;
+    BookingDoctor? doctor;
+    for (final d in PublishedDoctorsModel.docs()) {
+      if (d['name']?.toString() == doctorName) {
+        doctor = BookingDoctor(
+          id: d['id']?.toString() ?? '',
+          name: doctorName,
+          specialty: (d['title']?.toString().trim().isNotEmpty == true)
+              ? d['title'].toString()
+              : (d['specialty']?.toString() ?? ''),
+          location: d['address']?.toString() ?? '',
+          rating: (d['rating'] as num?)?.toDouble() ?? 4.5,
+          price: (d['price'] as num?)?.toInt() ?? 350,
+        );
+        break;
+      }
+    }
+    doctor ??= BookingDoctor(
+      id: '',
+      name: doctorName,
+      specialty: '',
+      location: '',
+      rating: 4.5,
+      price: 350,
+    );
+    Get.to(() => BookAppointmentScreen(
+          doctor: doctor,
+          initialDate: n.data['date']?.toString(),
+          initialTime: n.data['time']?.toString(),
+        ));
+  }
+
   Widget _alertCard(BuildContext context, NotificationModel n) {
     final cubit = context.read<NotificationsCubit>();
     final bold = const TextStyle(
@@ -362,7 +400,13 @@ class PatientAlertsScreen extends StatelessWidget {
                 width: double.infinity,
                 height: 44,
                 child: ElevatedButton(
-                  onPressed: () => cubit.performAction(n.id),
+                  onPressed: () {
+                    cubit.performAction(n.id);
+                    // «موعد متاح» من قائمة الانتظار: افتح الحجز على نفس المعاد
+                    if (n.kind == NotificationKind.slotAvailable) {
+                      _openOfferedSlot(n);
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1B7A7E),
                     elevation: 0,

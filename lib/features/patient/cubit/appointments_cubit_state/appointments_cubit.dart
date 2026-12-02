@@ -108,6 +108,14 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
     await ClinicSyncService.pushAppointments(updated);
     // الموعد اتأكد: شيل الحجز المؤقت (المعاد بقى محجوز نهائي بالموعد نفسه)
     await SlotHoldModel.releaseHold(appointmentId);
+    // ولو كان فيه طلب في قائمة الانتظار الذكية لنفس الدكتور في نفس اليوم
+    // يتشال — المريض بقى عنده موعد مؤكد فميفضلش «منتظر».
+    await ClinicSyncService.removeMyWaitlistEntry(
+      doctorName: target['doctorName']?.toString() ?? '',
+      date: target['dateText']?.toString() ??
+          target['dateTimeText']?.toString().split(' - ').first ??
+          '',
+    );
   }
 
   /// الانضمام لقايمة الانتظار الذكية. قايمة واحدة بس (my_active_queues).

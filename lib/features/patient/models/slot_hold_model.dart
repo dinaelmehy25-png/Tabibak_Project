@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 
@@ -8,6 +9,9 @@ class SlotHoldModel {
   SlotHoldModel._();
 
   static const int holdMinutes = 10;
+
+  /// مدة الحجز المؤقت لطلب الدفع في العيادة (بانتظار رد المساعد).
+  static const int clinicHoldMinutes = 15;
   static const String _key = 'slot_holds';
 
   static bool _expired(Map e, DateTime now) {
@@ -33,6 +37,8 @@ class SlotHoldModel {
     required String date,
     required String time,
     required String patientName,
+    String? patientId,
+    int minutes = holdMinutes,
   }) async {
     final box = HiveService.box(HiveService.appointments);
     final now = DateTime.now();
@@ -51,9 +57,11 @@ class SlotHoldModel {
       'date': date,
       'time': time,
       'patientName': patientName,
+      // حساب صاحب الحجز (uid) لما يكون متاح: الاستثناء في isSlotTaken
+      // بيبقى بالحساب مش بالاسم
+      if (patientId != null && patientId.isNotEmpty) 'patientId': patientId,
       'createdAt': now.toIso8601String(),
-      'expiresAt':
-          now.add(const Duration(minutes: holdMinutes)).toIso8601String(),
+      'expiresAt': now.add(Duration(minutes: minutes)).toIso8601String(),
     });
     await box.put(_key, list);
     await ClinicSyncService.pushSlotHolds(list);
@@ -89,9 +97,28 @@ class SlotHoldModel {
         return true;
       }
     }
+    // مواعيد المريض نفسه المعلقة (مش مؤكدة): حجزه المؤقت بتاعه هو، فمش بيقفل عليه
+    final myPendingIds = {
+      for (final raw in HiveService.getUpcomingAppointments())
+        if (raw is Map && raw['hasQueue'] != true) raw['id']?.toString(),
+    };
+    // حجز مؤقت ساري بتاعي أنا (عرض «موعد متاح» جالي من قائمة الانتظار):
+    // المعاد متقفل ليا أنا، فمش المفروض يقفل عليّا — بس يفضل مقفول على غيري.
+    // المقارنة بالـ uid لما يكون الحجز متسجل بحساب، وبالاسم للحجوزات القديمة
+    // (قبل ربط الـ auth) — كده اسمين متشابهين بحسابين مختلفين متحتارش.
+    final myName = HiveService.getPatientProfile()?.fullName.trim() ?? '';
+    final myId = FirebaseAuth.instance.currentUser?.uid ?? '';
     // حجز مؤقت ساري لحد تاني
     for (final h in activeHolds()) {
       if (h['appointmentId']?.toString() == excludeAppointmentId) continue;
+      if (myPendingIds.contains(h['appointmentId']?.toString())) continue;
+      final hid = h['patientId']?.toString().trim() ?? '';
+      if (hid.isNotEmpty) {
+        if (myId.isNotEmpty && hid == myId) continue;
+      } else if (myName.isNotEmpty &&
+          h['patientName']?.toString().trim() == myName) {
+        continue;
+      }
       if (h['doctorName'] == doctorName &&
           h['date'] == date &&
           h['time'] == time) {

@@ -12,11 +12,18 @@ import 'patient_navigation.dart';
 import 'payment_screen.dart';
 
 class BookAppointmentScreen extends StatelessWidget {
-  const BookAppointmentScreen({Key? key, this.doctor}) : super(key: key);
+  const BookAppointmentScreen(
+      {Key? key, this.doctor, this.initialDate, this.initialTime})
+      : super(key: key);
 
   /// الدكتور المختار من الرئيسية/الدليل/البروفايل. لو null بنستخدم
   /// BookingDoctor.fallback (نفس بيانات الديمو القديمة).
   final BookingDoctor? doctor;
+
+  /// يوم/معاد محدد مسبقًا (من إشعار «موعد متاح» لقائمة الانتظار): الشاشة
+  /// بتفتح عليه مباشرة. لو null السلوك القديم زي ما هو.
+  final String? initialDate;
+  final String? initialTime;
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +32,11 @@ class BookAppointmentScreen extends StatelessWidget {
         final d = doctor ?? BookingDoctor.fallback;
         return BookingCubit(
           initialAmount: d.price.toDouble(),
-          // لو الدكتور نشر جدوله: الحجز يفتح على أول يوم شغال قادم
-          initialDate: PublishedDoctorsModel.defaultDateFor(d.id, d.name),
+          // معاد جاي من إشعار؟ افتح عليه. وإلا لو الدكتور نشر جدوله:
+          // الحجز يفتح على أول يوم شغال قادم
+          initialDate:
+              initialDate ?? PublishedDoctorsModel.defaultDateFor(d.id, d.name),
+          initialTime: initialTime,
         );
       },
       child: Scaffold(
