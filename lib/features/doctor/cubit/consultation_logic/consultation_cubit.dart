@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/assistant/models/queue_control_model.dart';
 import 'package:tabibak/features/doctor/models/consultation/consultation_model.dart';
@@ -153,6 +155,10 @@ class ConsultationCubit extends Cubit<ConsultationState> {
   /// "تأكيد الإنهاء": يوقف التايمر ويثبّت المدة ويحفظ وقت النهاية، ويحرّك
   /// الطابور المشترك: الحالي «تم» والتالي يدخل الكشف (المساعد والمريض
   /// يتحدثوا لحظيًا). فشل تحريك الطابور لا يمنع إنهاء الجلسة محليًا.
+  ///
+  /// كمان بيحفظ نتيجة الجلسة (ملاحظات الزيارة + أدوية الروشتة + المدة)
+  /// على Firestore في clinics/main/consultations عشان تفضل مسجلة وتتوصل
+  /// لأي جهاز. فشل الحفظ البعيد صامت — النتيجة متسجلة محليًا برضه.
   Future<void> finishSession() async {
     final c = state.consultation;
     if (c == null || state.isFinished) return;
@@ -164,6 +170,26 @@ class ConsultationCubit extends Cubit<ConsultationState> {
       elapsedSeconds: ended.durationSeconds(),
     ));
     _persist();
+
+    // تسجيل نتيجة الجلسة (محليًا + على Firestore).
+    final outcome = <String, dynamic>{
+      'id': 'c-${_now().millisecondsSinceEpoch}',
+      'doctorId': FirebaseAuth.instance.currentUser?.uid ?? 'me',
+      'patientId': ended.patient.id,
+      'patientName': ended.patient.name,
+      'startedAt': ended.startedAt.toIso8601String(),
+      'endedAt': ended.endedAt?.toIso8601String(),
+      'durationSeconds': ended.durationSeconds(),
+      'notes': ended.notes,
+      'medicines': [for (final m in state.prescriptionDraft) m.toMap()],
+    };
+    try {
+      await _box.put('outcome:${outcome['id']}', outcome);
+    } catch (_) {
+      // التخزين المحلي فشل: النتيجة لسه هتتبعت للسيرفر تحت
+    }
+    unawaited(ClinicSyncService.pushConsultation(outcome));
+
     try {
       final q = QueueControlModel.load();
       if (q != null && q.current != null) {

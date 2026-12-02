@@ -1,14 +1,18 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/features/doctor/models/doctor_view_records/medical_records_demo.dart';
 import 'package:tabibak/features/doctor/models/doctor_view_records/patient_brief_model.dart';
 import 'package:tabibak/features/doctor/models/e_prescription/prescription_demo.dart';
 import 'package:tabibak/features/doctor/models/e_prescription/prescription_model.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_demo.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
+import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
+import 'package:tabibak/features/notifications/models/notification_model.dart';
 
 import '../../../../core/storage/hive_service.dart';
 
@@ -55,7 +59,10 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
     String? diagnosis,
   }) async {
     _patientId = patientId;
-    _doctorId = doctorId;
+    // 'me' (الافتراضي القديم) بقت تعني uid بتاع الدكتور المسجل دخوله.
+    _doctorId = doctorId == 'me'
+        ? (FirebaseAuth.instance.currentUser?.uid ?? 'me')
+        : doctorId;
     emit(state.copyWith(status: PrescriptionLoadStatus.loading));
     try {
       final raw = _box.get(_draftKey);
@@ -182,9 +189,9 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
   void setAdvice(String text) => _edit((rx) => rx.copyWith(advice: text));
 
   // ── Send / re-open ──────────────────────────────────────────────────────
-  /// Saves the prescription (blank medicine rows are dropped).
-  /// TODO(send): after saving, send it to the patient (Firestore + a push
-  /// notification of kind "prescription") when the backend is connected.
+  /// يحفظ الروشتة (سطور الأدوية الفاضية بتتشال) ويبعتها للمريض:
+  /// بتتكتب على Firestore (بتظهر في سجله الطبي) وبييجيله إشعار بيها.
+  /// فشل الإرسال صامت — النسخة المحلية محفوظة والمزامنة بتتعاد.
   Future<void> send() async {
     final rx = state.prescription;
     if (rx == null || rx.isSent) return;
@@ -207,7 +214,25 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
       await _box.put(_indexKey(sent.patientId), ids);
       await _box.delete(_draftKey);
       emit(state.copyWith(prescription: sent));
-      _say('تم حفظ الروشتة للمريض ${sent.patientName}');
+
+      // الإرسال الفعلي للمريض (Firestore + إشعار).
+      unawaited(ClinicSyncService.pushPrescription(sent.toMap()));
+      final medicines = sent.namedMedicines.map((m) => m.name).join('، ');
+      unawaited(NotificationsCubit.addTo(
+        ClinicSyncService.patientKey,
+        NotificationModel(
+          id: 'rx-${sent.id}',
+          kind: NotificationKind.prescription,
+          title: 'روشتة جديدة من ${sent.doctorName}',
+          body: medicines.isEmpty
+              ? 'تم إرسال روشتة جديدة لك.'
+              : 'الأدوية: $medicines',
+          createdAt: DateTime.now(),
+          data: {'prescriptionId': sent.id},
+        ),
+      ));
+
+      _say('تم حفظ وإرسال الروشتة للمريض ${sent.patientName}');
     } catch (_) {
       _say('تعذّر حفظ الروشتة');
     }
