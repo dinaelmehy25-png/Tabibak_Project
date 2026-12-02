@@ -1,3 +1,4 @@
+import 'package:tabibak/core/services/profile_photo_helper.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 
 import 'booking_ result_model_demo/booking_demo.dart';
@@ -10,6 +11,7 @@ import 'fake_doctors.dart';
 ///
 /// شكل الدوكيومنت اللي الدكتور بينشره (clinics/main/doctors/{id}):
 ///   id, name, title, specialty, governorate, area, price, address,
+///   photoBase64 (صورة البروفايل مصغّرة، أو نص فاضي لو مفيش)،
 ///   workingWeekdays: [6,7,1] (أرقام DateTime.weekday: الإثنين=1 .. الأحد=7),
 ///   slotTimes: ['04:00 م', '04:30 م', ...]
 class PublishedDoctorsModel {
@@ -67,6 +69,7 @@ class PublishedDoctorsModel {
         price: (d['price'] as num?)?.toInt() ?? 0,
         waitMinutes: (d['waitMinutes'] as num?)?.toInt(),
         avatarShade: index % 4,
+        photoBytes: ProfilePhotoHelper.decode(d['photoBase64']?.toString()),
       );
 
   /// دليل الأطباء: المنشور من Firestore، وإلا الديمو.

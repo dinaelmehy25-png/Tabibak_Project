@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 
 /// A doctor as shown in the doctors directory list.
@@ -17,6 +19,7 @@ class DoctorModel extends Equatable {
     this.waitMinutes,
     this.distanceKm,
     this.avatarShade = 0,
+    this.photoBytes,
   });
 
   final String id;
@@ -35,6 +38,9 @@ class DoctorModel extends Equatable {
 
   /// 0..3 – which teal shade the avatar tile uses (the design varies it).
   final int avatarShade;
+
+  /// صورة بروفايل الدكتور المنشورة من Firestore (null = نعرض الأحرف الأولى).
+  final Uint8List? photoBytes;
 
   /// "المنوفية - شبين الكوم"
   String get location => '$governorate - $area';

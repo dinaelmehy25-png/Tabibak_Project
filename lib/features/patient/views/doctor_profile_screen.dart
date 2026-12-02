@@ -256,8 +256,16 @@ class _ProfileCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: AppColors.primarySoft,
                     border: Border.all(color: AppColors.primary),
+                    image: profile.photoBytes == null
+                        ? null
+                        : DecorationImage(
+                            image: MemoryImage(profile.photoBytes!),
+                            fit: BoxFit.cover,
+                          ),
                   ),
-                  child: const Text('🧑‍⚕️', style: TextStyle(fontSize: 64)),
+                  child: profile.photoBytes == null
+                      ? const Text('🧑‍⚕️', style: TextStyle(fontSize: 64))
+                      : null,
                 ),
                 Positioned(
                   bottom: 0,

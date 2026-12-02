@@ -43,6 +43,7 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
       // Temporary local data; replace with repository calls later.
       // Favourite doctors are saved on the phone with Hive.
       final favorites = HiveService.getFavoriteDoctorIds();
+      final profile = PatientProfileCubit.syncWithCurrentUser();
       if (isClosed) return;
 
       emit(state.copyWith(
@@ -50,7 +51,8 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
         specialties: _mockSpecialties,
         doctors: _doctors,
         favoriteDoctorIds: favorites,
-        patientName: PatientProfileCubit.syncWithCurrentUser()?.fullName,
+        patientName: profile?.fullName,
+        patientPhotoPath: profile?.photoPath,
         clearError: true,
       ));
     } catch (_) {

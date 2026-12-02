@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/services/cloudinary_upload.dart';
 import '../../../../core/services/file_picker_service.dart';
+import '../../../../core/services/profile_photo_helper.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/medical_record_model.dart';
 import '../../models/published_doctors_model.dart';
@@ -43,7 +44,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
       emit(state.copyWith(
           status: MedicalRecordsStatus.loaded, records: records));
       // نشر السجل على Firestore عشان الدكتور يشوفه من شاشة سجلات المرضى.
-      _pushToFirestore();
+      pushToFirestore();
     } catch (_) {
       if (isClosed) return;
       emit(state.copyWith(
@@ -97,14 +98,14 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
         .toList();
     emit(state.copyWith(records: updated));
     await HiveService.saveMedicalRecords(updated);
-    _pushToFirestore();
+    pushToFirestore();
   }
 
   Future<void> delete(String id) async {
     emit(state.copyWith(
         records: state.records.where((r) => r.id != id).toList()));
     await HiveService.deleteMedicalRecord(id);
-    _pushToFirestore();
+    pushToFirestore();
   }
 
   /// Both return a message to show (success or error), or null if the
@@ -139,7 +140,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
       if (isClosed) return null;
       emit(state
           .copyWith(records: [record, ...state.records], uploading: false));
-      _pushToFirestore();
+      pushToFirestore();
       return url == null
           ? 'اتحفظ المستند، بس مارفعش للدكتور (اتأكدي من النت وشاركيه تاني)'
           : 'تم رفع المستند بنجاح ✅';
@@ -149,10 +150,15 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
     }
   }
 
-  /// نشر سجل المريض (بياناته المختصرة + مستنداته) على Firestore عشان
-  /// الدكتور يشوفه من شاشة سجلات المرضى. فشل الشبكة صامت — النسخة المحلية
-  /// في Hive هي الأساس.
-  void _pushToFirestore() {
+  /// نشر سجل المريض (بياناته المختصرة + صورته + مستنداته) على Firestore
+  /// عشان الدكتور يشوفه من شاشة سجلات المرضى. فشل الشبكة صامت — النسخة
+  /// المحلية في Hive هي الأساس. بتتنادى بعد أي تغيير في المستندات، وكمان
+  /// من بروفايل المريض لما الصورة تتغير.
+  static void pushToFirestore() {
+    unawaited(_pushToFirestore());
+  }
+
+  static Future<void> _pushToFirestore() async {
     try {
       final profile = HiveService.getPatientProfile();
       var age = 0;
@@ -165,7 +171,11 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
           age--;
         }
       }
-      unawaited(ClinicSyncService.pushPatientRecord(
+      // صورة البروفايل بتتنشر مع البيانات عشان تظهر للدكتور. لو مفيش صورة
+      // بنبعت نص فاضي عشان تتشال من عنده.
+      final photoBase64 =
+          await ProfilePhotoHelper.encodeFile(profile?.photoPath);
+      await ClinicSyncService.pushPatientRecord(
         patient: {
           'id': ClinicSyncService.patientKey,
           'name': profile?.fullName ?? '',
@@ -173,6 +183,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
           'gender': '',
           'conditions': profile?.chronicDiseases ?? const <String>[],
           'allergies': const <String>[],
+          'photoBase64': photoBase64 ?? '',
         },
         // الدكتور يشوف بس المستندات اللي المريض شاركها (sharedWith)
         docs: [
@@ -180,7 +191,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
               const <MedicalRecordModel>[])
             if ((r.sharedWith ?? '').trim().isNotEmpty) r.toMap(),
         ],
-      ));
+      );
     } catch (_) {
       // الفشل صامت: أول تغيير جاي هيحاول ينشر تاني
     }

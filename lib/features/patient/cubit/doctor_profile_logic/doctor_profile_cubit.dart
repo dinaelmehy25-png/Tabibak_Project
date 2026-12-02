@@ -105,6 +105,7 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
               ),
             ],
       hasVerifiedStats: !isReal,
+      photoBytes: doctor.photoBytes,
     );
   }
 }

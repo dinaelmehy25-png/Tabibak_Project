@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
@@ -557,6 +559,7 @@ class _DoctorCard extends StatelessWidget {
             children: [
               _Avatar(
                   initials: d.initials,
+                  photoBytes: d.photoBytes,
                   color: _avatarShades[d.avatarShade % _avatarShades.length]),
               const SizedBox(width: 14),
               Expanded(
@@ -659,9 +662,10 @@ class _DoctorCard extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initials, required this.color});
+  const _Avatar({required this.initials, required this.color, this.photoBytes});
   final String initials;
   final Color color;
+  final Uint8List? photoBytes;
 
   @override
   Widget build(BuildContext context) {
@@ -675,9 +679,17 @@ class _Avatar extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(18),
+            image: photoBytes == null
+                ? null
+                : DecorationImage(
+                    image: MemoryImage(photoBytes!),
+                    fit: BoxFit.cover,
+                  ),
           ),
-          child:
-              Text(initials, style: _text(26, bold: true, color: Colors.white)),
+          child: photoBytes == null
+              ? Text(initials,
+                  style: _text(26, bold: true, color: Colors.white))
+              : null,
         ),
         PositionedDirectional(
           bottom: -6,
