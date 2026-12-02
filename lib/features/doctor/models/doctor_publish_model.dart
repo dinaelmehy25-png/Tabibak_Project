@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:tabibak/core/services/clinic_sync_service.dart';
@@ -9,19 +10,29 @@ import 'package:tabibak/features/doctor/models/manage_schedule/schedule_model.da
 /// دليل الأطباء وشاشة الحجز عند المرضى.
 ///
 /// المصدر: نفس بيانات Hive اللي الشاشات بتحفظها:
-///   box `HiveService.doctors` ← key `profile:me`  (شاشة تعديل البروفايل)
-///   box `HiveService.doctors` ← key `schedule:me` (شاشة إدارة الجدول)
+///   box `HiveService.doctors` ← key `profile:<doctorKey>`  (شاشة تعديل البروفايل)
+///   box `HiveService.doctors` ← key `schedule:<doctorKey>` (شاشة إدارة الجدول)
 ///
-/// النتيجة بتتكتب في `clinics/main/doctors/doctor:me` بنفس الشكل اللي
+/// النتيجة بتتكتب في `clinics/main/doctors/doctor:<uid>` بنفس الشكل اللي
 /// `PublishedDoctorsModel` بتاع المريض بيقراه:
 ///   id, name, title, specialty, price, address,
 ///   workingWeekdays (الإثنين=1 .. الأحد=7), slotTimes, vacations
 ///
+/// زيادة على كده بنخزن جوه نفس الدوكيومنت نسخة خام من البروفايل والجدول
+/// (حقول `profile` و`schedule`) — المريض بيتجاهلها، لكن الدكتور لما يدخل من
+/// جهاز تاني بنسحبهم منها زي ما هما بالظبط (pull).
+///
 /// بتتنادى تلقائيًا بعد كل حفظ في شاشتَي البروفايل والجدول، وفشلها صامت
 /// (مفيش نت مثلاً) — النشر بيتعاد مع أول حفظ جاي.
 abstract final class DoctorPublishModel {
-  /// id ثابت للدكتور لحد ما الـ auth يتوصل (نفس فكرة patient:me).
-  static const publishedId = 'doctor:me';
+  /// مفتاح الدكتور الحالي: uid بتاع Firebase Auth لو عامل دخول، وإلا 'me'
+  /// (الوضع القديم قبل ما الـ auth يتربط — نفس فكرة patient:me).
+  static String get doctorKey =>
+      FirebaseAuth.instance.currentUser?.uid ?? 'me';
+
+  /// id الدوكيومنت المنشور لكل دكتور. بقى مربوط بالـ uid عشان لو دكتورين
+  /// سجلوا من نفس التطبيق كل واحد يكتب على دوكيومنت لوحده وميمسحوش بعض.
+  static String get publishedId => 'doctor:$doctorKey';
 
   /// تحويل مفتاح اليوم في الجدول لرقم DateTime.weekday.
   static const _weekdayOfKey = <String, int>{
@@ -86,6 +97,11 @@ abstract final class DoctorPublishModel {
       'slotTimes': [for (final t in sortedSlots) hm(t)],
       'vacations': [for (final v in schedule?.vacations ?? const <VacationModel>[]) iso(v.date)],
       'maxPatientsPerDay': schedule?.maxPatients ?? 0,
+      // نسخة خام بتحتفظ بكل تفاصيل البروفايل والجدول — بتتستخدم في pull
+      // لما الدكتور يدخل من جهاز تاني. المريض بيقرا الحقول اللي فوق بس.
+      'profile': profile?.toMap(),
+      'schedule': schedule?.toMap(),
+      'updatedAt': DateTime.now().toIso8601String(),
     };
   }
 
@@ -95,14 +111,14 @@ abstract final class DoctorPublishModel {
       final box = HiveService.box(HiveService.doctors);
 
       DoctorProfileModel? profile;
-      final rawProfile = box.get('profile:me');
+      final rawProfile = box.get('profile:$doctorKey');
       if (rawProfile is Map) {
         profile = DoctorProfileModel.fromMap(
             Map<String, dynamic>.from(rawProfile));
       }
 
       ScheduleModel? schedule;
-      final rawSchedule = box.get('schedule:me');
+      final rawSchedule = box.get('schedule:$doctorKey');
       if (rawSchedule is Map) {
         schedule =
             ScheduleModel.fromMap(Map<String, dynamic>.from(rawSchedule));
@@ -122,8 +138,51 @@ abstract final class DoctorPublishModel {
               Map<String, dynamic>.from(e),
       ];
       await ClinicSyncService.pushDoctors([...others, doc]);
+
+      // نفتكر آخر نسخة نشرناها عشان pull ميكتبش على داتا أحدث محليًا.
+      await box.put('published_at:$doctorKey', doc['updatedAt']);
     } catch (e) {
       debugPrint('PUBLISH doctor: $e');
+    }
+  }
+
+  /// سحب بروفايل وجدول الدكتور من Firestore إلى Hive — بتتنادى عند تسجيل
+  /// الدخول (ولو شاشة البروفايل/الجدول اتفتحت على جهاز فاضي).
+  ///
+  /// بتكتب بس لو النسخة المنشورة أحدث من آخر نسخة نشرناها أو سحبناها على
+  /// الجهاز ده، عشان متمسحش تعديل محلي لسه متنشرش. بترجّع true لو كتبت.
+  static Future<bool> pull() async {
+    try {
+      final key = doctorKey;
+      if (key == 'me') return false; // مفيش دخول، مفيش دوكيومنت شخصي
+
+      final doc = await ClinicSyncService.fetchDoctorDoc(publishedId);
+      if (doc == null) return false;
+
+      final remoteStamp = doc['updatedAt']?.toString() ?? '';
+      final box = HiveService.box(HiveService.doctors);
+      final markerKey = 'published_at:$key';
+      final localStamp = box.get(markerKey)?.toString() ?? '';
+      if (remoteStamp.isNotEmpty && remoteStamp == localStamp) return false;
+
+      var wrote = false;
+      final profile = doc['profile'];
+      if (profile is Map) {
+        await box.put('profile:$key', Map<String, dynamic>.from(profile));
+        wrote = true;
+      }
+      final schedule = doc['schedule'];
+      if (schedule is Map) {
+        await box.put('schedule:$key', Map<String, dynamic>.from(schedule));
+        wrote = true;
+      }
+      if (wrote && remoteStamp.isNotEmpty) {
+        await box.put(markerKey, remoteStamp);
+      }
+      return wrote;
+    } catch (e) {
+      debugPrint('PULL doctor: $e');
+      return false;
     }
   }
 }

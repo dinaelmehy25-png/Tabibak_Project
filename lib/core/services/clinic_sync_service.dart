@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../storage/hive_service.dart';
+import '../../features/patient/models/medical_record_model.dart';
 
 /// طبقة المزامنة مع Firestore.
 ///
@@ -61,6 +62,9 @@ class ClinicSyncService {
   // clinics/main/slot_holds/{id}         → حجز المعاد المؤقت (10 دقائق)
   // clinics/main/doctors/{id}            → الدكاترة المنشورين (بروفايل + جدول)
   // clinics/main/notifications/{id}      → إشعارات كل الأدوار (حقل ownerKey)
+  // clinics/main/prescriptions/{id}      → الروشتات المبعوتة للمريض (حقل patientKey)
+  // clinics/main/consultations/{id}      → نتيجة كل جلسة كشف (تشخيص وملاحظات)
+  // clinics/main/patient_records/{key}   → سجل المريض المشترك (دوكيومنت لكل مريض)
 
   static String get _queueDocPath => 'clinics/$clinicId/queue_days/${_today()}';
   static String get _appointmentsPath => 'clinics/$clinicId/appointments';
@@ -70,6 +74,10 @@ class ClinicSyncService {
   static String get _slotHoldsPath => 'clinics/$clinicId/slot_holds';
   static String get _doctorsPath => 'clinics/$clinicId/doctors';
   static String get _notificationsPath => 'clinics/$clinicId/notifications';
+  static String get _prescriptionsPath => 'clinics/$clinicId/prescriptions';
+  static String get _consultationsPath => 'clinics/$clinicId/consultations';
+  static String get _patientRecordsPath =>
+      'clinics/$clinicId/patient_records';
 
   // ───────────── التشغيل (ينادي مرة واحدة من main) ─────────────
 
@@ -143,6 +151,24 @@ class ClinicSyncService {
       _putIfChanged(HiveService.box(HiveService.appointments),
           'published_doctors', items);
     }, onError: (Object e) => debugPrint('SYNC doctors: $e')));
+
+    // الروشتات اللي الدكتور بعتها للمريض ده
+    _subs.add(_col(_prescriptionsPath)
+        .where('patientKey', isEqualTo: patientKey)
+        .snapshots()
+        .listen((snap) {
+      unawaited(_receivePrescriptions([for (final d in snap.docs) d.data()]));
+    }, onError: (Object e) => debugPrint('SYNC prescriptions: $e')));
+
+    // سجل المريض المشترك (المستندات اللي المريض رفعها + ملاحظات الدكتور)
+    _subs.add(_db!
+        .doc('$_patientRecordsPath/$patientKey')
+        .snapshots()
+        .listen((snap) {
+      final data = snap.data();
+      if (data == null) return;
+      _receivePatientRecord(data);
+    }, onError: (Object e) => debugPrint('SYNC patient_records: $e')));
 
     // إشعارات كل الأدوار (كل جهاز بيستقبل التلاتة لحد ما الـ auth يتربط)
     for (final owner in _ownerKeys) {
@@ -284,6 +310,97 @@ class ClinicSyncService {
         scopedOwner: ownerKey,
       );
 
+  /// الدكتور يبعت روشتة للمريض (دوكيومنت واحد لكل روشتة، set عادي مش
+  /// استبدال للكولكشن عشان روشتات دكاترة تانية متتمسحش).
+  static Future<void> pushPrescription(Map<String, dynamic> rx) async {
+    if (!_ready) return;
+    try {
+      final id = rx['id']?.toString() ?? '';
+      if (id.isEmpty) return;
+      await _col(_prescriptionsPath)
+          .doc(id)
+          .set({...rx, 'patientKey': patientKey});
+    } catch (e) {
+      debugPrint('SYNC pushPrescription: $e');
+    }
+  }
+
+  /// حفظ نتيجة جلسة كشف (التشخيص وملاحظات الزيارة والأدوية) — دوكيومنت لكل
+  /// جلسة منتهية.
+  static Future<void> pushConsultation(Map<String, dynamic> outcome) async {
+    if (!_ready) return;
+    try {
+      final id = outcome['id']?.toString() ?? '';
+      if (id.isEmpty) return;
+      await _col(_consultationsPath)
+          .doc(id)
+          .set({...outcome, 'patientKey': patientKey});
+    } catch (e) {
+      debugPrint('SYNC pushConsultation: $e');
+    }
+  }
+
+  /// المريض ينشر سجله (بياناته المختصرة + مستنداته) عشان الدكتور يشوفها من
+  /// شاشة السجلات. دمج (merge) عشان منمسحش ملاحظات الدكتور المحفوظة في نفس
+  /// الدوكيومنت.
+  static Future<void> pushPatientRecord({
+    required Map<String, dynamic> patient,
+    required List docs,
+  }) async {
+    if (!_ready) return;
+    try {
+      await _db!.doc('$_patientRecordsPath/$patientKey').set({
+        'patientKey': patientKey,
+        'patient': patient,
+        'docs': [
+          for (final d in docs)
+            if (d is Map) Map<String, dynamic>.from(d),
+        ],
+        'updatedAt': DateTime.now().toIso8601String(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('SYNC pushPatientRecord: $e');
+    }
+  }
+
+  /// الدكتور يحفظ ملاحظاته على سجل المريض (دمج، فبيانات المريض متتأثرش).
+  static Future<void> pushPatientRecordNotes(Map<String, String> notes) async {
+    if (!_ready) return;
+    try {
+      await _db!.doc('$_patientRecordsPath/$patientKey').set({
+        'notes': notes,
+        'updatedAt': DateTime.now().toIso8601String(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('SYNC pushPatientRecordNotes: $e');
+    }
+  }
+
+  /// قراءة دوكيومنت دكتور منشور مرة واحدة — بيستخدمها DoctorPublishModel.pull
+  /// لتحميل البروفايل والجدول عند الدخول من جهاز جديد.
+  static Future<Map<String, dynamic>?> fetchDoctorDoc(String docId) async {
+    if (!_ready) return null;
+    try {
+      final snap = await _db!.doc('$_doctorsPath/$docId').get();
+      return snap.data();
+    } catch (e) {
+      debugPrint('SYNC fetchDoctorDoc: $e');
+      return null;
+    }
+  }
+
+  /// قراءة سجل المريض المشترك مرة واحدة (لو الـ listener لسه ماجابش حاجة).
+  static Future<Map<String, dynamic>?> fetchPatientRecord() async {
+    if (!_ready) return null;
+    try {
+      final snap = await _db!.doc('$_patientRecordsPath/$patientKey').get();
+      return snap.data();
+    } catch (e) {
+      debugPrint('SYNC fetchPatientRecord: $e');
+      return null;
+    }
+  }
+
   /// المريض يدخل طابور النهارده بعد الدفع. بيشتغل بـ transaction على
   /// أحدث نسخة من الطابور (مش النسخة المحلية) عشان ميمسحش حاجة المساعد
   /// عملها في نفس الوقت. بيرجّع رقم التذكرة، أو null لو العملية فشلت
@@ -362,11 +479,79 @@ class ClinicSyncService {
     }
   }
 
+  /// روشتة وصلت من Firestore: نحفظها كاملة في box الروشتات، ونضيفها كمستند
+  /// في سجل المريض الطبي (شاشة سجلات المريض) لو مش موجودة.
+  static Future<void> _receivePrescriptions(
+      List<Map<String, dynamic>> items) async {
+    try {
+      final box = HiveService.box(HiveService.prescriptions);
+      for (final rx in items) {
+        final id = rx['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        final pid = rx['patientId']?.toString() ?? patientKey;
+        _putIfChanged(box, 'rx:$id', rx);
+        final idxKey = 'index:$pid';
+        final ids = List<String>.from((box.get(idxKey) as List?) ?? const []);
+        if (!ids.contains(id)) {
+          ids.insert(0, id);
+          await box.put(idxKey, ids);
+        }
+
+        // تظهر في شاشة «السجلات الطبية» عند المريض كمستند روشتة.
+        final recordId = 'rx-$id';
+        final records = HiveService.getMedicalRecords() ?? [];
+        if (records.any((r) => r.id == recordId)) continue;
+        final doctorName = rx['doctorName']?.toString() ?? '';
+        final sentAt =
+            DateTime.tryParse(rx['sentAt']?.toString() ?? '') ??
+                DateTime.now();
+        await HiveService.saveMedicalRecords([
+          MedicalRecordModel(
+            id: recordId,
+            title: 'روشتة من $doctorName',
+            category: RecordCategory.prescriptions,
+            fileType: RecordFileType.pdf,
+            date: sentAt,
+          ),
+          ...records,
+        ]);
+      }
+    } catch (e) {
+      debugPrint('SYNC receivePrescriptions: $e');
+    }
+  }
+
+  /// سجل المريض المشترك اتحدث على Firestore: نكتبه في Hive بنفس المفاتيح
+  /// اللي شاشة سجلات الدكتور بتقراها.
+  static void _receivePatientRecord(Map<String, dynamic> data) {
+    try {
+      final box = HiveService.box(HiveService.medicalRecords);
+      final pid = data['patientKey']?.toString() ?? patientKey;
+      final brief = data['patient'];
+      if (brief is Map) {
+        _putIfChanged(box, 'patient:$pid', Map<String, dynamic>.from(brief));
+      }
+      final docs = data['docs'];
+      if (docs is List) {
+        _putIfChanged(box, 'patient_docs_remote:$pid', [
+          for (final e in docs)
+            if (e is Map) Map<String, dynamic>.from(e),
+        ]);
+      }
+      final notes = data['notes'];
+      if (notes is Map) {
+        _putIfChanged(box, 'notes_remote:$pid', Map<String, dynamic>.from(notes));
+      }
+    } catch (e) {
+      debugPrint('SYNC receivePatientRecord: $e');
+    }
+  }
+
   /// طابور فاضي لليوم ده (أول تشغيل قبل ما حد يحجز).
   static Map<String, dynamic> emptyQueueMap() => _emptyQueueMap();
 
-  /// إجمالي تحصيل الأسبوع ده (من الإثنين): كاش المرضى اللي دخلوا العيادة
-  /// + الأونلاين المدفوع، من طوابير الأيام على Firestore.
+  /// إجمالي الكاش بتاع الأسبوع ده (من الإثنين): بيجمع فلوس المرضى الكاش
+  /// اللي دخلوا العيادة من طوابير الأيام السابقة على Firestore.
   /// بيرجّع null لو مفيش نت أو Firestore مش متفعل.
   static Future<int?> weekCashTotal() async {
     if (!_ready) return null;
@@ -380,26 +565,12 @@ class ClinicSyncService {
       var total = 0;
       for (final doc in snap.docs) {
         final d = doc.data();
-        // الكاش بعد دخول المريض (جوه أو خلّص)، والأونلاين من لحظة الحجز
-        // (أي تذكرة أونلاين في اليوم فلوسها اتدفعت).
-        final entered = [
+        final entries = [
           if (d['current'] is Map) d['current'] as Map,
           ...((d['done'] as List?) ?? const []).whereType<Map>(),
         ];
-        for (final e in entered) {
+        for (final e in entries) {
           if (e['payment'] == 'cash') {
-            total += (e['fee'] as num?)?.toInt() ?? 0;
-          }
-        }
-        final all = [
-          if (d['current'] is Map) d['current'] as Map,
-          if (d['next'] is Map) d['next'] as Map,
-          ...((d['waiting'] as List?) ?? const []).whereType<Map>(),
-          ...((d['done'] as List?) ?? const []).whereType<Map>(),
-          ...((d['absent'] as List?) ?? const []).whereType<Map>(),
-        ];
-        for (final e in all) {
-          if (e['payment'] == 'online') {
             total += (e['fee'] as num?)?.toInt() ?? 0;
           }
         }
