@@ -47,6 +47,10 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
     _patientId = _recordId(patientId);
     emit(state.copyWith(status: RecordsStatus.loading));
     try {
+      // دايمًا نجيب أحدث نسخة من Firestore قبل القراءة من الكاش، مش بس
+      // أول مرة: غير كده أي مستند جديد المريض شاركه مش بيظهر غير لو
+      // الـ listener الخلفي حدث الكاش وهو شغال.
+      await _fetchRemote();
       await _seedIfEmpty();
 
       final patient = PatientBriefModel.fromMap(
@@ -74,12 +78,20 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
         for (final e in rawNotes.entries) int.parse(e.key): e.value as String,
       };
 
-      final openId = _firstVisibleId(docs, state.category);
+      // لو التاب الحالي فاضي وفيه مستندات في تاب تاني (مثلاً مستند جديد
+      // نوعه أشعة والتاب الافتراضي تحاليل) نفتح على أول تاب فيه مستندات.
+      var category = state.category;
+      if (docs.isNotEmpty && docs.every((d) => d.category != category)) {
+        category = docs.first.category;
+      }
+
+      final openId = _firstVisibleId(docs, category);
 
       emit(state.copyWith(
         status: RecordsStatus.loaded,
         patient: patient,
         documents: docs,
+        category: category,
         notes: notes,
         saved: notes.entries
             .where((e) => e.value.trim().isNotEmpty)
@@ -93,9 +105,10 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
     }
   }
 
-  Future<void> _seedIfEmpty() async {
-    if (_box.containsKey(_patientKey)) return;
-    // الأول نحاول نجيب السجل المشترك من Firestore (لو المريض ناشر سجله).
+  /// بيجيب أحدث سجل منشور من Firestore ويحدّث كاش Hive. بيتنادى كل مرة
+  /// الشاشة بتتفتح فيها (من load)، فأي مستند المريض شاركه بيظهر عند أول
+  /// فتح بعد المشاركة حتى لو الـ listener الخلفي ماكانش شغال.
+  Future<void> _fetchRemote() async {
     try {
       final remote = await ClinicSyncService.fetchPatientRecord();
       if (remote != null && remote['patient'] is Map) {
@@ -113,11 +126,15 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
           await _box.put(
               _remoteNotesKey, Map<String, dynamic>.from(notes));
         }
-        return;
       }
     } catch (_) {
-      // مفيش نت أو سجل منشور: نكمل على الديمو تحت
+      // مفيش نت أو سجل منشور: نكمل على الكاش الموجود
     }
+  }
+
+  Future<void> _seedIfEmpty() async {
+    if (_box.containsKey(_patientKey)) return;
+    // مفيش سجل منشور ولا كاش: ديمو لأول تشغيل.
     await _box.put(_patientKey, MedicalRecordsDemo.patient(_patientId).toMap());
     await _box.put(
         _docsKey, MedicalRecordsDemo.documents.map((d) => d.toMap()).toList());
