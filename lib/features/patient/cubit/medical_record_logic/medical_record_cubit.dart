@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/services/file_picker_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/medical_record_model.dart';
@@ -28,6 +31,8 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
       if (isClosed) return;
       emit(state.copyWith(
           status: MedicalRecordsStatus.loaded, records: records));
+      // نشر السجل على Firestore عشان الدكتور يشوفه من شاشة سجلات المرضى.
+      _pushToFirestore();
     } catch (_) {
       if (isClosed) return;
       emit(state.copyWith(
@@ -56,12 +61,14 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
         .toList();
     emit(state.copyWith(records: updated));
     await HiveService.saveMedicalRecords(updated);
+    _pushToFirestore();
   }
 
   Future<void> delete(String id) async {
     emit(state.copyWith(
         records: state.records.where((r) => r.id != id).toList()));
     await HiveService.deleteMedicalRecord(id);
+    _pushToFirestore();
   }
 
   /// Both return a message to show (success or error), or null if the
@@ -95,10 +102,47 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
       if (isClosed) return null;
       emit(state
           .copyWith(records: [record, ...state.records], uploading: false));
+      _pushToFirestore();
       return 'تم رفع المستند بنجاح ✅';
     } catch (_) {
       if (!isClosed) emit(state.copyWith(uploading: false));
       return 'تعذر رفع الملف';
+    }
+  }
+
+  /// نشر سجل المريض (بياناته المختصرة + مستنداته) على Firestore عشان
+  /// الدكتور يشوفه من شاشة سجلات المرضى. فشل الشبكة صامت — النسخة المحلية
+  /// في Hive هي الأساس.
+  void _pushToFirestore() {
+    try {
+      final profile = HiveService.getPatientProfile();
+      var age = 0;
+      if (profile != null) {
+        final now = DateTime.now();
+        age = now.year - profile.birthDate.year;
+        if (now.month < profile.birthDate.month ||
+            (now.month == profile.birthDate.month &&
+                now.day < profile.birthDate.day)) {
+          age--;
+        }
+      }
+      unawaited(ClinicSyncService.pushPatientRecord(
+        patient: {
+          'id': ClinicSyncService.patientKey,
+          'name': profile?.fullName ?? '',
+          'age': age,
+          'gender': '',
+          'conditions': profile?.chronicDiseases ?? const <String>[],
+          'allergies': const <String>[],
+        },
+        docs: [
+          for (final r in HiveService.getMedicalRecords() ??
+              const <MedicalRecordModel>[])
+            r.toMap(),
+        ],
+      ));
+    } catch (_) {
+      // الفشل صامت: أول تغيير جاي هيحاول ينشر تاني
     }
   }
 }

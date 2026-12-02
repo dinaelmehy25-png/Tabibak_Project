@@ -94,6 +94,13 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
     await _save(profile.copyWith(notificationsEnabled: value));
   }
 
+  /// بنحفظ الاختيار بس (العربية / English). الترجمة نفسها لسه مش متطبقة.
+  Future<void> setLanguage(bool isArabic) async {
+    final profile = state.profile;
+    if (profile == null) return;
+    await _save(profile.copyWith(language: isArabic ? 'العربية' : 'English'));
+  }
+
   Future<void> updatePersonalInfo({
     required String fullName,
     required String phone,
