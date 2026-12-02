@@ -17,6 +17,7 @@ extension NotificationKindUi on NotificationKind {
         NotificationKind.assistantActivity => Icons.check_circle_outline,
         NotificationKind.scheduleChange => Icons.edit_calendar_outlined,
         NotificationKind.dailyReport => Icons.description_outlined,
+        NotificationKind.prescription => Icons.medication_outlined,
         NotificationKind.general => Icons.notifications_none_rounded,
       };
 }

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/doctor_view_records/medical_document_model.dart';
 import '../../models/doctor_view_records/medical_records_demo.dart';
@@ -9,8 +12,15 @@ import '../../models/doctor_view_records/patient_brief_model.dart';
 part 'doctor_view_records_state.dart';
 
 /// Logic of the patient medical record screen (doctor side).
-/// Data lives in the Hive box `HiveService.medicalRecords`:
-///   patient:<id> -> Map   docs:<id> -> List<Map>   notes:<id> -> Map<String,String>
+///
+/// السجل الحقيقي بقى بييجي من Firestore (دوكيومنت clinics/main/patient_records):
+/// المريض بينشر مستنداته من شاشته، وملاحظات الدكتور بتتحفظ في نفس الدوكيومنت.
+/// Hive (box `HiveService.medicalRecords`) كاش محلي بيتملى من المزامنة:
+///   patient:<id> -> Map (بيانات المريض المختصرة)
+///   patient_docs_remote:<id> -> List<Map> (مستندات المريض من Firestore)
+///   notes:<id> -> Map<String,String> (ملاحظات الدكتور)
+///   notes_remote:<id> -> Map<String,String> (نسخة الملاحظات الجاية من السيرفر)
+/// لو مفيش سجل منشور لسه بنرجع لبيانات الديمو زي الأول.
 class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
   DoctorViewRecordsCubit() : super(const DoctorViewRecordsState());
 
@@ -21,10 +31,20 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
   String get _patientKey => 'patient:$_patientId';
   String get _docsKey => 'docs:$_patientId';
   String get _notesKey => 'notes:$_patientId';
+  String get _remoteDocsKey => 'patient_docs_remote:$_patientId';
+  String get _remoteNotesKey => 'notes_remote:$_patientId';
+
+  /// مفيش ربط كامل بين حساب المريض وتذكرة الطابور لسه، فأي مريض جاي من
+  /// الطابور (q-N) أو من الديمو بنعرضله سجل المريض المشترك (patient:me) —
+  /// نفس الفكرة المستخدمة في المواعيد والإشعارات.
+  static String _recordId(String patientId) =>
+      (patientId == 'demo' || patientId.startsWith('q-'))
+          ? ClinicSyncService.patientKey
+          : patientId;
 
   // ── Load ────────────────────────────────────────────────────────────────
   Future<void> load(String patientId) async {
-    _patientId = patientId;
+    _patientId = _recordId(patientId);
     emit(state.copyWith(status: RecordsStatus.loading));
     try {
       await _seedIfEmpty();
@@ -32,13 +52,24 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
       final patient = PatientBriefModel.fromMap(
           Map<String, dynamic>.from(_box.get(_patientKey) as Map));
 
-      final docs = ((_box.get(_docsKey) as List?) ?? const [])
-          .map((e) =>
-              MedicalDocumentModel.fromMap(Map<String, dynamic>.from(e as Map)))
-          .toList();
+      // المستندات: اللي المريض نشره على Firestore أولاً، ولو مفيش نرجع
+      // للمحلي (الديمو عند أول تشغيل).
+      final remoteRaw = (_box.get(_remoteDocsKey) as List?) ?? const [];
+      final docs = remoteRaw.isNotEmpty
+          ? [
+              for (var i = 0; i < remoteRaw.length; i++)
+                MedicalDocumentModel.fromPatientRecord(
+                    Map<String, dynamic>.from(remoteRaw[i] as Map), i + 1),
+            ]
+          : ((_box.get(_docsKey) as List?) ?? const [])
+              .map((e) => MedicalDocumentModel.fromMap(
+                  Map<String, dynamic>.from(e as Map)))
+              .toList();
 
-      final rawNotes =
-          Map<String, dynamic>.from((_box.get(_notesKey) as Map?) ?? const {});
+      final rawNotes = Map<String, dynamic>.from(
+          (_box.get(_notesKey) as Map?) ??
+              (_box.get(_remoteNotesKey) as Map?) ??
+              const {});
       final notes = <int, String>{
         for (final e in rawNotes.entries) int.parse(e.key): e.value as String,
       };
@@ -64,6 +95,29 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
 
   Future<void> _seedIfEmpty() async {
     if (_box.containsKey(_patientKey)) return;
+    // الأول نحاول نجيب السجل المشترك من Firestore (لو المريض ناشر سجله).
+    try {
+      final remote = await ClinicSyncService.fetchPatientRecord();
+      if (remote != null && remote['patient'] is Map) {
+        await _box.put(_patientKey,
+            Map<String, dynamic>.from(remote['patient'] as Map));
+        final docs = remote['docs'];
+        if (docs is List) {
+          await _box.put(_remoteDocsKey, [
+            for (final e in docs)
+              if (e is Map) Map<String, dynamic>.from(e),
+          ]);
+        }
+        final notes = remote['notes'];
+        if (notes is Map) {
+          await _box.put(
+              _remoteNotesKey, Map<String, dynamic>.from(notes));
+        }
+        return;
+      }
+    } catch (_) {
+      // مفيش نت أو سجل منشور: نكمل على الديمو تحت
+    }
     await _box.put(_patientKey, MedicalRecordsDemo.patient(_patientId).toMap());
     await _box.put(
         _docsKey, MedicalRecordsDemo.documents.map((d) => d.toMap()).toList());
@@ -98,12 +152,15 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
     emit(state.copyWith(notes: {...state.notes, id: text}));
   }
 
-  /// Saves the doctor's notes to Hive. Shows a message when done.
+  /// Saves the doctor's notes to Hive and pushes them to the shared record
+  /// on Firestore (merge, فبيانات المريض نفسها متتأثرش).
   Future<void> saveNotes() async {
     try {
-      await _box.put(_notesKey, {
+      final map = {
         for (final e in state.notes.entries) '${e.key}': e.value,
-      });
+      };
+      await _box.put(_notesKey, map);
+      unawaited(ClinicSyncService.pushPatientRecordNotes(map));
       emit(state.copyWith(
         saved: state.notes.entries
             .where((e) => e.value.trim().isNotEmpty)

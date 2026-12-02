@@ -78,12 +78,19 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
   }
 
   Future<void> load(String doctorId) async {
-    _doctorId = doctorId;
-    syncWithCurrentUser(doctorId);
+    // 'me' (الافتراضي القديم) بقت تعني uid بتاع الدكتور المسجل دخوله.
+    _doctorId = doctorId == 'me'
+        ? (FirebaseAuth.instance.currentUser?.uid ?? 'me')
+        : doctorId;
     emit(state.copyWith(status: ProfileStatus.loading));
     try {
       if (!_box.containsKey(_key)) {
-        await _box.put(_key, DoctorProfileDemo.profile(doctorId).toMap());
+        // جهاز جديد: نحاول نسحب البروفايل المنشور من Firestore الأول.
+        await DoctorPublishModel.pull();
+      }
+      syncWithCurrentUser(_doctorId);
+      if (!_box.containsKey(_key)) {
+        await _box.put(_key, DoctorProfileDemo.profile(_doctorId).toMap());
       }
       final profile = DoctorProfileModel.fromMap(
           Map<String, dynamic>.from(_box.get(_key) as Map));
