@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -76,8 +77,7 @@ class ClinicSyncService {
   static String get _notificationsPath => 'clinics/$clinicId/notifications';
   static String get _prescriptionsPath => 'clinics/$clinicId/prescriptions';
   static String get _consultationsPath => 'clinics/$clinicId/consultations';
-  static String get _patientRecordsPath =>
-      'clinics/$clinicId/patient_records';
+  static String get _patientRecordsPath => 'clinics/$clinicId/patient_records';
 
   // ───────────── التشغيل (ينادي مرة واحدة من main) ─────────────
 
@@ -161,10 +161,8 @@ class ClinicSyncService {
     }, onError: (Object e) => debugPrint('SYNC prescriptions: $e')));
 
     // سجل المريض المشترك (المستندات اللي المريض رفعها + ملاحظات الدكتور)
-    _subs.add(_db!
-        .doc('$_patientRecordsPath/$patientKey')
-        .snapshots()
-        .listen((snap) {
+    _subs.add(
+        _db!.doc('$_patientRecordsPath/$patientKey').snapshots().listen((snap) {
       final data = snap.data();
       if (data == null) return;
       _receivePatientRecord(data);
@@ -214,8 +212,7 @@ class ClinicSyncService {
         if (data is! Map) continue;
         final apptId = data['appointmentId']?.toString();
         if (apptId == null || apptId.isEmpty) continue;
-        final idx =
-            upcoming.indexWhere((m) => m['id']?.toString() == apptId);
+        final idx = upcoming.indexWhere((m) => m['id']?.toString() == apptId);
         if (idx < 0) continue;
         final appt = upcoming[idx];
 
@@ -234,6 +231,14 @@ class ClinicSyncService {
           };
           holds.removeWhere((h) => h['appointmentId']?.toString() == apptId);
           changed = true;
+          // تأكيد حجز كاش من المساعد: شيل طلب قائمة الانتظار لنفس
+          // الدكتور في نفس اليوم لو كان موجود (المريض بقى مؤكد).
+          unawaited(removeMyWaitlistEntry(
+            doctorName: appt['doctorName']?.toString() ?? '',
+            date: appt['dateText']?.toString() ??
+                appt['dateTimeText']?.toString().split(' - ').first ??
+                '',
+          ));
         } else if (n['kind'] == 'general' && data['rejected'] == true) {
           upcoming.removeAt(idx);
           cancelled.insert(0, {
@@ -288,6 +293,41 @@ class ClinicSyncService {
         extra: const {'patientKey': patientKey},
         scopedToPatient: true,
       );
+
+  /// شيل طلب المريض نفسه من قائمة الانتظار الذكية بعد ما حجزه اتأكد
+  /// (بقى عنده موعد فعلي، فميفضلش ظاهر «منتظر» لنفس الدكتور في نفس اليوم).
+  /// «طلب المريض» = نفس الـ uid لو الطلب متسجّل بـ patientId، وإلا نفس الاسم.
+  static Future<void> removeMyWaitlistEntry({
+    required String doctorName,
+    required String date,
+  }) async {
+    if (doctorName.isEmpty || date.isEmpty) return;
+    try {
+      final box = HiveService.box(HiveService.appointments);
+      final raw =
+          List.from(box.get('smart_waitlist', defaultValue: const []) as List);
+      final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final myName = HiveService.getPatientProfile()?.fullName.trim() ?? '';
+      bool isMine(Map e) {
+        final pid = e['patientId']?.toString() ?? '';
+        if (pid.isNotEmpty) return pid == uid;
+        return myName.isNotEmpty &&
+            e['patientName']?.toString().trim() == myName;
+      }
+
+      final kept = raw
+          .where((e) => !(e is Map &&
+              e['doctorName'] == doctorName &&
+              e['date'] == date &&
+              isMine(e)))
+          .toList();
+      if (kept.length == raw.length) return;
+      await box.put('smart_waitlist', kept);
+      await pushWaitlist(kept);
+    } catch (e) {
+      debugPrint('SYNC removeMyWaitlistEntry: $e');
+    }
+  }
 
   /// طلبات حجز الكاش (المساعد بيكتبها بعد القبول/الرفض).
   static Future<void> pushBookingRequests(List items) =>
@@ -479,6 +519,73 @@ class ClinicSyncService {
     }
   }
 
+  /// المريض لغى أو نقل موعده المؤكد: نشيل تذكرته من طابور النهارده.
+  /// بتدور في next/waiting/absent بس (current وdone سجل اليوم، مش بيتشالوا
+  /// عشان حسابات التحصيل والتاريخ يفضلوا صح). لو التذكرة كانت «التالي»، أول
+  /// واحد في الانتظار ياخد مكانها تلقائيًا. الرقم + اسم المريض لازم يطابقوا
+  /// عشان منشيلش تذكرة مريض تاني بالغلط. بيشتغل بـ transaction على أحدث
+  /// نسخة زي enqueuePatientRemote بالظبط. بيرجّع التذكرة اللي اتشالت (نقل
+  /// الموعد بياخد منها طريقة الدفع ونوع الزيارة)، أو null لو التذكرة مش
+  /// موجودة أو العملية فشلت.
+  static Future<Map<String, dynamic>?> removeQueueTicket({
+    required int number,
+    required String patientName,
+  }) async {
+    if (!_ready) return null;
+    try {
+      return await _db!.runTransaction<Map<String, dynamic>?>((tx) async {
+        final ref = _db!.doc(_queueDocPath);
+        final snap = await tx.get(ref);
+        if (!snap.exists) return null;
+        final data = snap.data()!;
+
+        List<Map<String, dynamic>> listOf(String key) => [
+              for (final e in (data[key] as List? ?? const []))
+                Map<String, dynamic>.from(e as Map),
+            ];
+
+        bool matches(Map<String, dynamic> e) =>
+            (e['number'] as num?)?.toInt() == number &&
+            e['patient_name']?.toString().trim() == patientName.trim();
+
+        var next = data['next'] is Map
+            ? Map<String, dynamic>.from(data['next'] as Map)
+            : null;
+        final waiting = listOf('waiting');
+        final absent = listOf('absent');
+
+        Map<String, dynamic>? removed;
+        if (next != null && matches(next)) {
+          removed = next;
+          // «التالي» اتشال: أول واحد في الانتظار يطلع مكانه
+          next = waiting.isNotEmpty
+              ? {...waiting.removeAt(0), 'state': 'next'}
+              : null;
+        } else {
+          final wi = waiting.indexWhere(matches);
+          if (wi != -1) {
+            removed = waiting.removeAt(wi);
+          } else {
+            final ai = absent.indexWhere(matches);
+            if (ai != -1) removed = absent.removeAt(ai);
+          }
+        }
+        if (removed == null) return null; // التذكرة مش في الطابور أصلًا
+
+        tx.set(ref, {
+          ...data,
+          'next': next,
+          'waiting': waiting,
+          'absent': absent,
+        });
+        return removed;
+      });
+    } catch (e) {
+      debugPrint('SYNC removeQueueTicket: $e');
+      return null;
+    }
+  }
+
   /// روشتة وصلت من Firestore: نحفظها كاملة في box الروشتات، ونضيفها كمستند
   /// في سجل المريض الطبي (شاشة سجلات المريض) لو مش موجودة.
   static Future<void> _receivePrescriptions(
@@ -503,8 +610,7 @@ class ClinicSyncService {
         if (records.any((r) => r.id == recordId)) continue;
         final doctorName = rx['doctorName']?.toString() ?? '';
         final sentAt =
-            DateTime.tryParse(rx['sentAt']?.toString() ?? '') ??
-                DateTime.now();
+            DateTime.tryParse(rx['sentAt']?.toString() ?? '') ?? DateTime.now();
         await HiveService.saveMedicalRecords([
           MedicalRecordModel(
             id: recordId,
@@ -540,7 +646,8 @@ class ClinicSyncService {
       }
       final notes = data['notes'];
       if (notes is Map) {
-        _putIfChanged(box, 'notes_remote:$pid', Map<String, dynamic>.from(notes));
+        _putIfChanged(
+            box, 'notes_remote:$pid', Map<String, dynamic>.from(notes));
       }
     } catch (e) {
       debugPrint('SYNC receivePatientRecord: $e');

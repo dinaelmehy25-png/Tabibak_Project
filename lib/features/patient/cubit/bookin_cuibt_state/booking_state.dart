@@ -24,12 +24,14 @@ class BookingLoaded extends BookingState {
   BookingLoaded copyWith({
     String? selectedDate,
     String? selectedTime,
+    bool clearSelectedTime = false,
     String? consultationType,
     double? totalAmount,
   }) {
     return BookingLoaded(
       selectedDate: selectedDate ?? this.selectedDate,
-      selectedTime: selectedTime ?? this.selectedTime,
+      selectedTime:
+          clearSelectedTime ? null : (selectedTime ?? this.selectedTime),
       consultationType: consultationType ?? this.consultationType,
       totalAmount: totalAmount ?? this.totalAmount,
     );

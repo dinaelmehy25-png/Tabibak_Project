@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
+import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
+import 'package:tabibak/features/notifications/models/notification_model.dart';
 import '../slot_hold_model.dart';
 
 class MyAppointmentsModel {
@@ -124,6 +127,113 @@ class MyAppointmentsModel {
     await HiveService.saveUpcomingAppointments(serializableUpcoming);
     await HiveService.saveActiveQueues(activeQueues);
     await HiveService.saveCancelledAppointments(cancelledAppointments);
+    // نفس التغيير يوصل للدكتور والمساعد (الفشل صامت: النسخة المحلية هي الأساس)
+    try {
+      await ClinicSyncService.pushAppointments(serializableUpcoming);
+    } catch (_) {}
+  }
+
+  /// طلبات الكاش (clinics/main/booking_requests) المرتبطة بالموعد ده:
+  /// [newDate]/[newTime] بيحدّثوها، وبدونهم بتتشال (إلغاء الموعد).
+  Future<void> _syncCashRequests(String appointmentId,
+      {String? newDate, String? newTime}) async {
+    try {
+      final box = HiveService.box(HiveService.appointments);
+      final raw = List.from(
+          box.get('cash_approval_requests', defaultValue: const []) as List);
+      var changed = false;
+      final updated = <dynamic>[];
+      for (final r in raw) {
+        if (r is Map && r['appointmentId']?.toString() == appointmentId) {
+          changed = true;
+          if (newDate == null) continue; // إلغاء: شيل الطلب
+          updated.add({...r, 'date': newDate, 'time': newTime ?? r['time']});
+        } else {
+          updated.add(r);
+        }
+      }
+      if (!changed) return;
+      await box.put('cash_approval_requests', updated);
+      await ClinicSyncService.pushBookingRequests(updated);
+    } catch (_) {}
+  }
+
+  /// اسم المريض من البروفايل (نفس الاسم اللي اتسجّل به في الطابور).
+  static String _patientName() {
+    final n = HiveService.getPatientProfile()?.fullName.trim();
+    return (n != null && n.isNotEmpty) ? n : 'مريض';
+  }
+
+  /// تاريخ الموعد بصيغة «السبت 12 أكتوبر» (نفس صيغة قائمة الانتظار).
+  static String _dateOf(Map appointment) {
+    final d = appointment['dateText']?.toString().trim() ?? '';
+    if (d.isNotEmpty) return d;
+    return safeStr(appointment['dateTimeText'], '').split(' - ').first.trim();
+  }
+
+  /// ساعة الموعد («04:30 م») من timeText أو من نص التاريخ الكامل.
+  static String _timeOf(Map appointment) {
+    final t = appointment['timeText']?.toString().trim() ?? '';
+    if (t.isNotEmpty) return t;
+    final parts = safeStr(appointment['dateTimeText'], '').split(' - ');
+    return parts.length > 1 ? parts.sublist(1).join(' - ').trim() : '';
+  }
+
+  /// هل فيه ناس في قائمة الانتظار الذكية لنفس الدكتور في نفس اليوم؟
+  /// (يعني اليوم ده مكتمل/مقفول فعلاً والمكان الفاضي يفرق معاهم)
+  static bool _hasWaitersFor(String doctorName, String date) {
+    try {
+      final raw = HiveService.box(HiveService.appointments)
+          .get('smart_waitlist', defaultValue: const []) as List;
+      return raw.any((e) =>
+          e is Map && e['doctorName'] == doctorName && e['date'] == date);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// إشعار للمساعد إن معاد اتلغى/اتعدّل في يوم عليه قائمة انتظار، عشان
+  /// تفتح المكان الفاضي للناس المنتظرة (نفس كارت الإلغاء المعتاد عندها
+  /// بزرار «إتاحة الموعد لقائمة الانتظار»). مفيش إشعار لو اليوم فاضي.
+  static Future<void> _notifyAssistantSlotFreed({
+    required String appointmentId,
+    required String doctorName,
+    required String date,
+    required String time,
+    required bool rescheduled,
+  }) async {
+    if (doctorName.isEmpty || date.isEmpty) return;
+    if (!_hasWaitersFor(doctorName, date)) return;
+    try {
+      final name = _patientName();
+      await NotificationsCubit.addTo(
+        'assistant:me',
+        NotificationModel(
+          id: 'slot-freed-$appointmentId-'
+              '${DateTime.now().millisecondsSinceEpoch}',
+          kind: NotificationKind.cancellation,
+          title: rescheduled ? 'تعديل موعد' : 'إلغاء حجز',
+          body: rescheduled
+              ? 'قام المريض ($name) بتعديل موعده يوم $date الساعة $time وأصبح المكان متاحًا.'
+              : 'قام المريض ($name) بإلغاء موعده يوم $date الساعة $time وأصبح المكان متاحًا.',
+          highlights: [name, if (time.isNotEmpty) time],
+          createdAt: DateTime.now(),
+          urgent: true,
+          actionLabel: '📣 إتاحة الموعد لقائمة الانتظار',
+          doneBody: 'تم إرسال الموعد المتاح $time للمرضى في قائمة الانتظار.',
+          doneBadge: 'تم الإخطار ✅',
+          doneMessage: 'تم إتاحة الموعد لقائمة الانتظار',
+          data: {
+            'appointmentId': appointmentId,
+            'doctorName': doctorName,
+            'date': date,
+            'time': time,
+            'patientName': name,
+            if (rescheduled) 'rescheduled': true,
+          },
+        ),
+      );
+    } catch (_) {}
   }
 
   Future<void> cancelAppointment(Map appointment) async {
@@ -141,15 +251,97 @@ class MyAppointmentsModel {
       'statusType': 'cancelled',
     });
     await persistAll();
+    await _syncCashRequests(appointment['id']?.toString() ?? '');
+    // موعد مؤكد (له رقم طابور): شيل تذكرته من الطابور المشترك عشان
+    // تختفي من شاشة الدكتور والمساعد والرقم يتاح لغيره
+    final qn = (appointment['queueNumber'] as num?)?.toInt();
+    if (appointment['hasQueue'] == true && qn != null) {
+      try {
+        await ClinicSyncService.removeQueueTicket(
+            number: qn, patientName: _patientName());
+      } catch (_) {}
+    }
+    // لو اليوم ده كان مكتمل/مقفول (عليه قائمة انتظار): بلّغ المساعد
+    // بالمكان الفاضي عشان تتيحه للناس المنتظرة
+    await _notifyAssistantSlotFreed(
+      appointmentId: appointment['id']?.toString() ?? '',
+      doctorName: safeStr(appointment['doctorName'], ''),
+      date: _dateOf(appointment),
+      time: _timeOf(appointment),
+      rescheduled: false,
+    );
   }
 
+  /// تعديل الموعد: بيحدّث التاريخ والساعة (dateText/timeText كمان، عشان
+  /// حجز الساعات يشتغل صح)، وينقل الحجز المؤقت للمعاد الجديد، ويزامن.
   Future<void> updateAppointmentDateTime(
       String appointmentId, String newDateTime) async {
+    final text = safeStr(newDateTime, 'السبت 12 أكتوبر - 04:30 م');
+    final parts = text.split(' - ');
+    final newDate = parts.first;
+    final newTime = parts.length > 1 ? parts.sublist(1).join(' - ') : '';
+
     final index =
         upcomingAppointments.indexWhere((item) => item['id'] == appointmentId);
     if (index != -1) {
-      upcomingAppointments[index]['dateTimeText'] =
-          safeStr(newDateTime, 'السبت 12 أكتوبر - 04:30 م');
+      final item = upcomingAppointments[index] as Map;
+      final oldDate = _dateOf(item);
+      final oldTime = _timeOf(item);
+      item['dateTimeText'] = text;
+      item['dateText'] = newDate;
+      item['timeText'] = newTime;
+      if (item['hasQueue'] != true) {
+        // موعد معلق: انقل القفل المؤقت للمعاد الجديد
+        final profileName = HiveService.getPatientProfile()?.fullName.trim();
+        await SlotHoldModel.holdSlot(
+          appointmentId: appointmentId,
+          doctorName: safeStr(item['doctorName'], ''),
+          date: newDate,
+          time: newTime,
+          patientName: (profileName != null && profileName.isNotEmpty)
+              ? profileName
+              : 'مريض',
+        );
+        await _syncCashRequests(appointmentId,
+            newDate: newDate, newTime: newTime);
+      } else {
+        // موعد مؤكد اتنقل: شيل تذكرته القديمة من الطابور المشترك وخد رقم
+        // جديد بنفس طريقة الدفع ونوع الزيارة — الرقم بيتحدث على الكارت
+        // وعند الدكتور والمساعد. لو التذكرة القديمة مش موجودة (مفيش نت
+        // مثلاً) منضيفش رقم جديد عشان منكررش الأرقام.
+        final oldQn = (item['queueNumber'] as num?)?.toInt();
+        if (oldQn != null) {
+          try {
+            final removed = await ClinicSyncService.removeQueueTicket(
+                number: oldQn, patientName: _patientName());
+            if (removed != null) {
+              final newNumber = await ClinicSyncService.enqueuePatientRemote(
+                patientName: _patientName(),
+                payment: removed['payment']?.toString() ?? 'online',
+                visitType: removed['visit_type']?.toString() ?? 'كشف جديد',
+                fee: (removed['fee'] as num?)?.toInt() ??
+                    ((item['consultationFee'] as num?) ?? 0).toInt(),
+              );
+              if (newNumber != null) {
+                item['queueNumber'] = newNumber;
+                item['queueText'] = 'دورك الحالي: رقم $newNumber';
+                item['totalQueueText'] = 'من $newNumber';
+                item['progressValue'] =
+                    ((newNumber - 1) / newNumber).toDouble();
+              }
+            }
+          } catch (_) {}
+        }
+      }
+      // المعاد القديم اتفتح: لو كان في يوم مكتمل/مقفول (عليه قائمة
+      // انتظار)، بلّغ المساعد عشان تتيح المكان للناس المنتظرة
+      await _notifyAssistantSlotFreed(
+        appointmentId: appointmentId,
+        doctorName: safeStr(item['doctorName'], ''),
+        date: oldDate,
+        time: oldTime,
+        rescheduled: true,
+      );
     }
     await persistAll();
   }
@@ -157,5 +349,20 @@ class MyAppointmentsModel {
   Future<void> leaveQueue(Map queueItem) async {
     activeQueues.removeWhere((item) => item['id'] == queueItem['id']);
     await persistAll();
+    // شيل نفس الطلب من قايمة الانتظار الذكية المتزامنة (الدكتور/المساعد)
+    try {
+      final box = HiveService.box(HiveService.appointments);
+      final raw =
+          List.from(box.get('smart_waitlist', defaultValue: const []) as List);
+      final kept = raw
+          .where((e) => !(e is Map &&
+              e['doctorName'] == queueItem['doctorName'] &&
+              e['date'] == queueItem['requestedDate']))
+          .toList();
+      if (kept.length != raw.length) {
+        await box.put('smart_waitlist', kept);
+        await ClinicSyncService.pushWaitlist(kept);
+      }
+    } catch (_) {}
   }
 }

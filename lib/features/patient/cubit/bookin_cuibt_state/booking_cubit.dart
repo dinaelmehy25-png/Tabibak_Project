@@ -4,16 +4,18 @@ import 'booking_state.dart';
 
 // --- Cubit (ViewModel) ---
 class BookingCubit extends Cubit<BookingState> {
-  BookingCubit({double? initialAmount, String? initialDate})
+  BookingCubit(
+      {double? initialAmount, String? initialDate, String? initialTime})
       : super(BookingLoaded(
             selectedDate: initialDate ?? '17 أكتوبر',
+            selectedTime: initialTime,
             consultationType: 'clinic',
             totalAmount: initialAmount ?? 350.0));
 
   void selectDate(String date) {
     if (state is BookingLoaded) {
       final currentState = state as BookingLoaded;
-      emit(currentState.copyWith(selectedDate: date, selectedTime: null));
+      emit(currentState.copyWith(selectedDate: date, clearSelectedTime: true));
     }
   }
 

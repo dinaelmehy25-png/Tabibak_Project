@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
@@ -11,6 +12,39 @@ import '../slot_hold_model.dart';
 class BookingAppointmentModel {
   static const String defaultTimeLabel = '05:00 م';
   static const String fallbackDateLabel = 'الخميس 22 أكتوبر';
+
+  /// حماية من الضغط المزدوج على زرار التأكيد (حجز واحد في نفس الوقت).
+  static Future<String>? _inFlight;
+
+  static Future<String> _once(Future<String> Function() run) {
+    final running = _inFlight;
+    if (running != null) return running;
+    final f = run();
+    _inFlight = f;
+    f.whenComplete(() => _inFlight = null);
+    return f;
+  }
+
+  /// موعد معلق (بدون رقم طابور) لنفس الدكتور/اليوم/الساعة وبنفس الحالة،
+  /// عشان الرجوع من الدفع والتأكيد تاني ما يعملش موعد مكرر. بيرجّع id أو null.
+  static String? _findPendingId({
+    required String doctorName,
+    required String dateText,
+    required String timeText,
+    required String statusText,
+  }) {
+    for (final raw in HiveService.getUpcomingAppointments()) {
+      if (raw is! Map) continue;
+      if (raw['hasQueue'] == true) continue;
+      if (raw['doctorName'] == doctorName &&
+          (raw['dateText'] ?? raw['dateTimeText']) == dateText &&
+          raw['timeText'] == timeText &&
+          raw['statusText'] == statusText) {
+        return raw['id']?.toString();
+      }
+    }
+    return null;
+  }
 
   static AppointmentModel buildDraftModel(
     BookingLoaded state, {
@@ -47,17 +81,29 @@ class BookingAppointmentModel {
   static Future<String> persistBookingDraftAndAppointment(
     BookingLoaded state, {
     BookingDoctor? doctor,
+  }) =>
+      _once(() => _persistOnline(state, doctor: doctor));
+
+  static Future<String> _persistOnline(
+    BookingLoaded state, {
+    BookingDoctor? doctor,
   }) async {
     final d = doctor ?? BookingDoctor.fallback;
-    final String appointmentId =
-        await AppointmentsCubit().addPendingAppointment(
+    final existingId = _findPendingId(
       doctorName: d.name,
-      specialty: d.specialty,
-      location: d.location,
       dateText: state.selectedDate,
       timeText: state.selectedTime ?? defaultTimeLabel,
-      consultationFee: state.totalAmount,
+      statusText: 'بانتظار الدفع',
     );
+    final String appointmentId = existingId ??
+        await AppointmentsCubit().addPendingAppointment(
+          doctorName: d.name,
+          specialty: d.specialty,
+          location: d.location,
+          dateText: state.selectedDate,
+          timeText: state.selectedTime ?? defaultTimeLabel,
+          consultationFee: state.totalAmount,
+        );
 
     final persistedModel = buildDraftModel(state, id: appointmentId, doctor: d);
     await HiveService.saveBookingDraft(persistedModel.toMap());
@@ -82,9 +128,24 @@ class BookingAppointmentModel {
   static Future<String> submitClinicCashRequest(
     BookingLoaded state, {
     BookingDoctor? doctor,
+  }) =>
+      _once(() => _submitCash(state, doctor: doctor));
+
+  static Future<String> _submitCash(
+    BookingLoaded state, {
+    BookingDoctor? doctor,
   }) async {
     final d = doctor ?? BookingDoctor.fallback;
     final timeStr = state.selectedTime ?? defaultTimeLabel;
+
+    final existingId = _findPendingId(
+      doctorName: d.name,
+      dateText: state.selectedDate,
+      timeText: timeStr,
+      statusText: 'بانتظار تأكيد العيادة',
+    );
+    // طلب الكاش اتبعت قبل كده لنفس الموعد: ما نكررهوش
+    if (existingId != null) return existingId;
 
     final appointmentId = await AppointmentsCubit().addPendingAppointment(
       doctorName: d.name,
@@ -121,7 +182,7 @@ class BookingAppointmentModel {
     await box.put('cash_approval_requests', requests);
     await ClinicSyncService.pushBookingRequests(requests);
 
-    // قفل المعاد مؤقتًا (10 دقائق) على كل الأجهزة لحد ما العيادة تأكد
+    // قفل المعاد مؤقتًا (15 دقيقة) على كل الأجهزة لحد ما العيادة تأكد
     await SlotHoldModel.holdSlot(
       appointmentId: appointmentId,
       doctorName: d.name,
@@ -130,6 +191,7 @@ class BookingAppointmentModel {
       patientName: (profileName != null && profileName.isNotEmpty)
           ? profileName
           : 'مريض',
+      minutes: SlotHoldModel.clinicHoldMinutes,
     );
 
     return appointmentId;
@@ -143,10 +205,14 @@ class BookingAppointmentModel {
   }) async {
     final d = doctor ?? BookingDoctor.fallback;
     final profileName = HiveService.getPatientProfile()?.fullName.trim();
+    // الـ uid بتاع المريض المسجل (لو عامل لوجين): بيتخزن مع الطلب عشان
+    // عروض «موعد متاح» تتوجّه بالحساب مش بالاسم (اسمين متشابهين متحتارش)
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     await HiveService.addToSmartWaitlist({
       'patientName': (profileName != null && profileName.isNotEmpty)
           ? profileName
           : 'مريض',
+      if (uid.isNotEmpty) 'patientId': uid,
       'doctorName': d.name,
       'date': state.selectedDate,
       'consultationType': state.consultationType,
@@ -177,7 +243,7 @@ class BookingAppointmentModel {
     cubit.selectDate(fullDateString);
     final updatedState = BookingLoaded(
       selectedDate: fullDateString,
-      selectedTime: state.selectedTime,
+      selectedTime: null, // تغيير اليوم بيمسح الساعة المختارة
       consultationType: state.consultationType,
       totalAmount: state.totalAmount,
     );

@@ -5,6 +5,8 @@ import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:flutter/material.dart';
 import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/slot_hold_model.dart';
+import '../models/published_doctors_model.dart';
+import '../cubit/appointments_cubit_state/appointments_cubit.dart';
 import '../models/myoppintment_model_demo/my_appointments_demo.dart';
 import '../models/myoppintment_model_demo/my_appointments_model.dart';
 import 'live_queue_tracking_screen.dart';
@@ -428,21 +430,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => PaymentScreen(
-                          selectedDate: MyAppointmentsModel.safeStr(
-                              item['requestedDate'], 'اليوم - السبت 12 أكتوبر'),
-                          selectedTime: '05:00 م',
-                          consultationFee:
-                              ((item['consultationFee'] as num?) ?? 350.0)
-                                  .toDouble(),
-                        ),
-                      ),
-                    );
-                  },
+                  onPressed: () => _bookFromWaitlist(item),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     shape: RoundedRectangleBorder(
@@ -486,6 +474,79 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
         ),
       ],
     );
+  }
+
+  /// "احجز وادفع الآن" من قايمة الانتظار: بيحجز أول ساعة متاحة في اليوم المطلوب
+  /// كموعد "بانتظار الدفع" حقيقي (مع قفل مؤقت)، وبعدين يفتح الدفع بنفس الموعد.
+  bool _bookingFromWaitlist = false;
+
+  Future<void> _bookFromWaitlist(Map item) async {
+    if (_bookingFromWaitlist) return;
+    _bookingFromWaitlist = true;
+    try {
+      final doctorName = MyAppointmentsModel.safeStr(item['doctorName'], '');
+      final date = MyAppointmentsModel.safeStr(
+          item['requestedDate'], 'اليوم - السبت 12 أكتوبر');
+      final times = PublishedDoctorsModel.timesFor('', doctorName);
+      final count =
+          PublishedDoctorsModel.availableCountFor('', doctorName, date);
+      String? time;
+      for (var i = 0; i < times.length && i < count; i++) {
+        final t = times[i].toString();
+        if (!SlotHoldModel.isSlotTaken(
+            doctorName: doctorName, date: date, time: t)) {
+          time = t;
+          break;
+        }
+      }
+      if (time == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('لا يوجد موعد متاح حاليًا، هنفضل نبلغك أول ما يتاح',
+                style: TextStyle(fontFamily: 'Cairo')),
+          ),
+        );
+        return;
+      }
+      final fee = ((item['consultationFee'] as num?) ?? 350.0).toDouble();
+      final id = await AppointmentsCubit().addPendingAppointment(
+        doctorName: doctorName,
+        specialty: MyAppointmentsModel.safeStr(item['specialty'], ''),
+        location: PublishedDoctorsModel.addressOf(
+                PublishedDoctorsModel.scheduleOf('', doctorName)?['id']
+                        ?.toString() ??
+                    '') ??
+            MyAppointmentsModel.safeStr(item['location'], ''),
+        dateText: date,
+        timeText: time,
+        consultationFee: fee,
+      );
+      final profileName = HiveService.getPatientProfile()?.fullName.trim();
+      await SlotHoldModel.holdSlot(
+        appointmentId: id,
+        doctorName: doctorName,
+        date: date,
+        time: time,
+        patientName: (profileName != null && profileName.isNotEmpty)
+            ? profileName
+            : 'مريض',
+      );
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PaymentScreen(
+            selectedDate: date,
+            selectedTime: time!,
+            consultationFee: fee,
+            appointmentId: id,
+          ),
+        ),
+      );
+    } finally {
+      _bookingFromWaitlist = false;
+    }
   }
 
   void _showLeaveQueueBottomSheet(BuildContext context, Map queueItem) {
@@ -967,6 +1028,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                               doctorSpecialty: widget.specialty,
                               doctorIcon: widget.doctorIcon,
                               currentDateTime: widget.dateTimeText,
+                              appointmentId: widget.appointmentId,
                             ),
                           ),
                         );
@@ -1261,8 +1323,10 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                         context,
                         MaterialPageRoute(
                           builder: (context) => PaymentScreen(
-                            selectedDate: widget.dateTimeText,
-                            selectedTime: '05:00 م',
+                            selectedDate: parts.first,
+                            selectedTime: parts.length > 1
+                                ? parts.sublist(1).join(' - ')
+                                : '',
                             consultationFee: widget.consultationFee,
                             appointmentId: widget.appointmentId,
                           ),
@@ -1307,6 +1371,7 @@ class RescheduleAppointmentScreen extends StatefulWidget {
   final String doctorSpecialty;
   final String doctorIcon;
   final String currentDateTime;
+  final String? appointmentId;
 
   const RescheduleAppointmentScreen({
     Key? key,
@@ -1314,6 +1379,7 @@ class RescheduleAppointmentScreen extends StatefulWidget {
     required this.doctorSpecialty,
     required this.doctorIcon,
     required this.currentDateTime,
+    this.appointmentId,
   }) : super(key: key);
 
   @override
@@ -1326,8 +1392,62 @@ class _RescheduleAppointmentScreenState
   int selectedDayIndex = 0;
   int selectedTimeIndex = 0;
 
-  final List availableDays = MyAppointmentsDemo.rescheduleDays;
-  final List availableTimes = MyAppointmentsDemo.rescheduleTimes;
+  // جدول الدكتور المنشور (Firestore)، وإلا أيام وساعات الديمو
+  late final bool _published =
+      PublishedDoctorsModel.scheduleOf('', widget.doctorName) != null;
+  late final List availableDays = _published
+      ? PublishedDoctorsModel.daysFor('', widget.doctorName)
+      : MyAppointmentsDemo.rescheduleDays;
+  late final List availableTimes = _published
+      ? PublishedDoctorsModel.timesFor('', widget.doctorName)
+      : MyAppointmentsDemo.rescheduleTimes;
+
+  @override
+  void initState() {
+    super.initState();
+    // ابدأ بأول يوم فيه معاد متاح وأول ساعة متاحة
+    final firstDay = List.generate(availableDays.length, (i) => i)
+        .where(_dayAvailable)
+        .toList();
+    if (firstDay.isNotEmpty) selectedDayIndex = firstDay.first;
+    _pickFirstTime();
+  }
+
+  String _dayLabel(int i) {
+    final d = availableDays[i];
+    return d is Map ? '${d['day']} ${d['date']}' : d.toString();
+  }
+
+  String _dayValue(int i) {
+    final d = availableDays[i];
+    return d is Map ? d['fullDate'].toString() : d.toString();
+  }
+
+  bool _dayAvailable(int i) {
+    if (!_published) return true;
+    final d = availableDays[i];
+    return d is Map ? ((d['availableCount'] as num?) ?? 0) > 0 : true;
+  }
+
+  bool _timeAvailable(int i) {
+    if (!_published) return true;
+    final count = PublishedDoctorsModel.availableCountFor(
+        '', widget.doctorName, _dayValue(selectedDayIndex));
+    if (i >= count) return false;
+    return !SlotHoldModel.isSlotTaken(
+      doctorName: widget.doctorName,
+      date: _dayValue(selectedDayIndex),
+      time: availableTimes[i].toString(),
+      excludeAppointmentId: widget.appointmentId,
+    );
+  }
+
+  void _pickFirstTime() {
+    final ok = List.generate(availableTimes.length, (i) => i)
+        .where(_timeAvailable)
+        .toList();
+    selectedTimeIndex = ok.isEmpty ? -1 : ok.first;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1417,33 +1537,43 @@ class _RescheduleAppointmentScreenState
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Cairo')),
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.end,
                 children: List.generate(availableDays.length, (index) {
                   final isSelected = selectedDayIndex == index;
-                  return Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => selectedDayIndex = index),
-                      child: Container(
-                        margin: EdgeInsets.only(left: index == 0 ? 0 : 8),
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isSelected ? AppColors.primary : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                              color: Color.fromARGB(
-                                  (0.4 * 255).round(), 0x1B, 0x7A, 0x7E)),
-                        ),
-                        child: Text(availableDays[index].toString(),
-                            style: TextStyle(
-                                color: isSelected
-                                    ? Colors.white
-                                    : AppColors.primary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'Cairo')),
+                  final enabled = _dayAvailable(index);
+                  return GestureDetector(
+                    onTap: !enabled
+                        ? null
+                        : () => setState(() {
+                              selectedDayIndex = index;
+                              _pickFirstTime();
+                            }),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 11),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: !enabled
+                            ? const Color(0xFFE5ECEC)
+                            : (isSelected ? AppColors.primary : Colors.white),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: Color.fromARGB(
+                                (0.4 * 255).round(), 0x1B, 0x7A, 0x7E)),
                       ),
+                      child: Text(_dayLabel(index),
+                          style: TextStyle(
+                              color: !enabled
+                                  ? const Color(0xFF90A4A4)
+                                  : (isSelected
+                                      ? Colors.white
+                                      : AppColors.primary),
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'Cairo')),
                     ),
                   );
                 }),
@@ -1462,13 +1592,18 @@ class _RescheduleAppointmentScreenState
                 alignment: WrapAlignment.end,
                 children: List.generate(availableTimes.length, (index) {
                   final isSelected = selectedTimeIndex == index;
+                  final enabled = _timeAvailable(index);
                   return GestureDetector(
-                    onTap: () => setState(() => selectedTimeIndex = index),
+                    onTap: !enabled
+                        ? null
+                        : () => setState(() => selectedTimeIndex = index),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 18, vertical: 10),
                       decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primary : Colors.white,
+                        color: !enabled
+                            ? const Color(0xFFE5ECEC)
+                            : (isSelected ? AppColors.primary : Colors.white),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                             color: Color.fromARGB(
@@ -1476,8 +1611,13 @@ class _RescheduleAppointmentScreenState
                       ),
                       child: Text(availableTimes[index].toString(),
                           style: TextStyle(
-                              color:
-                                  isSelected ? Colors.white : AppColors.primary,
+                              decoration:
+                                  enabled ? null : TextDecoration.lineThrough,
+                              color: !enabled
+                                  ? const Color(0xFF90A4A4)
+                                  : (isSelected
+                                      ? Colors.white
+                                      : AppColors.primary),
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'Cairo')),
@@ -1489,11 +1629,13 @@ class _RescheduleAppointmentScreenState
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
-                    final newFormattedDate =
-                        '${availableDays[selectedDayIndex]} - ${availableTimes[selectedTimeIndex]}';
-                    Navigator.pop(context, newFormattedDate);
-                  },
+                  onPressed: selectedTimeIndex < 0
+                      ? null
+                      : () {
+                          final newFormattedDate =
+                              '${_dayValue(selectedDayIndex)} - ${availableTimes[selectedTimeIndex]}';
+                          Navigator.pop(context, newFormattedDate);
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     shape: RoundedRectangleBorder(
