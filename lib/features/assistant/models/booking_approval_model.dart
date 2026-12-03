@@ -97,8 +97,13 @@ class BookingApprovalModel extends Equatable {
   /// القبول/الرفض يظهر على كل الأجهزة.
   static Future<void> saveAll(List<BookingApprovalModel> requests) async {
     final maps = [for (final r in requests) r.toMap()];
+    final before = HiveService.box(HiveService.appointments).get(_key);
     await HiveService.box(HiveService.appointments).put(_key, maps);
-    await ClinicSyncService.pushBookingRequests(maps);
+    // اللي اتقبل/اترفض بس بيتحذف من Firestore (بالـ id)، وباقي الطلبات
+    // (حتى بتاعة دكاترة تانيين) بتفضل زي ما هي.
+    await ClinicSyncService.pushBookingRequests(maps,
+        removed: ClinicSyncService.removedBetween(
+            before is List ? before : const [], maps));
   }
 
   @override

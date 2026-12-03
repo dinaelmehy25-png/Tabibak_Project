@@ -1,4 +1,4 @@
-import 'package:equatable/equatable.dart';
+ import 'package:equatable/equatable.dart';
 
 import '../../../core/storage/hive_service.dart';
 
@@ -13,8 +13,12 @@ class WaitlistEntryModel extends Equatable {
     required this.date,
     required this.consultationType,
     this.joinedAt,
+    this.doctorId = '',
   });
 
+  /// uid الدكتور اللي المريض مستني عنده (لو متسجل). القديم من غير doctorId
+  /// بيتفلتر بالاسم.
+  final String doctorId;
   final String patientName;
   final String doctorName;
   final String date;
@@ -31,6 +35,7 @@ class WaitlistEntryModel extends Equatable {
       doctorName: (m['doctorName'] as String?)?.trim() ?? '',
       date: m['date']?.toString() ?? '',
       consultationType: (m['consultationType'] as String?)?.trim() ?? '',
+      doctorId: m['doctorId']?.toString().trim() ?? '',
       joinedAt: joined is int
           ? DateTime.fromMillisecondsSinceEpoch(joined)
           : joined is String
@@ -44,19 +49,43 @@ class WaitlistEntryModel extends Equatable {
         'doctorName': doctorName,
         'date': date,
         'consultationType': consultationType,
+        if (doctorId.isNotEmpty) 'doctorId': doctorId,
         'joinedAt': joinedAt?.toIso8601String(),
       };
 
-  /// كل المرضى بالترتيب اللي دخلوا بيه.
+  static String _norm(String s) => s
+      .replaceAll(RegExp(r'^(د\.|دكتورة|دكتور|dr\.?)\s*', caseSensitive: false), '')
+      .trim()
+      .toLowerCase();
+
+  /// هل المريض ده مستني عند دكتور المساعدة؟ بالـ uid لو متسجل على الطلب،
+  /// وإلا بمطابقة اسم الدكتور (الطلبات القديمة). مفيش دكتور مرتبط بالحساب
+  /// ← الكل ظاهر (زي زمان).
+  bool belongsToDoctor({required String? myDoctorId, required String? myDoctorName}) {
+    final id = myDoctorId?.trim() ?? '';
+    final name = _norm(myDoctorName ?? '');
+    if (id.isEmpty && name.isEmpty) return true;
+    if (doctorId.isNotEmpty) return id.isEmpty || doctorId == id;
+    if (name.isEmpty) return true;
+    final mine = _norm(doctorName);
+    return mine.isNotEmpty && (mine == name || mine.contains(name) || name.contains(mine));
+  }
+
+  /// مرضى قائمة انتظار دكتور المساعدة بالترتيب اللي دخلوا بيه.
   static List<WaitlistEntryModel> loadAll() {
     final raw = HiveService.box(HiveService.appointments).get(_key);
     if (raw is! List) return const [];
+    final myId = HiveService.assistantDoctorId;
+    final myName = HiveService.assistantDoctorName;
     return [
       for (final e in raw)
-        if (e is Map) WaitlistEntryModel.fromMap(e),
+        if (e is Map)
+          if (WaitlistEntryModel.fromMap(e)
+              .belongsToDoctor(myDoctorId: myId, myDoctorName: myName))
+            WaitlistEntryModel.fromMap(e),
     ];
   }
 
   @override
-  List<Object?> get props => [patientName, doctorName, date, consultationType, joinedAt];
+  List<Object?> get props => [patientName, doctorName, date, consultationType, joinedAt, doctorId];
 }
