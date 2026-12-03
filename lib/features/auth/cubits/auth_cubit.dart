@@ -10,6 +10,7 @@ import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/constants/user_role.dart';
+import '../../../core/services/clinic_sync_service.dart';
 import '../../../core/storage/hive_service.dart';
 import '../../doctor/models/doctor_publish_model.dart';
 import '../models/login_request.dart';
@@ -743,6 +744,9 @@ class AuthCubit extends Cubit<AuthState> {
 
     await _signOutProviders();
 
+    // نرجّع الـ listeners للمفاتيح العامة ('me') بعد الخروج.
+    unawaited(ClinicSyncService.restart());
+
     try {
       await HiveService.logout();
     } catch (e) {
@@ -942,6 +946,10 @@ class AuthCubit extends Cubit<AuthState> {
     if (user.role == UserRole.doctor) {
       unawaited(DoctorPublishModel.pull());
     }
+
+    // الـ listeners اتوصلت قبل الدخول بالمفاتيح القديمة ('me'): بنعيد
+    // تشغيلها عشان استعلامات المريض وقنوات الإشعارات تتقفل على الـ uid.
+    unawaited(ClinicSyncService.restart());
   }
 
   // ---------------- دعوات المساعدين ----------------
