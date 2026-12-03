@@ -42,9 +42,10 @@ class SlotHoldModel {
   }) async {
     final box = HiveService.box(HiveService.appointments);
     final now = DateTime.now();
+    final before = List.from(box.get(_key, defaultValue: const []) as List);
     // ينضّف المنتهي وأي حجز قديم لنفس الموعد قبل الإضافة
     final list = [
-      for (final e in List.from(box.get(_key, defaultValue: const []) as List))
+      for (final e in before)
         if (e is Map &&
             !_expired(e, now) &&
             e['appointmentId']?.toString() != appointmentId)
@@ -64,19 +65,22 @@ class SlotHoldModel {
       'expiresAt': now.add(Duration(minutes: minutes)).toIso8601String(),
     });
     await box.put(_key, list);
-    await ClinicSyncService.pushSlotHolds(list);
+    await ClinicSyncService.pushSlotHolds(list,
+        removed: ClinicSyncService.removedBetween(before, list));
   }
 
   /// يشيل الحجز المؤقت للموعد ده (بعد تأكيد الدفع أو عند الإلغاء).
   static Future<void> releaseHold(String appointmentId) async {
     final box = HiveService.box(HiveService.appointments);
+    final before = List.from(box.get(_key, defaultValue: const []) as List);
     final list = [
-      for (final e in List.from(box.get(_key, defaultValue: const []) as List))
+      for (final e in before)
         if (e is Map && e['appointmentId']?.toString() != appointmentId)
           Map<String, dynamic>.from(e),
     ];
     await box.put(_key, list);
-    await ClinicSyncService.pushSlotHolds(list);
+    await ClinicSyncService.pushSlotHolds(list,
+        removed: ClinicSyncService.removedBetween(before, list));
   }
 
   /// هل المعاد ده محجوز؟ (موعد مؤكد لحد، أو حجز مؤقت ساري لحد تاني)

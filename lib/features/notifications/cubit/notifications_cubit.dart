@@ -80,8 +80,11 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   static Future<void> _write(
       String ownerKey, List<NotificationModel> items) async {
     final maps = items.map((n) => n.toMap()).toList();
+    final before = _box.get(_key(ownerKey));
     await _box.put(_key(ownerKey), maps);
-    await ClinicSyncService.pushNotifications(ownerKey, maps);
+    await ClinicSyncService.pushNotifications(ownerKey, maps,
+        removed: ClinicSyncService.removedBetween(
+            before is List ? before : const [], maps));
   }
 
   /// Add a new notification (ignored if the id already exists).
@@ -114,7 +117,9 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }) async {
     try {
       final now = DateTime.now();
-      final all = _readAll('patient:me');
+      // العروض بقت متقفولة على حساب كل مريض (patient:<uid>)، فالجهاز بيشوف
+      // عروض الحساب اللي عليه بس. فحص التكرار هنا بيشتغل على قناة الحساب.
+      final all = _readAll(ClinicSyncService.patientKey);
 
       // فيه عرض شغال لنفس المعاد؟ متبعتش عرض تاني
       final activeOffer = all.any((n) =>
@@ -188,7 +193,9 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       );
 
       await addTo(
-        'patient:me',
+        // العرض بيتبعت على قناة المريض صاحب الدور بالظبط (uid) — مفيش
+        // مريض تاني يشوفه. المنتظرين القدامى من غير uid ← القناة القديمة.
+        chosenId != null ? 'patient:$chosenId' : 'patient:me',
         NotificationModel(
           id: offerId,
           kind: NotificationKind.slotAvailable,
@@ -225,7 +232,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   /// انتهاء مهلة العرض من غير تأكيد: تحرير المعاد ونقل العرض للي بعده.
   static Future<void> _expireOffer(String offerId) async {
     try {
-      final matches = _readAll('patient:me').where((x) => x.id == offerId);
+      final matches =
+          _readAll(ClinicSyncService.patientKey).where((x) => x.id == offerId);
       if (matches.isEmpty) return;
       final n = matches.first;
       if (n.isDone) return; // المريض أكد الحجز خلال المهلة
@@ -246,7 +254,9 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   static Future<void> resumeExpiredOffers() async {
     try {
       final now = DateTime.now();
-      for (final n in _readAll('patient:me')) {
+      // كل جهاز بيحرّك عروض الحساب اللي عليه: عرض المريض بينتهي ويتقدّم
+      // للي بعده من جهاز المريض نفسه (هوم المريض بينادي الدالة عند الفتح).
+      for (final n in _readAll(ClinicSyncService.patientKey)) {
         if (n.kind != NotificationKind.slotAvailable || n.isDone) continue;
         final exp = DateTime.tryParse(n.data['expiresAt']?.toString() ?? '');
         if (exp == null || exp.isAfter(now)) continue;

@@ -710,8 +710,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _buildCircleIconButton(
-              icon: Icons.refresh_rounded, onTap: _loadFromHive),
+          const SizedBox(
+              width: 42), // مكان زرار الريفرش اتشال (بيحافظ على توسيط العنوان)
           const Text('مواعيدي وقائمة الانتظار',
               style: TextStyle(
                   color: AppColors.primary,
@@ -1276,87 +1276,71 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: InkWell(
-                  onTap: () async {
-                    if (widget.primaryButtonText.contains('تتبع')) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => LiveQueueTrackingScreen(
-                            appointment: AppointmentModel(
-                              id: widget.appointmentId,
-                              doctorName: widget.doctorName,
-                              specialty: widget.specialty,
-                              location: widget.location,
-                              doctorIcon: widget.doctorIcon,
-                              dateLabel: widget.dateTimeText,
-                              timeLabel: '',
-                              visitType: 'كشف',
-                              price: widget.consultationFee,
-                              status: AppointmentStatus.upcoming,
-                              queueNumber:
-                                  _queueNumberFromText(widget.queueText),
+                // الحالة بس: من غير زرار دفع. زرار التتبع بيظهر لما الموعد
+                // يتأكد ويبقى له رقم في الطابور (hasQueue).
+                child: !widget.hasQueue
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF5F5),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: Text(widget.statusText,
+                              style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'Cairo')),
+                        ),
+                      )
+                    : InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => LiveQueueTrackingScreen(
+                                appointment: AppointmentModel(
+                                  id: widget.appointmentId,
+                                  doctorName: widget.doctorName,
+                                  specialty: widget.specialty,
+                                  location: widget.location,
+                                  doctorIcon: widget.doctorIcon,
+                                  dateLabel: widget.dateTimeText,
+                                  timeLabel: '',
+                                  visitType: 'كشف',
+                                  price: widget.consultationFee,
+                                  status: AppointmentStatus.upcoming,
+                                  queueNumber:
+                                      _queueNumberFromText(widget.queueText),
+                                ),
+                              ),
                             ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(widget.primaryButtonIcon,
+                                  size: 16, color: Colors.white),
+                              const SizedBox(width: 6),
+                              Text(widget.primaryButtonText,
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Cairo')),
+                            ],
                           ),
                         ),
-                      );
-                    } else {
-                      // قفل المعاد 10 دقائق جداد قبل إكمال الدفع، عشان محدش
-                      // تاني يحجزه وهو بيدفع (بيتحرر لما الدفع يتم)
-                      final parts = widget.dateTimeText.split(' - ');
-                      final profileName =
-                          HiveService.getPatientProfile()?.fullName.trim();
-                      await SlotHoldModel.holdSlot(
-                        appointmentId: widget.appointmentId,
-                        doctorName: widget.doctorName,
-                        date: parts.first,
-                        time: parts.length > 1
-                            ? parts.sublist(1).join(' - ')
-                            : '',
-                        patientName:
-                            (profileName != null && profileName.isNotEmpty)
-                                ? profileName
-                                : 'مريض',
-                      );
-                      if (!context.mounted) return;
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => PaymentScreen(
-                            selectedDate: parts.first,
-                            selectedTime: parts.length > 1
-                                ? parts.sublist(1).join(' - ')
-                                : '',
-                            consultationFee: widget.consultationFee,
-                            appointmentId: widget.appointmentId,
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(widget.primaryButtonIcon,
-                            size: 16, color: Colors.white),
-                        const SizedBox(width: 6),
-                        Text(widget.primaryButtonText,
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'Cairo')),
-                      ],
-                    ),
-                  ),
-                ),
+                      ),
               ),
             ],
           ),
@@ -1476,156 +1460,174 @@ class _RescheduleAppointmentScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: Color.fromARGB(
-                            (0.2 * 255).round(), 0x1B, 0x7A, 0x7E))),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(widget.doctorName,
-                              style: const TextStyle(
-                                  color: Color(0xFF113F42),
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Cairo')),
-                          const SizedBox(height: 2),
-                          Text(widget.doctorSpecialty,
-                              style: const TextStyle(
-                                  color: Color(0xFF7A8B94),
-                                  fontSize: 13,
-                                  fontFamily: 'Cairo')),
-                          const SizedBox(height: 6),
-                          Text('الموعد الحالي: ${widget.currentDateTime}',
-                              style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Cairo')),
-                        ],
+              // المحتوى بقى قابل للسكرول عشان الشاشات الصغيرة (كان بيعمل
+              // BOTTOM OVERFLOWED لما مواعيد كتير تملى الـ Wrap).
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                                color: Color.fromARGB(
+                                    (0.2 * 255).round(), 0x1B, 0x7A, 0x7E))),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(widget.doctorName,
+                                      style: const TextStyle(
+                                          color: Color(0xFF113F42),
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          fontFamily: 'Cairo')),
+                                  const SizedBox(height: 2),
+                                  Text(widget.doctorSpecialty,
+                                      style: const TextStyle(
+                                          color: Color(0xFF7A8B94),
+                                          fontSize: 13,
+                                          fontFamily: 'Cairo')),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                      'الموعد الحالي: ${widget.currentDateTime}',
+                                      style: const TextStyle(
+                                          color: AppColors.primary,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          fontFamily: 'Cairo')),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFFEAF5F5),
+                                  border: Border.all(
+                                      color: AppColors.primary, width: 1.2)),
+                              child: Center(
+                                  child: Text(widget.doctorIcon,
+                                      style: const TextStyle(fontSize: 24))),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFEAF5F5),
-                          border:
-                              Border.all(color: AppColors.primary, width: 1.2)),
-                      child: Center(
-                          child: Text(widget.doctorIcon,
-                              style: const TextStyle(fontSize: 24))),
-                    ),
-                  ],
+                      const SizedBox(height: 24),
+                      const Text('اختر اليوم الجديد:',
+                          style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'Cairo')),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.end,
+                        children: List.generate(availableDays.length, (index) {
+                          final isSelected = selectedDayIndex == index;
+                          final enabled = _dayAvailable(index);
+                          return GestureDetector(
+                            onTap: !enabled
+                                ? null
+                                : () => setState(() {
+                                      selectedDayIndex = index;
+                                      _pickFirstTime();
+                                    }),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 11),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: !enabled
+                                    ? const Color(0xFFE5ECEC)
+                                    : (isSelected
+                                        ? AppColors.primary
+                                        : Colors.white),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                    color: Color.fromARGB(
+                                        (0.4 * 255).round(), 0x1B, 0x7A, 0x7E)),
+                              ),
+                              child: Text(_dayLabel(index),
+                                  style: TextStyle(
+                                      color: !enabled
+                                          ? const Color(0xFF90A4A4)
+                                          : (isSelected
+                                              ? Colors.white
+                                              : AppColors.primary),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Cairo')),
+                            ),
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: 24),
+                      const Text('اختر الموعد المتاح:',
+                          style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'Cairo')),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.end,
+                        children: List.generate(availableTimes.length, (index) {
+                          final isSelected = selectedTimeIndex == index;
+                          final enabled = _timeAvailable(index);
+                          return GestureDetector(
+                            onTap: !enabled
+                                ? null
+                                : () =>
+                                    setState(() => selectedTimeIndex = index),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 18, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: !enabled
+                                    ? const Color(0xFFE5ECEC)
+                                    : (isSelected
+                                        ? AppColors.primary
+                                        : Colors.white),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                    color: Color.fromARGB(
+                                        (0.4 * 255).round(), 0x1B, 0x7A, 0x7E)),
+                              ),
+                              child: Text(availableTimes[index].toString(),
+                                  style: TextStyle(
+                                      decoration: enabled
+                                          ? null
+                                          : TextDecoration.lineThrough,
+                                      color: !enabled
+                                          ? const Color(0xFF90A4A4)
+                                          : (isSelected
+                                              ? Colors.white
+                                              : AppColors.primary),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Cairo')),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 24),
-              const Text('اختر اليوم الجديد:',
-                  style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Cairo')),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.end,
-                children: List.generate(availableDays.length, (index) {
-                  final isSelected = selectedDayIndex == index;
-                  final enabled = _dayAvailable(index);
-                  return GestureDetector(
-                    onTap: !enabled
-                        ? null
-                        : () => setState(() {
-                              selectedDayIndex = index;
-                              _pickFirstTime();
-                            }),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 11),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: !enabled
-                            ? const Color(0xFFE5ECEC)
-                            : (isSelected ? AppColors.primary : Colors.white),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: Color.fromARGB(
-                                (0.4 * 255).round(), 0x1B, 0x7A, 0x7E)),
-                      ),
-                      child: Text(_dayLabel(index),
-                          style: TextStyle(
-                              color: !enabled
-                                  ? const Color(0xFF90A4A4)
-                                  : (isSelected
-                                      ? Colors.white
-                                      : AppColors.primary),
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Cairo')),
-                    ),
-                  );
-                }),
-              ),
-              const SizedBox(height: 24),
-              const Text('اختر الموعد المتاح:',
-                  style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Cairo')),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                alignment: WrapAlignment.end,
-                children: List.generate(availableTimes.length, (index) {
-                  final isSelected = selectedTimeIndex == index;
-                  final enabled = _timeAvailable(index);
-                  return GestureDetector(
-                    onTap: !enabled
-                        ? null
-                        : () => setState(() => selectedTimeIndex = index),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 18, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: !enabled
-                            ? const Color(0xFFE5ECEC)
-                            : (isSelected ? AppColors.primary : Colors.white),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: Color.fromARGB(
-                                (0.4 * 255).round(), 0x1B, 0x7A, 0x7E)),
-                      ),
-                      child: Text(availableTimes[index].toString(),
-                          style: TextStyle(
-                              decoration:
-                                  enabled ? null : TextDecoration.lineThrough,
-                              color: !enabled
-                                  ? const Color(0xFF90A4A4)
-                                  : (isSelected
-                                      ? Colors.white
-                                      : AppColors.primary),
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Cairo')),
-                    ),
-                  );
-                }),
-              ),
-              const Spacer(),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
