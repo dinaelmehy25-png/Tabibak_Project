@@ -33,8 +33,9 @@ class PatientNavigation {
   }
 
   /// Opens دليل الأطباء والعيادات (search + filters for all doctors).
-  static void openDoctorsDirectory() {
-    Get.to(() => const DoctorsDirectoryScreen());
+  /// [specialty]: يفتح الدليل مفلتر على تخصص معيّن (من شبكة التخصصات).
+  static void openDoctorsDirectory({String? specialty}) {
+    Get.to(() => DoctorsDirectoryScreen(initialSpecialty: specialty));
   }
 
   /// Opens حجز موعد مع الدكتور المختار (من الرئيسية/الدليل/البروفايل).

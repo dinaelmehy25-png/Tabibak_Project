@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
@@ -99,8 +101,7 @@ class _HomeContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<PatientHomeCubit>();
-    final filtering =
-        state.searchQuery.trim().isNotEmpty || state.selectedSpecialty != null;
+    final filtering = state.searchQuery.trim().isNotEmpty;
     // Top 3 by rating; all matches while searching / filtering.
     final doctors =
         filtering ? cubit.topRatedDoctors : cubit.topRatedDoctors.take(3);
@@ -108,7 +109,11 @@ class _HomeContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        _Header(name: state.patientName),
+        _Header(
+          name: state.patientName,
+          photoPath: state.patientPhotoPath,
+          unread: state.unreadNotifications,
+        ),
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -136,9 +141,9 @@ class _HomeContent extends StatelessWidget {
                 _SpecialtyTile(
                   emoji: s.icon,
                   name: s.name,
-                  selected: state.selectedSpecialty == s.name,
-                  // Tapping again clears the filter (handled in the cubit).
-                  onTap: () => cubit.selectSpecialty(s.name),
+                  // الضغط على تخصص بيفتح دليل الأطباء مفلتر بالتخصص ده.
+                  onTap: () =>
+                      PatientNavigation.openDoctorsDirectory(specialty: s.name),
                 ),
             ],
           ),
@@ -163,13 +168,7 @@ class _HomeContent extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: _DoctorCard(
                 doctor: doctor,
-                favorite: state.favoriteDoctorIds.contains(doctor.id),
-                onFavorite: () => cubit.toggleFavorite(doctor.id),
-                onOpen: () async {
-                  await PatientNavigation.openDoctorProfile(doctor.id);
-                  // The bookmark there may have changed favourites.
-                  cubit.refreshFavorites();
-                },
+                onOpen: () => PatientNavigation.openDoctorProfile(doctor.id),
                 onBook: () => PatientNavigation.openBooking(
                     BookingDoctor.fromDirectory(doctor)),
               ),
@@ -182,14 +181,19 @@ class _HomeContent extends StatelessWidget {
 // ───────────────────────── Header ─────────────────────────
 
 class _Header extends StatelessWidget {
-  const _Header({this.name});
+  const _Header({this.name, this.photoPath, this.unread = 0});
   final String? name;
+  final String? photoPath;
+
+  /// عدد الإشعارات غير المقروءة على الجرس (0 = مفيش بادج).
+  final int unread;
 
   @override
   Widget build(BuildContext context) {
     final fullName = name?.trim() ?? '';
     final firstName = fullName.isEmpty ? '' : fullName.split(' ').first;
     final initial = fullName.isEmpty ? '' : fullName.substring(0, 1);
+    final hasPhoto = photoPath != null && File(photoPath!).existsSync();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
@@ -207,10 +211,19 @@ class _Header extends StatelessWidget {
                     colors: [AppColors.primary, AppColors.tealLight],
                   ),
                 ),
-                child: initial.isEmpty
-                    ? const Icon(Icons.person, color: Colors.white)
-                    : Text(initial,
-                        style: _text(18, bold: true, color: Colors.white)),
+                child: hasPhoto
+                    ? ClipOval(
+                        child: Image.file(
+                          File(photoPath!),
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    : initial.isEmpty
+                        ? const Icon(Icons.person, color: Colors.white)
+                        : Text(initial,
+                            style: _text(18, bold: true, color: Colors.white)),
               ),
               // Small "online" dot, like the design.
               PositionedDirectional(
@@ -242,10 +255,27 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          RoundIconButton(
-            icon: Icons.notifications_none,
-            tooltip: 'الإشعارات',
-            onPressed: PatientNavigation.openAlerts,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const RoundIconButton(
+                icon: Icons.notifications_none,
+                tooltip: 'الإشعارات',
+                onPressed: PatientNavigation.openAlerts,
+              ),
+              if (unread > 0)
+                PositionedDirectional(
+                  top: -4,
+                  start: -4,
+                  child: CircleAvatar(
+                    radius: 10,
+                    backgroundColor: AppColors.secondary,
+                    child: Text('$unread',
+                        style:
+                            AppTextStyles.badge.copyWith(color: Colors.white)),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -325,7 +355,9 @@ class _BannerData {
   const _BannerData(this.title, this.subtitle, this.tag, this.colors);
   final String title;
   final String subtitle;
-  final String tag;
+
+  /// الشيب الصغير فوق العنوان (null = من غير شيب).
+  final String? tag;
   final List<Color> colors;
 }
 
@@ -334,19 +366,19 @@ const _banners = [
   _BannerData(
     'احجز كشفك أونلاين بسهولة 🩺',
     'أكثر من ٥٠٠٠ طبيب في كل أنحاء مصر',
-    'خصم ٢٠٪',
+    null,
     [AppColors.primary, AppColors.secondary, AppColors.accent],
   ),
   _BannerData(
-    'استشارة فيديو خلال دقائق 📹',
-    'تحدث مع طبيبك من بيتك',
-    'أول استشارة مجاناً',
+    'احجز كشفك بسهولة 🩺',
+    'اختار دكتورك وموعدك من التطبيق في دقايق',
+    null,
     [AppColors.tealMid, AppColors.primary, AppColors.secondary],
   ),
   _BannerData(
-    'تحاليل منزلية بخصم 15% 🧪',
-    'نصلك أينما كنت في القاهرة والجيزة',
-    'خصم ١٥٪',
+    'متابعة صحتك أسهل 🧪',
+    'احفظ تحاليلك وأشعتك في سجلك الطبي',
+    null,
     [AppColors.secondary, AppColors.primary, AppColors.tealLight],
   ),
 ];
@@ -448,17 +480,19 @@ class _BannerCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.secondary,
-                    borderRadius: BorderRadius.circular(20),
+                if (data.tag != null) ...[
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.secondary,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(data.tag!,
+                        style: _text(12, bold: true, color: Colors.white)),
                   ),
-                  child: Text(data.tag,
-                      style: _text(12, bold: true, color: Colors.white)),
-                ),
-                const SizedBox(height: 6),
+                  const SizedBox(height: 6),
+                ],
                 Text(data.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -531,24 +565,19 @@ class _SpecialtyTile extends StatelessWidget {
   const _SpecialtyTile({
     required this.emoji,
     required this.name,
-    required this.selected,
     required this.onTap,
   });
   final String emoji;
   final String name;
-  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.selectedTint : Colors.white,
+      color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: selected ? AppColors.primary : AppColors.fieldBorder,
-          width: selected ? 2 : 1,
-        ),
+        side: const BorderSide(color: AppColors.fieldBorder),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -584,14 +613,10 @@ class _SpecialtyTile extends StatelessWidget {
 class _DoctorCard extends StatelessWidget {
   const _DoctorCard({
     required this.doctor,
-    required this.favorite,
-    required this.onFavorite,
     required this.onOpen,
     required this.onBook,
   });
   final DoctorModel doctor;
-  final bool favorite;
-  final VoidCallback onFavorite;
   final VoidCallback onOpen;
   final VoidCallback onBook;
 
@@ -621,8 +646,16 @@ class _DoctorCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(16),
+                      image: doctor.photoBytes == null
+                          ? null
+                          : DecorationImage(
+                              image: MemoryImage(doctor.photoBytes!),
+                              fit: BoxFit.cover,
+                            ),
                     ),
-                    child: const Text('🩺', style: TextStyle(fontSize: 30)),
+                    child: doctor.photoBytes == null
+                        ? const Text('🩺', style: TextStyle(fontSize: 30))
+                        : null,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -635,22 +668,7 @@ class _DoctorCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: _text(13,
                                 bold: true, color: AppColors.primary)),
-                        const SizedBox(height: 6),
-                        _OutlinedChip(
-                          text: '⭐ ${doctor.rating} '
-                              '(${doctor.reviewsCount} تقييم)',
-                        ),
                       ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'مفضلة',
-                    onPressed: onFavorite,
-                    icon: Icon(
-                      favorite ? Icons.favorite : Icons.favorite_border,
-                      color: favorite
-                          ? AppColors.secondary
-                          : AppColors.textSecondary,
                     ),
                   ),
                 ],
@@ -663,10 +681,6 @@ class _DoctorCard extends StatelessWidget {
                   _InfoChip(
                     icon: Icons.location_on_outlined,
                     text: '${doctor.area}، ${doctor.governorate}',
-                  ),
-                  _OutlinedChip(
-                    icon: Icons.schedule,
-                    text: 'انتظار ${doctor.waitMinutes ?? 0} دقيقة',
                   ),
                 ],
               ),
@@ -725,35 +739,6 @@ class _InfoChip extends StatelessWidget {
           Icon(icon, size: 14, color: AppColors.textSecondary),
           const SizedBox(width: 4),
           Text(text, style: _text(12, color: AppColors.textSecondary)),
-        ],
-      ),
-    );
-  }
-}
-
-/// White chip with a teal border (rating, waiting time).
-class _OutlinedChip extends StatelessWidget {
-  const _OutlinedChip({required this.text, this.icon});
-  final String text;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.primary),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: AppColors.primary),
-            const SizedBox(width: 4),
-          ],
-          Text(text, style: _text(12, bold: true, color: AppColors.primary)),
         ],
       ),
     );

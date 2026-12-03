@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:pdfx/pdfx.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
@@ -28,22 +29,25 @@ class DocumentPreviewScreen extends StatelessWidget {
             Expanded(
               child: path == null
                   ? _SamplePage(record: record)
-                  : InteractiveViewer(
-                      maxScale: 5,
-                      child: Center(
-                        child: Image.file(
-                          File(path),
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'تعذر عرض الملف',
-                              style: AppTextStyles.bodySecondary,
+                  : (record.fileType == RecordFileType.pdf ||
+                          path.toLowerCase().endsWith('.pdf'))
+                      ? _PdfBody(path: path)
+                      : InteractiveViewer(
+                          maxScale: 5,
+                          child: Center(
+                            child: Image.file(
+                              File(path),
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Padding(
+                                padding: EdgeInsets.all(24),
+                                child: Text(
+                                  'تعذر عرض الملف',
+                                  style: AppTextStyles.bodySecondary,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
             ),
             SafeArea(
               top: false,
@@ -140,6 +144,47 @@ class _SamplePage extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// عرض ملف PDF من مسار على الجهاز (zoom بالإصبعين + سكرول بين الصفحات).
+class _PdfBody extends StatefulWidget {
+  const _PdfBody({required this.path});
+  final String path;
+
+  @override
+  State<_PdfBody> createState() => _PdfBodyState();
+}
+
+class _PdfBodyState extends State<_PdfBody> {
+  late final PdfControllerPinch _controller = PdfControllerPinch(
+    document: PdfDocument.openFile(widget.path),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PdfViewPinch(
+      controller: _controller,
+      builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
+        options: const DefaultBuilderOptions(),
+        documentLoaderBuilder: (_) =>
+            const Center(child: CircularProgressIndicator()),
+        pageLoaderBuilder: (_) =>
+            const Center(child: CircularProgressIndicator()),
+        errorBuilder: (_, __) => const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('تعذر عرض الملف', style: AppTextStyles.bodySecondary),
+          ),
+        ),
+      ),
     );
   }
 }

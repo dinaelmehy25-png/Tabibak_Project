@@ -30,10 +30,23 @@ class ClinicSyncService {
   /// عيادة/دكتور id حقيقي (يكون uid بتاع الدكتور مثلاً).
   static const clinicId = 'main';
 
-  /// مفتاح المريض الحالي. مؤقتًا ثابت زي باقي التطبيق لحد ما الـ auth يتربط.
-  static const patientKey = 'patient:me';
+  /// مفتاح المريض الحالي = حسابه (uid). قبل تسجيل الدخول بيبقى
+  /// 'patient:me' (الوضع القديم/الديمو). كل بيانات المريض في المزامنة
+  /// (مواعيد، قوائم انتظار، روشتات، سجل طبي، إشعارات) متقفولة على حسابه:
+  /// مفيش جهاز يشوف أو يكتب على بيانات مريض تاني.
+  static String get patientKey =>
+      'patient:${FirebaseAuth.instance.currentUser?.uid ?? 'me'}';
 
-  static const _ownerKeys = ['doctor:me', 'assistant:me', 'patient:me'];
+  /// قنوات الإشعارات اللي الجهاز بيسمعها: قناة كل دور بالـ uid بتاع الحساب
+  /// الحالي، وزيادة قناة دكتور المساعدة ('doctor:<uid بتاعه>') عشان تنبيهات
+  /// العيادة (زي مكان اتفتح لقائمة الانتظار) توصل للمساعدة والدكتور الاتنين.
+  static List<String> get _ownerKeys {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'me';
+    final keys = <String>['doctor:$uid', 'assistant:$uid', 'patient:$uid'];
+    final docId = HiveService.assistantDoctorId?.trim() ?? '';
+    if (docId.isNotEmpty && docId != uid) keys.add('doctor:$docId');
+    return keys;
+  }
 
   static FirebaseFirestore? _db;
   static final List<StreamSubscription<dynamic>> _subs = [];
@@ -53,10 +66,29 @@ class ClinicSyncService {
   static CollectionReference<Map<String, dynamic>> _col(String path) =>
       _db!.collection(path);
 
+  /// إعادة تشغيل الـ listeners بعد تسجيل دخول/خروج أو تغيّر الحساب، عشان
+  /// الاستعلامات المربوطة بالـ uid (بيانات المريض وقنوات الإشعارات) تتبدل
+  /// للحساب الجديد. بينادى من AuthCubit بعد الدخول والخروج.
+  static Future<void> restart() async {
+    if (!_started) return;
+    for (final s in List<StreamSubscription<dynamic>>.from(_subs)) {
+      try {
+        await s.cancel();
+      } catch (_) {}
+    }
+    _subs.clear();
+    _started = false;
+    await start();
+  }
+
+  /// مفتاح قناة إشعارات دور معيّن لحساب معيّن: ownerKeyFor('patient', uid).
+  static String ownerKeyFor(String role, String uid) => '$role:$uid';
+
   static String _today() => DateTime.now().toIso8601String().substring(0, 10);
 
   // ───────────── مسارات Firestore ─────────────
-  // clinics/main/queue_days/2026-11-28   → طابور يوم واحد (دوكيومنت لكل يوم)
+  // clinics/main/queue_days/2026-11-28_<doctorKey> → طابور يوم واحد لدكتور
+  //     واحد (دوكيومنت لكل دكتور لكل يوم؛ القديم بدون لاحقة = طابور 'clinic')
   // clinics/main/appointments/{id}       → مواعيد المريض القادمة
   // clinics/main/smart_waitlist/{id}     → قائمة الانتظار الذكية
   // clinics/main/booking_requests/{id}   → طلبات حجز الكاش (للمساعد)
@@ -67,7 +99,23 @@ class ClinicSyncService {
   // clinics/main/consultations/{id}      → نتيجة كل جلسة كشف (تشخيص وملاحظات)
   // clinics/main/patient_records/{key}   → سجل المريض المشترك (دوكيومنت لكل مريض)
 
-  static String get _queueDocPath => 'clinics/$clinicId/queue_days/${_today()}';
+  /// مفتاح كاش الطابور المحلي لكل دكتور: 'today' للطابور المشترك (نفس
+  /// المفتاح القديم، فالتوافقية محفوظة)، و'today:<doctorKey>' لدكتور معين.
+  static String queueCacheKey(String doctorKey) =>
+      doctorKey == 'clinic' ? 'today' : 'today:$doctorKey';
+
+  /// مفتاح الدكتور لدوكيومنت الطابور من id الدكتور المنشور
+  /// ('doctor:<uid>' ← '<uid>'). الفاضي/غير المعروف ← 'clinic' (المشترك).
+  static String queueDoctorKey(String? doctorId) {
+    final id = doctorId?.trim() ?? '';
+    if (id.isEmpty) return 'clinic';
+    return id.startsWith('doctor:') ? id.substring(7) : id;
+  }
+
+  /// دوكيومنت طابور يوم معين لدكتور معين: queue_days/<date>_<doctorKey>.
+  /// دوكيومنتات اليوم القديمة (id = التاريخ بس) بتفضل شغالة كطابور 'clinic'.
+  static String _queueDocPathFor(String doctorKey, [String? dateIso]) =>
+      'clinics/$clinicId/queue_days/${dateIso ?? _today()}_$doctorKey';
   static String get _appointmentsPath => 'clinics/$clinicId/appointments';
   static String get _waitlistPath => 'clinics/$clinicId/smart_waitlist';
   static String get _bookingRequestsPath =>
@@ -87,21 +135,55 @@ class ClinicSyncService {
   static Future<void> start() async {
     if (_started || !_ready) return;
     _started = true;
-
-    // طابور النهارده
-    _subs.add(_db!.doc(_queueDocPath).snapshots().listen((snap) {
-      final data = snap.data();
-      if (data == null) return;
-      _putIfChanged(HiveService.box(HiveService.queue), 'today', data);
+    // طوابير النهارده: دوكيومنت لكل دكتور (queue_days/<date>_<doctorKey>)
+    // والدوكيومنت القديم (بدون doctorKey) بيتعامل كطابور 'clinic' المشترك.
+    // كل دكتور بيتكاش لوحده عشان كل دور يشوف طابور دكتوره بس.
+    _subs.add(_col('clinics/$clinicId/queue_days')
+        .where('date', isEqualTo: _today())
+        .snapshots()
+        .listen((snap) {
+      final box = HiveService.box(HiveService.queue);
+      Map<String, dynamic>? legacy;
+      final perDoctor = <String, Map<String, dynamic>>{};
+      for (final doc in snap.docs) {
+        final data = doc.data();
+        final key = data['doctorKey']?.toString() ?? '';
+        if (key.isEmpty) {
+          legacy = data; // دوكيومنت قديم من غير doctorKey
+        } else {
+          perDoctor[key] = data;
+        }
+      }
+      // الأولوية لدوكيومنت <date>_clinic الجديد لو موجود، وإلا القديم
+      final clinicDoc = perDoctor.remove('clinic') ?? legacy;
+      if (clinicDoc != null) {
+        perDoctor['clinic'] = clinicDoc;
+      }
+      final seen = <String>{};
+      for (final e in perDoctor.entries) {
+        _putIfChanged(box, queueCacheKey(e.key), e.value);
+        seen.add(queueCacheKey(e.key));
+      }
+      // تنضيف: أي طابور متكاش محليًا ومبقاش في طوابير النهارده (يوم جديد
+      // بدأ مثلًا) يتمسح عشان الشاشات متعرضش طابور يوم قديم.
+      for (final k in box.keys) {
+        final ks = k.toString();
+        if (ks.startsWith('today') && !seen.contains(ks)) {
+          unawaited(box.delete(k));
+        }
+      }
     }, onError: (Object e) => debugPrint('SYNC queue: $e')));
 
-    // مواعيد المريض القادمة (اللي بتخص الجهاز ده بس)
+    // مواعيد المريض القادمة (اللي بتخص الحساب ده بس — patientKey = uid)
     _subs.add(_col(_appointmentsPath)
         .where('patientKey', isEqualTo: patientKey)
         .snapshots()
         .listen((snap) {
       final items = [for (final d in snap.docs) d.data()]
         ..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
+      // أول تشغيل بعد ربط الـ uid: السيرفر لسه فاضي للحساب ده — منمسحش
+      // الكاش المحلي، أول push من الجهاز هيملاه بالبيانات الموجودة.
+      if (items.isEmpty) return;
       _putIfChanged(HiveService.box(HiveService.appointments),
           'my_upcoming_appointments', items);
     }, onError: (Object e) => debugPrint('SYNC appointments: $e')));
@@ -116,15 +198,21 @@ class ClinicSyncService {
           {
             'patientName': m['patientName'],
             'doctorName': m['doctorName'],
+            'patientId': m['patientId'],
+            'doctorId': m['doctorId'],
             'date': m['requestedDate'] ?? m['date'],
             'consultationType': m['consultationType'],
             'joinedAt': m['joinedAt'],
           },
       ]);
-      _putIfChanged(box, 'my_active_queues', [
+      final myQueues = [
         for (final m in all)
           if (m['patientKey'] == patientKey) m,
-      ]);
+      ];
+      // نفس حماية المواعيد: ممنمسحش كاش الحساب لو السيرفر لسه فاضي له.
+      if (myQueues.isNotEmpty) {
+        _putIfChanged(box, 'my_active_queues', myQueues);
+      }
     }, onError: (Object e) => debugPrint('SYNC waitlist: $e')));
 
     // طلبات حجز الكاش للمساعد
@@ -268,30 +356,41 @@ class ClinicSyncService {
 
   // ───────────── الكتابة (بتتنادى من الموديلات/الكيوبتس) ─────────────
 
-  /// حفظ طابور النهارده كله (المساعد بيكتبه، الباقي بيقراه).
+  /// حفظ طابور يوم كامل (المساعد/الدكتور بيكتبوه، الباقي بيقراه).
+  /// الوجهة بتتحدد من الماب نفسها: doctorKey (وإلا 'clinic') وdate (وإلا
+  /// النهارده) — فكل دكتور بيكتب دوكيومنته هو بس من غير ما يقرب من غيره.
   static Future<void> pushQueueMap(Map<String, dynamic> map) async {
     if (!_ready) return;
     try {
-      await _db!.doc(_queueDocPath).set(map);
+      final key = map['doctorKey']?.toString().trim() ?? '';
+      final doctorKey = key.isEmpty ? 'clinic' : key;
+      final date = map['date']?.toString().trim() ?? '';
+      await _db!
+          .doc(_queueDocPathFor(doctorKey, date.isEmpty ? null : date))
+          .set({...map, 'doctorKey': doctorKey});
     } catch (e) {
       debugPrint('SYNC pushQueueMap: $e');
     }
   }
 
   /// مواعيد المريض القادمة كلها (المريض بيكتبها).
-  static Future<void> pushAppointments(List items) => _replaceCollection(
+  static Future<void> pushAppointments(List items,
+          {Iterable<String> removed = const []}) =>
+      _upsertCollection(
         _appointmentsPath,
         items,
-        extra: const {'patientKey': patientKey},
-        scopedToPatient: true,
+        extra: {'patientKey': patientKey},
+        removed: removed,
       );
 
   /// قائمة الانتظار الذكية (المريض بيكتب بتاعته بس).
-  static Future<void> pushWaitlist(List items) => _replaceCollection(
+  static Future<void> pushWaitlist(List items,
+          {Iterable<String> removed = const []}) =>
+      _upsertCollection(
         _waitlistPath,
         items,
-        extra: const {'patientKey': patientKey},
-        scopedToPatient: true,
+        extra: {'patientKey': patientKey},
+        removed: removed,
       );
 
   /// شيل طلب المريض نفسه من قائمة الانتظار الذكية بعد ما حجزه اتأكد
@@ -323,31 +422,50 @@ class ClinicSyncService {
           .toList();
       if (kept.length == raw.length) return;
       await box.put('smart_waitlist', kept);
-      await pushWaitlist(kept);
+      await pushWaitlist(kept, removed: removedBetween(raw, kept));
     } catch (e) {
       debugPrint('SYNC removeMyWaitlistEntry: $e');
     }
   }
 
   /// طلبات حجز الكاش (المساعد بيكتبها بعد القبول/الرفض).
-  static Future<void> pushBookingRequests(List items) =>
-      _replaceCollection(_bookingRequestsPath, items);
+  static Future<void> pushBookingRequests(List items,
+          {Iterable<String> removed = const []}) =>
+      _upsertCollection(_bookingRequestsPath, items, removed: removed);
 
   /// مزامنة حجوزات المعاد المؤقتة (slot holds) — بتتنادى من SlotHoldModel.
-  static Future<void> pushSlotHolds(List items) =>
-      _replaceCollection(_slotHoldsPath, items);
+  static Future<void> pushSlotHolds(List items,
+          {Iterable<String> removed = const []}) =>
+      _upsertCollection(_slotHoldsPath, items, removed: removed);
 
   /// نشر بروفايل/جدول الدكتور — جهاز الدكتور بيكتبه، والمرضى بيقروه.
   static Future<void> pushDoctors(List items) =>
-      _replaceCollection(_doctorsPath, items);
+      _upsertCollection(_doctorsPath, items);
+
+  /// تحديث دوكيومنت دكتور واحد بس (دمج merge مع الموجود) من غير إعادة
+  /// كتابة الكولكشن كلها من الكاش المحلي. ده اللي بيمنع ضياع بيانات باقي
+  /// الدكاترة (زي صورة بروفايل اتنشرت من جهاز تاني) لما الكاش يكون قديم —
+  /// _replaceCollection كانت بتمسح أي دوكيومنت مش موجود في الكاش وترجّع
+  /// النسخة القديمة مكان الأحدث.
+  static Future<void> upsertDoctorDoc(
+      String docId, Map<String, dynamic> data) async {
+    if (!_ready) return;
+    try {
+      if (docId.isEmpty) return;
+      await _col(_doctorsPath).doc(docId).set(data, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('SYNC upsertDoctorDoc: $e');
+    }
+  }
 
   /// إشعارات دور معين (أي جهاز بيكتب إشعار لأي دور).
-  static Future<void> pushNotifications(String ownerKey, List items) =>
-      _replaceCollection(
+  static Future<void> pushNotifications(String ownerKey, List items,
+          {Iterable<String> removed = const []}) =>
+      _upsertCollection(
         _notificationsPath,
         items,
         extra: {'ownerKey': ownerKey},
-        scopedOwner: ownerKey,
+        removed: removed,
       );
 
   /// الدكتور يبعت روشتة للمريض (دوكيومنت واحد لكل روشتة، set عادي مش
@@ -357,9 +475,14 @@ class ClinicSyncService {
     try {
       final id = rx['id']?.toString() ?? '';
       if (id.isEmpty) return;
-      await _col(_prescriptionsPath)
-          .doc(id)
-          .set({...rx, 'patientKey': patientKey});
+      // الروشتة بتتقفل على حساب المريض صاحبها (patientId = uid بتاعه).
+      // مفيش patientId (مريض walk-in مثلًا) ← 'patient:unknown' عشان
+      // الروشتة متروحش لكل المرضى زي ما كان بيحصل قبل ربط الـ uid.
+      final pid = rx['patientId']?.toString().trim() ?? '';
+      await _col(_prescriptionsPath).doc(id).set({
+        ...rx,
+        'patientKey': pid.isNotEmpty ? 'patient:$pid' : 'patient:unknown',
+      });
     } catch (e) {
       debugPrint('SYNC pushPrescription: $e');
     }
@@ -372,9 +495,12 @@ class ClinicSyncService {
     try {
       final id = outcome['id']?.toString() ?? '';
       if (id.isEmpty) return;
-      await _col(_consultationsPath)
-          .doc(id)
-          .set({...outcome, 'patientKey': patientKey});
+      // نتيجة الجلسة متقفولة على حساب المريض صاحبها زي الروشتة بالظبط.
+      final pid = outcome['patientId']?.toString().trim() ?? '';
+      await _col(_consultationsPath).doc(id).set({
+        ...outcome,
+        'patientKey': pid.isNotEmpty ? 'patient:$pid' : 'patient:unknown',
+      });
     } catch (e) {
       debugPrint('SYNC pushConsultation: $e');
     }
@@ -404,10 +530,15 @@ class ClinicSyncService {
   }
 
   /// الدكتور يحفظ ملاحظاته على سجل المريض (دمج، فبيانات المريض متتأثرش).
-  static Future<void> pushPatientRecordNotes(Map<String, String> notes) async {
+  /// forPatientKey: سجل مريض معيّن ('patient:<uid>') — من غيره بيكتب على
+  /// سجل الحساب الحالي (سلوك قديم).
+  static Future<void> pushPatientRecordNotes(Map<String, String> notes,
+      {String? forPatientKey}) async {
     if (!_ready) return;
     try {
-      await _db!.doc('$_patientRecordsPath/$patientKey').set({
+      await _db!
+          .doc('$_patientRecordsPath/${forPatientKey ?? patientKey}')
+          .set({
         'notes': notes,
         'updatedAt': DateTime.now().toIso8601String(),
       }, SetOptions(merge: true));
@@ -429,11 +560,16 @@ class ClinicSyncService {
     }
   }
 
-  /// قراءة سجل المريض المشترك مرة واحدة (لو الـ listener لسه ماجابش حاجة).
-  static Future<Map<String, dynamic>?> fetchPatientRecord() async {
+  /// قراءة سجل مريض مرة واحدة (لو الـ listener لسه ماجابش حاجة).
+  /// forPatientKey: سجل مريض معيّن ('patient:<uid>') — الدكتور بيستخدمه
+  /// عشان يفتح سجل المريض اللي قدامه. من غيره بيقرا سجل الحساب الحالي.
+  static Future<Map<String, dynamic>?> fetchPatientRecord(
+      {String? forPatientKey}) async {
     if (!_ready) return null;
     try {
-      final snap = await _db!.doc('$_patientRecordsPath/$patientKey').get();
+      final snap = await _db!
+          .doc('$_patientRecordsPath/${forPatientKey ?? patientKey}')
+          .get();
       return snap.data();
     } catch (e) {
       debugPrint('SYNC fetchPatientRecord: $e');
@@ -441,20 +577,26 @@ class ClinicSyncService {
     }
   }
 
-  /// المريض يدخل طابور النهارده بعد الدفع. بيشتغل بـ transaction على
+  /// المريض يدخل طابور دكتوره في يوم موعده بعد الدفع. بيشتغل بـ transaction على
   /// أحدث نسخة من الطابور (مش النسخة المحلية) عشان ميمسحش حاجة المساعد
   /// عملها في نفس الوقت. بيرجّع رقم التذكرة، أو null لو العملية فشلت
   /// (مفيش نت مثلاً) — في الحالة دي نرجع للحساب المحلي.
+  /// doctorKey + dateIso بيحددوا دوكيومنت الطابور: كل دكتور ليه طابوره
+  /// في كل يوم (queue_days/<date>_<doctorKey>) والترقيم بيبدأ من 1 جواه.
+  /// الافتراضي ('clinic' / النهارده) = السلوك القديم بالظبط.
   static Future<int?> enqueuePatientRemote({
     required String patientName,
     required String payment,
     required String visitType,
     required int fee,
+    String doctorKey = 'clinic',
+    String? dateIso,
+    String? patientId,
   }) async {
     if (!_ready) return null;
     try {
       return await _db!.runTransaction<int?>((tx) async {
-        final ref = _db!.doc(_queueDocPath);
+        final ref = _db!.doc(_queueDocPathFor(doctorKey, dateIso));
         final snap = await tx.get(ref);
         final data = snap.data() ?? _emptyQueueMap();
 
@@ -495,6 +637,9 @@ class ClinicSyncService {
           'visit_type': visitType,
           'fee': fee,
           'started_at': null,
+          // حساب المريض (uid) لو متاح: الروشتة ونتيجة الكشف والسجل الطبي
+          // بيتقفلوا عليه، فميوصلوش لمريض تاني.
+          if (patientId != null && patientId.isNotEmpty) 'patientId': patientId,
         });
 
         // لو مفيش «تالي»، أول واحد في الانتظار ياخد مكانه
@@ -509,7 +654,8 @@ class ClinicSyncService {
           'waiting': waiting,
           'done': done,
           'absent': absent,
-          'date': _today(),
+          'date': dateIso ?? _today(),
+          'doctorKey': doctorKey,
         });
         return number;
       });
@@ -530,11 +676,13 @@ class ClinicSyncService {
   static Future<Map<String, dynamic>?> removeQueueTicket({
     required int number,
     required String patientName,
+    String doctorKey = 'clinic',
+    String? dateIso,
   }) async {
     if (!_ready) return null;
     try {
       return await _db!.runTransaction<Map<String, dynamic>?>((tx) async {
-        final ref = _db!.doc(_queueDocPath);
+        final ref = _db!.doc(_queueDocPathFor(doctorKey, dateIso));
         final snap = await tx.get(ref);
         if (!snap.exists) return null;
         final data = snap.data()!;
@@ -577,6 +725,7 @@ class ClinicSyncService {
           'next': next,
           'waiting': waiting,
           'absent': absent,
+          'doctorKey': doctorKey,
         });
         return removed;
       });
@@ -660,7 +809,9 @@ class ClinicSyncService {
   /// إجمالي تحصيل الأسبوع ده (من الإثنين): كاش المرضى اللي دخلوا العيادة
   /// + الأونلاين المدفوع، من طوابير الأيام على Firestore.
   /// بيرجّع null لو مفيش نت أو Firestore مش متفعل.
-  static Future<int?> weekCashTotal() async {
+  /// لو doctorKey اتمرر بيحسب طوابير الدكتور ده بس (دوكيومنتاته بتحمل
+  /// doctorKey بتاعه)؛ وإلا بيحسب كل الطوابير زي زمان.
+  static Future<int?> weekCashTotal({String? doctorKey}) async {
     if (!_ready) return null;
     try {
       final now = DateTime.now();
@@ -672,6 +823,10 @@ class ClinicSyncService {
       var total = 0;
       for (final doc in snap.docs) {
         final d = doc.data();
+        if (doctorKey != null &&
+            (d['doctorKey']?.toString() ?? 'clinic') != doctorKey) {
+          continue;
+        }
         // الكاش بعد دخول المريض (جوه أو خلّص)، والأونلاين من لحظة الحجز
         // (أي تذكرة أونلاين في اليوم فلوسها اتدفعت).
         final entered = [
@@ -717,45 +872,61 @@ class ClinicSyncService {
 
   // ───────────── داخلي ─────────────
 
-  /// يستبدل محتوى collection بقايمة جديدة (set للموجود وdelete للي اتشال).
-  /// [scopedToPatient] يمسح بس دوكيومنتس المريض الحالي، و[scopedOwner]
-  /// يمسح بس إشعارات الدور المعني، عشان ميمسحش داتا حد تاني.
-  static Future<void> _replaceCollection(
+  /// ids الدوكيومنتات اللي اتشالت بين قايمتين (before ← after). الكولرز
+  /// بتحسبها من نسخة Hive قبل التعديل وتبعتها كـ removed.
+  static List<String> removedBetween(List before, List after) {
+    final kept = {
+      for (final e in after)
+        if (e is Map) e['id']?.toString() ?? '',
+    };
+    return [
+      for (final e in before)
+        if (e is Map &&
+            (e['id']?.toString() ?? '').isNotEmpty &&
+            !kept.contains(e['id'].toString()))
+          e['id'].toString(),
+    ];
+  }
+
+  /// كتابة دوكيومنت لكل عنصر (upsert) من غير مسح أي دوكيومنت مش في قايمة
+  /// الجهاز. الحذف بيحصل بس للـ ids اللي الكولر بلّغ إنها اتشالت فعلاً
+  /// ([removed]). كده كاش قديم على جهاز مبيمسحش بيانات جهاز تاني ولا بيرجّع
+  /// قايمة قديمة مكان الأحدث (كان بيحصل مع _replaceCollection).
+  static Future<void> _upsertCollection(
     String path,
     List items, {
     Map<String, dynamic> extra = const {},
-    bool scopedToPatient = false,
-    String? scopedOwner,
+    Iterable<String> removed = const [],
   }) async {
     if (!_ready) return;
     try {
       final col = _col(path);
-      Query<Map<String, dynamic>> q = col;
-      if (scopedToPatient) {
-        q = q.where('patientKey', isEqualTo: patientKey);
-      } else if (scopedOwner != null) {
-        q = q.where('ownerKey', isEqualTo: scopedOwner);
-      }
-      final existing = await q.get();
-
-      final keep = <String>{};
-      final batch = _db!.batch();
+      final ops = <void Function(WriteBatch)>[];
+      final written = <String>{};
       var i = 0;
       for (final raw in items) {
         if (raw is! Map) continue;
         final m = Map<String, dynamic>.from(raw);
         final id = m['id']?.toString() ?? '';
         if (id.isEmpty) continue;
-        keep.add(id);
-        batch.set(col.doc(id), {...m, ...extra, 'order': i});
-        i++;
+        written.add(id);
+        final order = i++;
+        ops.add((b) => b.set(col.doc(id), {...m, ...extra, 'order': order}));
       }
-      for (final doc in existing.docs) {
-        if (!keep.contains(doc.id)) batch.delete(col.doc(doc.id));
+      for (final id in removed) {
+        if (id.isEmpty || written.contains(id)) continue;
+        ops.add((b) => b.delete(col.doc(id)));
       }
-      await batch.commit();
+      // حد الـ batch الواحد 500 عملية
+      for (var s = 0; s < ops.length; s += 400) {
+        final batch = _db!.batch();
+        for (final op in ops.skip(s).take(400)) {
+          op(batch);
+        }
+        await batch.commit();
+      }
     } catch (e) {
-      debugPrint('SYNC replaceCollection($path): $e');
+      debugPrint('SYNC upsertCollection($path): $e');
     }
   }
 

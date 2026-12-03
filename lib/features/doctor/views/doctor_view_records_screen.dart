@@ -149,7 +149,13 @@ class _Content extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  AppAvatar(size: 48, initials: patient.initials),
+                  AppAvatar(
+                    size: 48,
+                    initials: patient.initials,
+                    image: patient.photoBytes == null
+                        ? null
+                        : MemoryImage(patient.photoBytes!),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -296,8 +302,10 @@ class _Content extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
-                    height: doc.kind == DocKind.xray ? 220 : 300,
-                    child: doc.kind == DocKind.xray
+                    height: (doc.kind == DocKind.xray && doc.imageUrl == null)
+                        ? 220
+                        : 300,
+                    child: (doc.kind == DocKind.xray && doc.imageUrl == null)
                         ? const _XrayPreview()
                         : _DocViewer(document: doc, patient: patient),
                   ),
@@ -503,6 +511,24 @@ class _Paper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final url = document.imageUrl;
+    if (url != null) {
+      return ColoredBox(
+        color: Colors.white,
+        child: Image.network(
+          url,
+          fit: BoxFit.contain,
+          loadingBuilder: (_, child, p) => p == null
+              ? child
+              : const Center(child: CircularProgressIndicator()),
+          errorBuilder: (_, __, ___) => const Center(
+              child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('تعذّر عرض الملف', textAlign: TextAlign.center),
+          )),
+        ),
+      );
+    }
     if (document.kind == DocKind.xray) {
       return const ColoredBox(
           color: Color(0xFF080C0E), child: CustomPaint(painter: _XrayPainter()));

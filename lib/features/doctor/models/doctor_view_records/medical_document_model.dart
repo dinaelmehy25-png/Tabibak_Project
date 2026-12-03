@@ -57,6 +57,8 @@ class MedicalDocumentModel extends Equatable {
     required this.kind,
     this.rows = const [],
     this.lab,
+    this.fileUrl,
+    this.isPdf = false,
   });
 
   final int id;
@@ -70,8 +72,21 @@ class MedicalDocumentModel extends Equatable {
   final List<LabRowModel> rows;
   final String? lab;
 
-  bool get hasHighResult => rows.any((r) => r.high);
+  /// رابط الملف الحقيقي اللي رفعه المريض (Cloudinary)، أو null.
+  final String? fileUrl;
+  final bool isPdf;
 
+  /// رابط صورة للعرض: للصور الرابط نفسه، وللـ PDF أول صفحة كصورة.
+  String? get imageUrl {
+    final u = fileUrl;
+    if (u == null || u.isEmpty) return null;
+    if (!isPdf) return u;
+    return u.toLowerCase().endsWith('.pdf')
+        ? '${u.substring(0, u.length - 4)}.jpg'
+        : u;
+  }
+
+bool get hasHighResult => rows.any((r) => r.high);
   Map<String, dynamic> toMap() => {
         'id': id,
         'category': category.name,
@@ -125,10 +140,14 @@ class MedicalDocumentModel extends Equatable {
       date: date == null ? '' : DateFormatter.dayMonth(date),
       summary: 'مستند مرفوع من المريض',
       kind: kind,
+      fileUrl: m['fileUrl']?.toString(),
+      isPdf: m['fileType']?.toString() == 'pdf',
     );
   }
 
   @override
-  List<Object?> get props =>
-      [id, category, icon, title, source, date, summary, kind, rows, lab];
+  List<Object?> get props => [
+        id, category, icon, title, source, date, summary, kind, rows, lab,
+        fileUrl, isPdf,
+      ];
 }

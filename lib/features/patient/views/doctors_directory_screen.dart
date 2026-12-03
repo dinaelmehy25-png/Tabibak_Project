@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
@@ -30,12 +32,19 @@ TextStyle _text(double size,
 
 /// دليل الأطباء والعيادات
 class DoctorsDirectoryScreen extends StatelessWidget {
-  const DoctorsDirectoryScreen({super.key});
+  const DoctorsDirectoryScreen({super.key, this.initialSpecialty});
+
+  /// تخصص مختار مسبقًا (من شبكة التخصصات في الرئيسية).
+  final String? initialSpecialty;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => DoctorsDirectoryCubit()..load(),
+      create: (_) {
+        final cubit = DoctorsDirectoryCubit();
+        if (initialSpecialty != null) cubit.setSpecialty(initialSpecialty);
+        return cubit..load();
+      },
       child: const _DirectoryView(),
     );
   }
@@ -60,12 +69,6 @@ class _DirectoryViewState extends State<_DirectoryView> {
   DoctorsDirectoryCubit get _cubit => context.read<DoctorsDirectoryCubit>();
 
   // ── actions ──
-
-  void _reset() {
-    _query.clear();
-    setState(() {});
-    _cubit.reset();
-  }
 
   void _openDetails(DoctorModel d) => PatientNavigation.openDoctorProfile(d.id);
 
@@ -159,15 +162,6 @@ class _DirectoryViewState extends State<_DirectoryView> {
         onPick: _cubit.setPrice,
       );
 
-  void _pickSort(DoctorsDirectoryState s) => _pick<DirectorySort>(
-        title: 'الترتيب حسب',
-        options: [
-          for (final o in DirectorySort.values) (value: o, label: o.label),
-        ],
-        selected: s.sort,
-        onPick: _cubit.setSort,
-      );
-
   // ── build ──
 
   @override
@@ -219,7 +213,6 @@ class _DirectoryViewState extends State<_DirectoryView> {
                     onGovernorate: _pickGovernorate,
                     onSpecialty: _pickSpecialty,
                     onPrice: _pickPrice,
-                    onReset: _reset,
                   ),
                 ),
               ),
@@ -258,21 +251,6 @@ class _DirectoryViewState extends State<_DirectoryView> {
                 Expanded(
                   child: Text('تم العثور على ${doctors.length} طبيب',
                       style: _text(16, bold: true)),
-                ),
-                InkWell(
-                  onTap: () => _pickSort(s),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('الترتيب حسب: ',
-                          style: _text(14, color: AppColors.textSecondary)),
-                      Text(s.sort.label,
-                          style:
-                              _text(14, bold: true, color: AppColors.primary)),
-                      const Icon(Icons.keyboard_arrow_down,
-                          size: 18, color: AppColors.textSecondary),
-                    ],
-                  ),
                 ),
               ],
             ),
@@ -373,12 +351,10 @@ class _FilterBar extends StatelessWidget {
     required this.onGovernorate,
     required this.onSpecialty,
     required this.onPrice,
-    required this.onReset,
   });
   final ValueChanged<DoctorsDirectoryState> onGovernorate;
   final ValueChanged<DoctorsDirectoryState> onSpecialty;
   final ValueChanged<DoctorsDirectoryState> onPrice;
-  final VoidCallback onReset;
 
   @override
   Widget build(BuildContext context) {
@@ -400,12 +376,6 @@ class _FilterBar extends StatelessWidget {
               label: 'سعر الكشف',
               active: s.price != DirectoryPrice.all,
               onTap: () => onPrice(s)),
-          _FilterChip(
-              emoji: '⭐',
-              label: 'الأعلى تقييماً',
-              active: s.topRatedOnly,
-              showArrow: false,
-              onTap: context.read<DoctorsDirectoryCubit>().toggleTopRated),
         ];
         return Container(
           color: AppColors.background,
@@ -419,18 +389,6 @@ class _FilterBar extends StatelessWidget {
                   itemCount: chips.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 10),
                   itemBuilder: (_, i) => chips[i],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 8, end: 20),
-                child: InkWell(
-                  onTap: s.canReset ? onReset : null,
-                  child: Text('إعادة ضبط',
-                      style: _text(16,
-                          bold: true,
-                          color: s.canReset
-                              ? AppColors.primary
-                              : AppColors.textDisabled)),
                 ),
               ),
             ],
@@ -447,13 +405,11 @@ class _FilterChip extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onTap,
-    this.showArrow = true,
   });
   final String emoji;
   final String label;
   final bool active;
   final VoidCallback onTap;
-  final bool showArrow;
 
   @override
   Widget build(BuildContext context) {
@@ -477,10 +433,8 @@ class _FilterChip extends StatelessWidget {
                   Text(emoji, style: const TextStyle(fontSize: 18)),
                   const SizedBox(width: 6),
                   Text(label, style: _text(16, bold: true, color: fg)),
-                  if (showArrow) ...[
-                    const SizedBox(width: 8),
-                    Icon(Icons.keyboard_arrow_down, size: 20, color: fg),
-                  ],
+                  const SizedBox(width: 8),
+                  Icon(Icons.keyboard_arrow_down, size: 20, color: fg),
                 ],
               ),
             ),
@@ -557,6 +511,7 @@ class _DoctorCard extends StatelessWidget {
             children: [
               _Avatar(
                   initials: d.initials,
+                  photoBytes: d.photoBytes,
                   color: _avatarShades[d.avatarShade % _avatarShades.length]),
               const SizedBox(width: 14),
               Expanded(
@@ -579,20 +534,7 @@ class _DoctorCard extends StatelessWidget {
             spacing: 12,
             runSpacing: 4,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('⭐', style: TextStyle(fontSize: 16)),
-                  const SizedBox(width: 4),
-                  Text('${d.rating}',
-                      style: _text(14, bold: true, color: AppColors.primary)),
-                  const SizedBox(width: 4),
-                  Text('(${d.reviewsCount} تقييم)',
-                      style: _text(14, color: AppColors.textSecondary)),
-                ],
-              ),
               if (d.waitMinutes != null) ...[
-                Text('|', style: _text(14, color: AppColors.textSecondary)),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -638,8 +580,8 @@ class _DoctorCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _CardButton(
-                    label: 'استفسار / التفاصيل',
-                    icon: Icons.chat_bubble_outline,
+                    label: 'التفاصيل',
+                    icon: Icons.person_outline,
                     outlined: true,
                     onPressed: onDetails),
               ),
@@ -659,9 +601,10 @@ class _DoctorCard extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initials, required this.color});
+  const _Avatar({required this.initials, required this.color, this.photoBytes});
   final String initials;
   final Color color;
+  final Uint8List? photoBytes;
 
   @override
   Widget build(BuildContext context) {
@@ -675,9 +618,17 @@ class _Avatar extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(18),
+            image: photoBytes == null
+                ? null
+                : DecorationImage(
+                    image: MemoryImage(photoBytes!),
+                    fit: BoxFit.cover,
+                  ),
           ),
-          child:
-              Text(initials, style: _text(26, bold: true, color: Colors.white)),
+          child: photoBytes == null
+              ? Text(initials,
+                  style: _text(26, bold: true, color: Colors.white))
+              : null,
         ),
         PositionedDirectional(
           bottom: -6,

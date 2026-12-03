@@ -35,8 +35,9 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
   String get _photoKey => 'photo:$_doctorId';
 
   /// بيتأكد إن البروفايل المحفوظ بتاع الدكتور اللي داخل دلوقتي.
-  /// لو الإيميل المحفوظ مختلف (حساب تاني على نفس الجهاز) بيبني بروفايل جديد
-  /// من بيانات التسجيل ويمسح صورة الحساب القديم. لو مفيش مستخدم مبيغيّرش حاجة.
+  /// لو الإيميل المحفوظ مختلف بيبني بروفايل جديد من بيانات التسجيل. الصورة
+  /// والجدول بيتمسحوا بس مع المفتاح المشترك القديم 'me'، مش مع مفاتيح الـ
+  /// uid (دي بتاعت نفس الحساب). لو مفيش مستخدم مبيغيّرش حاجة.
   /// اللوحة وشاشة البروفايل بيستخدموا نفس الدالة عشان الاسم يطلع واحد.
   static void syncWithCurrentUser(String doctorId) {
     try {
@@ -72,8 +73,15 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
         clinicAddress: '',
       );
       box.put(key, fresh.toMap());
-      box.delete('photo:$doctorId');
-      box.delete('schedule:$doctorId');
+      // بنمسح الصورة والجدول بس مع المفتاح القديم المشترك 'me' (ممكن يكون
+      // فعلًا بتاع حساب تاني على نفس الجهاز). المفاتيح المربوطة بالـ uid هي
+      // بتاعت نفس الحساب، فالمسح هنا كان بيضيّع صورة الدكتور وجدوله كل ما
+      // الإيميل المحفوظ يختلف عن إيميل الحساب (زي لما يكون اتخزّن بريد
+      // تجريبي قديم) — وده كان بيكسر وصول صورة البروفايل للمرضى.
+      if (doctorId == 'me') {
+        box.delete('photo:$doctorId');
+        box.delete('schedule:$doctorId');
+      }
     } catch (_) {}
   }
 
@@ -154,6 +162,9 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
     final draft = state.draft;
     if (draft == null || state.saving) return;
     if (!state.changed) {
+      // مفيش تعديلات جديدة، بس نعيد النشر على Firestore برضه عشان أي تحديث
+      // في طريقة النشر (زي صورة البروفايل) يوصل حتى من غير ما نغيّر حاجة.
+      unawaited(DoctorPublishModel.publish());
       _say('لا توجد تغييرات للحفظ');
       return;
     }

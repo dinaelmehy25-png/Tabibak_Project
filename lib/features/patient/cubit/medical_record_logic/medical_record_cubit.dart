@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/services/clinic_sync_service.dart';
+import '../../../../core/services/cloudinary_upload.dart';
 import '../../../../core/services/file_picker_service.dart';
+import '../../../../core/services/profile_photo_helper.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/medical_record_model.dart';
 import '../../models/published_doctors_model.dart';
@@ -41,7 +44,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
       emit(state.copyWith(
           status: MedicalRecordsStatus.loaded, records: records));
       // نشر السجل على Firestore عشان الدكتور يشوفه من شاشة سجلات المرضى.
-      _pushToFirestore();
+      pushToFirestore();
     } catch (_) {
       if (isClosed) return;
       emit(state.copyWith(
@@ -73,6 +76,21 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
 
   /// Shares the record with [doctor]. Pass null to stop sharing.
   Future<void> share(String id, String? doctor) async {
+    // لو الملف لسه مترفعش (الرفع فشل قبل كده) نحاول تاني قبل المشاركة.
+    if (doctor != null) {
+      for (final r in state.records) {
+        if (r.id == id && r.fileUrl == null && r.filePath != null) {
+          final url = await CloudinaryUpload.uploadFile(File(r.filePath!));
+          if (url != null) {
+            final withUrl = state.records
+                .map((x) => x.id == id ? x.copyWith(fileUrl: url) : x)
+                .toList();
+            emit(state.copyWith(records: withUrl));
+            await HiveService.saveMedicalRecords(withUrl);
+          }
+        }
+      }
+    }
     final updated = state.records
         .map((r) => r.id == id
             ? r.copyWith(sharedWith: doctor, clearSharedWith: doctor == null)
@@ -80,14 +98,14 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
         .toList();
     emit(state.copyWith(records: updated));
     await HiveService.saveMedicalRecords(updated);
-    _pushToFirestore();
+    pushToFirestore();
   }
 
   Future<void> delete(String id) async {
     emit(state.copyWith(
         records: state.records.where((r) => r.id != id).toList()));
     await HiveService.deleteMedicalRecord(id);
-    _pushToFirestore();
+    pushToFirestore();
   }
 
   /// Both return a message to show (success or error), or null if the
@@ -105,7 +123,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
       if (file == null) return null; // user cancelled
 
       emit(state.copyWith(uploading: true)); // "جارٍ رفع الملف..."
-      // TODO(backend): upload the file to the server here.
+      final url = await CloudinaryUpload.uploadFile(File(file.path));
       final name = file.path.split(RegExp(r'[\\/]')).last;
       final record = MedicalRecordModel(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -116,23 +134,31 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
             : RecordFileType.image,
         date: DateTime.now(),
         filePath: file.path, // so the file can be previewed later
+        fileUrl: url,
       );
       await HiveService.addMedicalRecord(record);
       if (isClosed) return null;
       emit(state
           .copyWith(records: [record, ...state.records], uploading: false));
-      _pushToFirestore();
-      return 'تم رفع المستند بنجاح ✅';
+      pushToFirestore();
+      return url == null
+          ? 'اتحفظ المستند، بس مارفعش للدكتور (اتأكدي من النت وشاركيه تاني)'
+          : 'تم رفع المستند بنجاح ✅';
     } catch (_) {
       if (!isClosed) emit(state.copyWith(uploading: false));
       return 'تعذر رفع الملف';
     }
   }
 
-  /// نشر سجل المريض (بياناته المختصرة + مستنداته) على Firestore عشان
-  /// الدكتور يشوفه من شاشة سجلات المرضى. فشل الشبكة صامت — النسخة المحلية
-  /// في Hive هي الأساس.
-  void _pushToFirestore() {
+  /// نشر سجل المريض (بياناته المختصرة + صورته + مستنداته) على Firestore
+  /// عشان الدكتور يشوفه من شاشة سجلات المرضى. فشل الشبكة صامت — النسخة
+  /// المحلية في Hive هي الأساس. بتتنادى بعد أي تغيير في المستندات، وكمان
+  /// من بروفايل المريض لما الصورة تتغير.
+  static void pushToFirestore() {
+    unawaited(_pushToFirestore());
+  }
+
+  static Future<void> _pushToFirestore() async {
     try {
       final profile = HiveService.getPatientProfile();
       var age = 0;
@@ -145,7 +171,11 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
           age--;
         }
       }
-      unawaited(ClinicSyncService.pushPatientRecord(
+      // صورة البروفايل بتتنشر مع البيانات عشان تظهر للدكتور. لو مفيش صورة
+      // بنبعت نص فاضي عشان تتشال من عنده.
+      final photoBase64 =
+          await ProfilePhotoHelper.encodeFile(profile?.photoPath);
+      await ClinicSyncService.pushPatientRecord(
         patient: {
           'id': ClinicSyncService.patientKey,
           'name': profile?.fullName ?? '',
@@ -153,6 +183,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
           'gender': '',
           'conditions': profile?.chronicDiseases ?? const <String>[],
           'allergies': const <String>[],
+          'photoBase64': photoBase64 ?? '',
         },
         // الدكتور يشوف بس المستندات اللي المريض شاركها (sharedWith)
         docs: [
@@ -160,7 +191,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
               const <MedicalRecordModel>[])
             if ((r.sharedWith ?? '').trim().isNotEmpty) r.toMap(),
         ],
-      ));
+      );
     } catch (_) {
       // الفشل صامت: أول تغيير جاي هيحاول ينشر تاني
     }

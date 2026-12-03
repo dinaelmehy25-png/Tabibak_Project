@@ -1,4 +1,4 @@
-   import 'dart:async';
+    import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,12 +25,19 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
   Timer? _clock;
   bool _waitlistExpanded = false;
 
+  /// المساعدة مرتبطة بدكتور واحد (من دعوة التسجيل) — إحصائيات الهوم
+  /// بتاعتها هي طابور دكتورها بس. مفيش ربط ← الطابور المشترك زي زمان.
+  static String get _doctorKey {
+    final id = HiveService.assistantDoctorId?.trim() ?? '';
+    return id.isNotEmpty ? id : 'clinic';
+  }
+
   Future<void> load() async {
     emit(const AssistantHomeLoading());
     try {
       // طابور فاضي لليوم لو لسه مفيش (بيتزامن مع Firestore من save)
-      if (QueueControlModel.load() == null) {
-        await QueueControlModel.emptyToday().save();
+      if (QueueControlModel.load(doctorKey: _doctorKey) == null) {
+        await QueueControlModel.emptyToday(doctorKey: _doctorKey).save();
       }
       _refresh();
       _queueSub ??= HiveService.box(HiveService.queue).watch().listen((_) => _refresh());
@@ -54,7 +61,7 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
   }
 
   void _refresh() {
-    final queue = QueueControlModel.load();
+    final queue = QueueControlModel.load(doctorKey: _doctorKey);
     if (isClosed || queue == null) return;
     // التنبيهات الغير مقروءة: كل تنبيه Map فيه مفتاح unread
     final unread = NotificationsCubit.unreadCountOf(_owner);
@@ -79,14 +86,14 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
 
   /// فتح/إغلاق العيادة.
   Future<void> setClinicOpen(bool open) async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return;
     await q.setClinicOpen(open).save(); // الـ watch بيحدّث الشاشة
   }
 
   /// يخلّص المريض الحالي ويدخّل التالي. بيرجّع رسالة للمستخدم.
   Future<String> advance() async {
-    final q = QueueControlModel.load();
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return 'تعذر تحميل الطابور';
     if (!q.clinicOpen) return 'العيادة مغلقة';
     final next = q.next;

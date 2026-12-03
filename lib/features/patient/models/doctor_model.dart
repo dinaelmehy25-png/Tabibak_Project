@@ -1,5 +1,7 @@
 // TODO(tabibak): implement doctor_model
 
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 
 class ReviewModel extends Equatable {
@@ -44,6 +46,9 @@ class DoctorProfileModel extends Equatable {
   final Map<int, int> ratingPercents; // star -> percent
   final List<ReviewModel> reviews;
 
+  /// صورة بروفايل الدكتور المنشورة من Firestore (null = نعرض الأيقونة).
+  final Uint8List? photoBytes;
+
   /// الإحصائيات والتقييمات دي حقيقية ولا ديمو؟ false للدكتور المنشور
   /// (الحقيقي) عشان الشاشة تخفي أرقام الخبرة والمرضى والتقييمات بدل ما
   /// تعرض أرقام ثابتة وهمية عليه.
@@ -66,6 +71,7 @@ class DoctorProfileModel extends Equatable {
     required this.ratingPercents,
     required this.reviews,
     this.hasVerifiedStats = true,
+    this.photoBytes,
   });
 
   factory DoctorProfileModel.fromJson(Map<String, dynamic> json) {

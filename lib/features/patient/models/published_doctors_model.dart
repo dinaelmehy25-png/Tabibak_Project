@@ -1,8 +1,8 @@
+import 'package:tabibak/core/services/profile_photo_helper.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 
 import 'booking_ result_model_demo/booking_demo.dart';
 import 'doctor_directory_model.dart';
-import 'fake_doctors.dart';
 
 /// الدكاترة المنشورين من Firestore (بروفايل + جدول مواعيد).
 /// بيتزامنوا لحظيًا في Hive عن طريق ClinicSyncService (مفتاح published_doctors).
@@ -10,6 +10,7 @@ import 'fake_doctors.dart';
 ///
 /// شكل الدوكيومنت اللي الدكتور بينشره (clinics/main/doctors/{id}):
 ///   id, name, title, specialty, governorate, area, price, address,
+///   photoBase64 (صورة البروفايل مصغّرة، أو نص فاضي لو مفيش)،
 ///   workingWeekdays: [6,7,1] (أرقام DateTime.weekday: الإثنين=1 .. الأحد=7),
 ///   slotTimes: ['04:00 م', '04:30 م', ...]
 class PublishedDoctorsModel {
@@ -67,12 +68,14 @@ class PublishedDoctorsModel {
         price: (d['price'] as num?)?.toInt() ?? 0,
         waitMinutes: (d['waitMinutes'] as num?)?.toInt(),
         avatarShade: index % 4,
+        photoBytes: ProfilePhotoHelper.decode(d['photoBase64']?.toString()),
       );
 
-  /// دليل الأطباء: المنشور من Firestore، وإلا الديمو.
+  /// دليل الأطباء: المنشور من Firestore بس. لو مفيش دكتور منشور بيرجّع قايمة
+  /// فاضية (الشاشات بتعرض «لا يوجد أطباء») — الدكاترة الوهميين اتخفوا.
   static List<DoctorModel> directoryDoctors() {
     final list = docs();
-    if (list.isEmpty) return fakeDoctors;
+    if (list.isEmpty) return const <DoctorModel>[];
     return [for (var i = 0; i < list.length; i++) _toDoctorModel(list[i], i)];
   }
 
@@ -127,6 +130,23 @@ class PublishedDoctorsModel {
 
   static String fullDateOf(DateTime d) =>
       '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+
+  /// تاريخ اليوم بصيغة ISO (yyyy-MM-dd) — بيتخزّن على الحجز عشان دوكيومنت
+  /// الطابور بتاع يوم الموعد عند الدكتور يتحدد منه من غير تخمين.
+  static String _iso(DateTime d) => d.toIso8601String().substring(0, 10);
+
+  /// تاريخ ISO المقابل لنص اليوم العربي (fullDate) المعروض في أسبوع الحجز.
+  /// بيطابق على نفس المصدر (fullDateOf على 7 أيام من النهارده) اللي الشاشة
+  /// عرضت منه، وبيرجّع تاريخ النهارده لو النص مش من الأسبوع المعروض
+  /// (مفروض ميحصلش).
+  static String dateIsoFor(String fullDate) {
+    final now = DateTime.now();
+    for (var i = 0; i < 7; i++) {
+      final d = now.add(Duration(days: i));
+      if (fullDateOf(d) == fullDate) return _iso(d);
+    }
+    return _iso(now);
+  }
 
   /// أيام أسبوع الحجز: من جدول الدكتور المنشور (7 أيام من النهارده)،
   /// وإلا أيام الديمو. نفس شكل ماب الديمو عشان الشاشة متتغيرش.

@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:tabibak/core/services/clinic_sync_service.dart';
+import 'package:tabibak/core/services/profile_photo_helper.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
 import 'package:tabibak/features/doctor/models/manage_schedule/schedule_model.dart';
@@ -15,8 +16,8 @@ import 'package:tabibak/features/doctor/models/manage_schedule/schedule_model.da
 ///
 /// النتيجة بتتكتب في `clinics/main/doctors/doctor:<uid>` بنفس الشكل اللي
 /// `PublishedDoctorsModel` بتاع المريض بيقراه:
-///   id, name, title, specialty, price, address,
-///   workingWeekdays (الإثنين=1 .. الأحد=7), slotTimes, vacations
+///   id, name, title, specialty, price, address, photoBase64 (صورة البروفايل
+///   مصغّرة)، workingWeekdays (الإثنين=1 .. الأحد=7), slotTimes, vacations
 ///
 /// زيادة على كده بنخزن جوه نفس الدوكيومنت نسخة خام من البروفايل والجدول
 /// (حقول `profile` و`schedule`) — المريض بيتجاهلها، لكن الدكتور لما يدخل من
@@ -127,17 +128,19 @@ abstract final class DoctorPublishModel {
       final doc = buildDoc(profile, schedule);
       if (doc == null) return;
 
-      // دمج مع باقي الدكاترة المنشورين (الكاش المحلي من السينك) بدل ما
-      // نمسحهم: pushDoctors بتستبدل الكولكشن كله.
-      final cached = HiveService.box(HiveService.appointments)
-          .get('published_doctors');
-      final others = <Map<String, dynamic>>[
-        if (cached is List)
-          for (final e in cached)
-            if (e is Map && e['id']?.toString() != publishedId)
-              Map<String, dynamic>.from(e),
-      ];
-      await ClinicSyncService.pushDoctors([...others, doc]);
+      // صورة البروفايل (المتحفوظة في Hive) بتتنشر مع البيانات عشان تظهر
+      // للمرضى في الدليل وشاشة البروفايل. فشل الترميز أو مفيش صورة = نص فاضي
+      // (عشان شيل الصورة من جهاز يشيلها من عند المرضى كمان).
+      final rawPhoto = box.get('photo:$doctorKey');
+      doc['photoBase64'] = await ProfilePhotoHelper.encodeBytes(
+              rawPhoto is Uint8List ? rawPhoto : null) ??
+          '';
+
+      // بنحدّث دوكيومنت الدكتور ده بس (upsert بدمج merge) من غير ما نعيد
+      // كتابة الكولكشن كلها من الكاش المحلي. الطريقة القديمة (pushDoctors
+      // بالكاش) كانت بترجّع نسخة قديمة مكان الأحدث وتمسح أي دوكيومنت مش في
+      // الكاش — وده اللي كان بيضيّع صورة البروفايل المنشورة من جهاز تاني.
+      await ClinicSyncService.upsertDoctorDoc(publishedId, doc);
 
       // نفتكر آخر نسخة نشرناها عشان pull ميكتبش على داتا أحدث محليًا.
       await box.put('published_at:$doctorKey', doc['updatedAt']);
@@ -175,6 +178,19 @@ abstract final class DoctorPublishModel {
       if (schedule is Map) {
         await box.put('schedule:$key', Map<String, dynamic>.from(schedule));
         wrote = true;
+      }
+      // صورة البروفايل: بنرجّعها من النسخة المنشورة بس لو فيها صورة فعلًا.
+      // القيمة الفاضية ممكن توصل من نسخة ناقصة أو جهاز فقد صورته المحلية،
+      // فممنمسحش الصورة المحلية السليمة بسببها — مسح الصورة بيتم محليًا
+      // بس لما الدكتور يشيلها بنفسه (ووقتها النشر بيبعت القيمة الفاضية
+      // للمرضى عادي).
+      if (doc.containsKey('photoBase64')) {
+        final photoBytes =
+            ProfilePhotoHelper.decode(doc['photoBase64']?.toString());
+        if (photoBytes != null) {
+          await box.put('photo:$key', photoBytes);
+          wrote = true;
+        }
       }
       if (wrote && remoteStamp.isNotEmpty) {
         await box.put(markerKey, remoteStamp);

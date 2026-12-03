@@ -6,6 +6,7 @@ import '../../../../core/services/file_picker_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../../auth/models/user_model.dart';
 import '../../models/patient_model.dart';
+import '../medical_record_logic/medical_record_cubit.dart';
 import 'patient_profile_state.dart';
 
 class PatientProfileCubit extends Cubit<PatientProfileState> {
@@ -145,6 +146,8 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
       final profile = state.profile;
       if (profile == null) return null;
       await _save(profile.copyWith(photoPath: file.path));
+      // نشر الصورة الجديدة عشان تظهر للدكتور في سجل المريض.
+      MedicalRecordsCubit.pushToFirestore();
       return 'تم تحديث الصورة';
     } catch (_) {
       return 'تعذر اختيار الصورة';
@@ -156,6 +159,8 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
     final profile = state.profile;
     if (profile == null) return;
     await _save(profile.copyWith(clearPhoto: true));
+    // شيل الصورة من سجل المريض المنشور كمان.
+    MedicalRecordsCubit.pushToFirestore();
   }
 
   /// Clears the session (role + token) only. The patient data saved in Hive
