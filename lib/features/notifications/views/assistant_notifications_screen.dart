@@ -1,7 +1,8 @@
- import 'package:flutter/material.dart';
+  import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/storage/hive_service.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_background.dart';
@@ -18,10 +19,18 @@ class AssistantNotificationsScreen extends StatelessWidget {
 
   final String assistantId;
 
+  /// المساعدة بتتابع قناة عيادة دكتورها ('doctor:<uid بتاعه>') — تنبيهات
+  /// العيادة (مكان اتفتح لقائمة الانتظار وغيره) بتتبعت على القناة دي عشان
+  /// توصل لها وللدكتور بس. لو مفيش ربط ← قناتها القديمة.
+  String get _channel {
+    final docId = HiveService.assistantDoctorId?.trim() ?? '';
+    return docId.isNotEmpty ? 'doctor:$docId' : 'assistant:$assistantId';
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => NotificationsCubit()..load('assistant:$assistantId'),
+      create: (_) => NotificationsCubit()..load(_channel),
       child: BlocListener<NotificationsCubit, NotificationsState>(
         // رسالة التوست (تحديد الكل كمقروء، تنفيذ الإجراء...)
         listenWhen: (p, c) => p.messageId != c.messageId && c.message != null,

@@ -14,6 +14,7 @@ class QueueEntryModel extends Equatable {
     this.visitType = 'كشف جديد',
     this.fee = 0,
     this.startedAt,
+    this.patientId,
   });
 
   final int number;
@@ -23,6 +24,10 @@ class QueueEntryModel extends Equatable {
   final String visitType;
   final int fee;
   final DateTime? startedAt; // وقت دخوله للكشف
+
+  /// حساب المريض (uid) لو التذكرة جاية من حجز بحد مسجل دخوله: الروشتة
+  /// ونتيجة الكشف والسجل الطبي بيتقفلوا على الحساب ده.
+  final String? patientId;
 
   /// نفس المريض بشكل QueueTicketModel المشترك (لـ QueueTicketTile).
   QueueTicketModel get ticket => QueueTicketModel(
@@ -36,6 +41,7 @@ class QueueEntryModel extends Equatable {
         visitType: visitType,
         fee: fee,
         startedAt: startedAt ?? this.startedAt,
+        patientId: patientId,
       );
 
   factory QueueEntryModel.fromMap(Map m) {
@@ -50,6 +56,7 @@ class QueueEntryModel extends Equatable {
       visitType: j['visit_type'] as String? ?? 'كشف جديد',
       fee: j['fee'] as int? ?? 0,
       startedAt: j['started_at'] == null ? null : DateTime.parse(j['started_at'] as String),
+      patientId: j['patientId']?.toString(),
     );
   }
 
@@ -61,10 +68,11 @@ class QueueEntryModel extends Equatable {
         'visit_type': visitType,
         'fee': fee,
         'started_at': startedAt?.toIso8601String(),
+        if (patientId != null) 'patientId': patientId,
       };
 
   @override
-  List<Object?> get props => [number, patientName, state, payment, visitType, fee, startedAt];
+  List<Object?> get props => [number, patientName, state, payment, visitType, fee, startedAt, patientId];
 }
 
 /// طابور اليوم كله. كل العمليات (دخول، إنهاء، غياب...) دوال نقية بترجّع

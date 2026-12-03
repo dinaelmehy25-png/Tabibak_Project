@@ -49,16 +49,37 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
     return 'غداً - ${_days[d.weekday - 1]} ${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} ${d.year}';
   }
 
+  /// الطلبات اللي تخص دكتور المساعدة دي بس: طلب عليه doctorId بيظهر للمساعدة
+  /// المرتبطة بنفس الدكتور فقط. الطلبات القديمة من غير doctorId، ولو مفيش
+  /// دكتور مرتبط بالحساب، بتفضل ظاهرة (زي السلوك القديم).
+  static List<BookingApprovalModel> _mine(List<BookingApprovalModel> all) {
+    final my = ClinicSyncService.queueDoctorKey(HiveService.assistantDoctorId);
+    if (my == 'clinic') return all;
+    return [
+      for (final r in all)
+        if ((r.doctorId?.trim() ?? '').isEmpty ||
+            ClinicSyncService.queueDoctorKey(r.doctorId) == my)
+          r,
+    ];
+  }
+
+  /// كل الطلبات المخزنة ما عدا اللي بتتشال دلوقتي: الطلبات بتاعة دكاترة تانيين
+  /// بتفضل في المخزن زي ما هي (المساعدة مبتشوفهاش ومبتمسحهاش).
+  static List<BookingApprovalModel> _keepExcept(Set<int> removedIds) => [
+        for (final r in BookingApprovalModel.load() ?? const <BookingApprovalModel>[])
+          if (!removedIds.contains(r.id)) r,
+      ];
+
   Future<void> load() async {
     emit(const BookingApprovalLoading());
     try {
-      final requests = BookingApprovalModel.load() ?? const [];
+      final requests = _mine(BookingApprovalModel.load() ?? const []);
       emit(BookingApprovalLoaded(requests: requests, tomorrow: _tomorrow));
       // أي طلب جديد (من جهاز المريض مثلاً عن طريق المزامنة) يظهر لوحده
       _sub ??= HiveService.box(HiveService.appointments)
           .watch(key: 'cash_approval_requests')
           .listen((_) {
-        if (!isClosed) _emit(BookingApprovalModel.load() ?? const []);
+        if (!isClosed) _emit(_mine(BookingApprovalModel.load() ?? const []));
       });
     } catch (_) {
       emit(const BookingApprovalFailure('تعذر تحميل طلبات الحجز'));
@@ -83,7 +104,11 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
   Future<void> _notifyPatient(BookingApprovalModel r,
           {required bool accepted, int? queueNumber}) =>
       NotificationsCubit.addTo(
-        'patient:me',
+        // قناة المريض صاحب الطلب بالظبط (patientKey = 'patient:<uid>').
+        // الطلبات القديمة من غير patientKey ← القناة المشتركة القديمة.
+        (r.patientKey != null && r.patientKey!.isNotEmpty)
+            ? r.patientKey!
+            : 'patient:me',
         NotificationModel(
           id: 'booking-${r.id}-${DateTime.now().millisecondsSinceEpoch}',
           kind: accepted
@@ -105,13 +130,22 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
         ),
       );
 
+  /// uid المريض صاحب الطلب من patientKey ('patient:<uid>') — بيتخزن على
+  /// التذكرة عشان الروشتة ونتيجة الكشف والسجل يتقفلوا على حسابه.
+  static String? _patientIdOf(BookingApprovalModel r) {
+    final k = r.patientKey?.trim() ?? '';
+    if (!k.startsWith('patient:')) return null;
+    final id = k.substring(8);
+    return (id.isEmpty || id == 'me') ? null : id;
+  }
+
   /// قبول طلب واحد وتأكيد موعده: المريض يدخل الطابور المشترك (كاش)،
   /// والإشعار بيأكد الموعد على جهازه برقم الطابور.
   Future<String> accept(int id) async {
     final r = _requests.where((x) => x.id == id).firstOrNull;
     if (r == null) return 'تعذر تحميل الطلبات';
     final rest = _requests.where((x) => x.id != id).toList();
-    await BookingApprovalModel.saveAll(rest);
+    await BookingApprovalModel.saveAll(_keepExcept({id}));
     final number = await ClinicSyncService.enqueuePatientRemote(
       patientName: r.name,
       payment: 'cash',
@@ -119,6 +153,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
       fee: r.price,
       doctorKey: ClinicSyncService.queueDoctorKey(r.doctorId),
       dateIso: r.dateIso,
+      patientId: _patientIdOf(r),
     );
     await _notifyPatient(r, accepted: true, queueNumber: number);
     _emit(rest);
@@ -129,7 +164,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
   Future<String> acceptAll() async {
     final shown = _requests;
     if (shown.isEmpty) return 'لا توجد طلبات';
-    await BookingApprovalModel.saveAll(const []);
+    await BookingApprovalModel.saveAll(_keepExcept({for (final r in shown) r.id}));
     for (final r in shown) {
       final number = await ClinicSyncService.enqueuePatientRemote(
         patientName: r.name,
@@ -138,6 +173,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
         fee: r.price,
         doctorKey: ClinicSyncService.queueDoctorKey(r.doctorId),
         dateIso: r.dateIso,
+        patientId: _patientIdOf(r),
       );
       await _notifyPatient(r, accepted: true, queueNumber: number);
     }
@@ -150,7 +186,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
     final r = _requests.where((x) => x.id == id).firstOrNull;
     if (r == null) return 'تعذر تحميل الطلبات';
     final rest = _requests.where((x) => x.id != id).toList();
-    await BookingApprovalModel.saveAll(rest);
+    await BookingApprovalModel.saveAll(_keepExcept({id}));
     await _notifyPatient(r, accepted: false);
     _emit(rest);
     return 'أُرسل الاعتذار إلى ${r.name}';
@@ -158,7 +194,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
 
   /// إعادة تحميل الطلبات من المخزن (زرار حالة «مفيش طلبات»).
   Future<void> reseed() async {
-    _emit(BookingApprovalModel.load() ?? const []);
+    _emit(_mine(BookingApprovalModel.load() ?? const []));
   }
 
   @override
