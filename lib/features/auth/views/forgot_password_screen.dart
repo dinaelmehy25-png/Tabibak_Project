@@ -10,8 +10,8 @@ import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/auth_custom_text_field.dart';
 import '../../../core/widgets/custom_button.dart';
-import '../cubits/auth_cubit.dart';
-import '../cubits/auth_state.dart';
+import '../cubits/password_logic/password_cubit.dart';
+import '../cubits/password_logic/password_state.dart';
 import 'check_email_screen.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -36,10 +36,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   void _sendCode() {
     if (!_formKey.currentState!.validate()) return;
 
-    final cubit = context.read<AuthCubit>();
+    final cubit = context.read<PasswordCubit>();
 
     // نتجاهل الضغط المتكرر أثناء الإرسال
-    if (cubit.state is AuthLoading) return;
+    if (cubit.state is PasswordLoading) return;
 
     FocusScope.of(context).unfocus();
 
@@ -53,12 +53,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final isSmallWidth = MediaQuery.of(context).size.width < 360;
     final horizontalPadding = isSmallWidth ? 20.0 : 32.0;
 
-    return BlocListener<AuthCubit, AuthState>(
+    return BlocListener<PasswordCubit, PasswordState>(
       listenWhen: (_, __) => route?.isCurrent ?? false,
       listener: (context, state) {
-        if (state is AuthResetEmailSent) {
+        if (state is PasswordResetEmailSent) {
           Get.to(() => CheckEmailScreen(email: state.email));
-        } else if (state is AuthFailure) {
+        } else if (state is PasswordFailure) {
           AppToast.show(context, state.message);
         }
       },
@@ -185,9 +185,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         mainAxisSize: MainAxisSize.min,
                         spacing: 16,
                         children: [
-                          BlocBuilder<AuthCubit, AuthState>(
+                          BlocBuilder<PasswordCubit, PasswordState>(
                             builder: (context, state) {
-                              final loading = state is AuthLoading;
+                              final loading = state is PasswordLoading;
 
                               return CustomButton(
                                 label: 'إرسال الرابط',

@@ -10,8 +10,8 @@ import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/custom_button.dart';
-import '../cubits/auth_cubit.dart';
-import '../cubits/auth_state.dart';
+import '../cubits/password_logic/password_cubit.dart';
+import '../cubits/password_logic/password_state.dart';
 
 class CheckEmailScreen extends StatefulWidget {
   const CheckEmailScreen({
@@ -67,10 +67,10 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
   }
 
   void _resend() {
-    final cubit = context.read<AuthCubit>();
+    final cubit = context.read<PasswordCubit>();
 
     // نتجاهل الضغط المتكرر أثناء الإرسال
-    if (cubit.state is AuthLoading) return;
+    if (cubit.state is PasswordLoading) return;
 
     // التايمر هيبدأ لما الإرسال ينجح (في الـ listener)
     cubit.forgotPassword(widget.email);
@@ -89,14 +89,14 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
     final horizontalPadding = isSmallWidth ? 20.0 : 32.0;
     final canResend = _seconds <= 0;
 
-    return BlocListener<AuthCubit, AuthState>(
+    return BlocListener<PasswordCubit, PasswordState>(
       listenWhen: (_, __) => route?.isCurrent ?? false,
       listener: (context, state) {
-        if (state is AuthResetEmailSent) {
+        if (state is PasswordResetEmailSent) {
           _startTimer();
 
           AppToast.show(context, 'تم إرسال الرابط مرة أخرى');
-        } else if (state is AuthFailure) {
+        } else if (state is PasswordFailure) {
           AppToast.show(context, state.message);
         }
       },

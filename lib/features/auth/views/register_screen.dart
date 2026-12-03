@@ -18,8 +18,8 @@ import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/auth_custom_text_field.dart';
 import '../../../core/widgets/social_buttons_row.dart';
 import '../models/register_request.dart';
-import '../cubits/auth_cubit.dart';
-import '../cubits/auth_state.dart';
+import '../cubits/register_logic/register_cubit.dart';
+import '../cubits/register_logic/register_state.dart';
 import 'account_type_screen.dart';
 import 'terms_and_conditions_screen.dart';
 
@@ -44,7 +44,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _licenseController = TextEditingController();
   final _experienceController = TextEditingController();
 
-  late final AuthCubit _cubit;
+  late final RegisterCubit _cubit;
 
   String? _gender;
   String? _specialty;
@@ -107,7 +107,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void initState() {
     super.initState();
     // نحفظ الـ cubit هنا لأن context.read مينفعش في dispose
-    _cubit = context.read<AuthCubit>();
+    _cubit = context.read<RegisterCubit>();
   }
 
   @override
@@ -135,7 +135,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     try {
       final user = await context
-          .read<AuthCubit>()
+          .read<RegisterCubit>()
           .startGoogleRegistration();
 
       if (user == null) return;
@@ -171,7 +171,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     try {
       final user = await context
-          .read<AuthCubit>()
+          .read<RegisterCubit>()
           .startFacebookRegistration();
 
       if (user == null) return;
@@ -256,9 +256,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // تحديد طريقة التسجيل
     try {
       if (_isGoogleSignUp) {
-        await context.read<AuthCubit>().registerWithGoogle(request);
+        await context.read<RegisterCubit>().registerWithGoogle(request);
       } else {
-        await context.read<AuthCubit>().register(request);
+        await context.read<RegisterCubit>().register(request);
       }
     } finally {
       _setBusy(false);
@@ -447,22 +447,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         _termsRow(),
 
                         // Sign up button
-                        BlocConsumer<AuthCubit, AuthState>(
+                        BlocConsumer<RegisterCubit, RegisterState>(
                           listenWhen: (_, __) =>
                           route?.isCurrent ?? false,
                           listener: (context, state) {
-                            if (state is AuthFailure) {
+                            if (state is RegisterFailure) {
                               AppToast.show(context, state.message);
-                            } else if (state is AuthPendingApproval) {
+                            } else if (state is RegisterPendingApproval) {
                               _completed = true;
                               _showPendingDialog();
-                            } else if (state is AuthSuccess) {
+                            } else if (state is RegisterSuccess) {
                               _completed = true;
                               Get.offAll(() => state.user.role.homeScreen);
                             }
                           },
                           builder: (context, state) {
-                            final loading = state is AuthLoading;
+                            final loading = state is RegisterLoading;
 
                             return CustomButton(
                               label: 'إنشاء حساب',
@@ -479,9 +479,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
 
                         // Social buttons
-                        BlocBuilder<AuthCubit, AuthState>(
+                        BlocBuilder<RegisterCubit, RegisterState>(
                           builder: (context, state) {
-                            final loading = state is AuthLoading;
+                            final loading = state is RegisterLoading;
 
                             return SocialButtonsRow(
                               onGoogle: loading ? null : _googleRegister,

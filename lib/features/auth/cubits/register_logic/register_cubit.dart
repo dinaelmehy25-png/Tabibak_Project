@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -7,16 +6,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
-import '../../../core/constants/user_role.dart';
-import '../../../core/services/clinic_sync_service.dart';
-import '../../../core/storage/hive_service.dart';
-import '../../doctor/models/doctor_publish_model.dart';
-import '../models/login_request.dart';
-import '../models/register_request.dart';
-import '../models/user_model.dart';
-import 'auth_state.dart';
+import '../../../../core/constants/user_role.dart';
+import '../../models/register_request.dart';
+import '../../models/user_model.dart';
+import '../auth_messages.dart';
+import '../auth_session_helper.dart';
+import 'register_state.dart';
 
 // رسالة خطأ مخصصة
 class _Msg implements Exception {
@@ -25,21 +21,22 @@ class _Msg implements Exception {
   final String text;
 }
 
-class AuthCubit extends Cubit<AuthState> {
-  AuthCubit({
+class RegisterCubit extends Cubit<RegisterState> {
+  RegisterCubit({
     FirebaseAuth? auth,
     FirebaseFirestore? db,
     Dio? dio,
+    AuthSessionHelper? session,
   })  : _auth = auth ?? FirebaseAuth.instance,
         _db = db ?? FirebaseFirestore.instance,
         _dio = dio ?? Dio(),
-        super(const AuthInitial());
+        _session = session ?? AuthSessionHelper(auth: auth, db: db),
+        super(const RegisterInitial());
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
   final Dio _dio;
-
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  final AuthSessionHelper _session;
 
   // حساب التسجيل الاجتماعي (Google/Facebook) اللي startXRegistration رجّعه
   // ولسه ملوش ملف شخصي. الإلغاء مربوط بنفس الـ uid ده بس.
@@ -59,159 +56,7 @@ class AuthCubit extends Cubit<AuthState> {
   static const String _uploadPreset = 'tabibak_cards';
 
   // لازم يكون مش const عشان نفس الرسالة مرتين ورا بعض تتعرض تاني
-  void _fail(String message) => emit(AuthFailure(message));
-
-  /// طلب دكتور رفضه الأدمن (reviewStatus == rejected) أو حساب أوقفه الأدمن
-  /// (reviewStatus == suspended): رسالة مع السبب المحفوظ. null يعني مش
-  /// مرفوض ولا موقوف، فيفضل عرض «قيد المراجعة» زي ما هو.
-  /// بتتستخدم في الدخول العادي وجوجل وفيسبوك.
-  String? _rejectionMessage(Map<String, dynamic> data) {
-    final status = data['reviewStatus'];
-    if (status != 'rejected' && status != 'suspended') return null;
-    final r = data['rejectionReason'];
-    final reason = r is String ? r.trim() : '';
-    final head = status == 'suspended'
-        ? 'تم إيقاف حسابك من الإدارة.'
-        : 'تم رفض طلب انضمامك.';
-    return reason.isEmpty ? head : '$head\nالسبب: $reason';
-  }
-
-  // ---------------- تسجيل الدخول العادي ----------------
-
-  Future<void> login(LoginRequest req) async {
-    emit(const AuthLoading());
-
-    try {
-      final cred = await _auth.signInWithEmailAndPassword(
-        email: req.email.trim(),
-        password: req.password,
-      );
-
-      final firebaseUser = cred.user;
-
-      if (firebaseUser == null) {
-        _fail('تعذر تسجيل الدخول');
-        return;
-      }
-
-      // قراءة من السيرفر صراحة: غياب المستند لازم يتأكد من السيرفر مش من الكاش
-      final snap = await _db
-          .collection('users')
-          .doc(firebaseUser.uid)
-          .get(const GetOptions(source: Source.server));
-
-      if (!snap.exists) {
-        await _auth.signOut();
-
-        _fail(
-          'تسجيل هذا الحساب لم يكتمل. تواصل مع فريق التطبيق لمراجعة الحساب.',
-        );
-        return;
-      }
-
-      final user = UserModel.fromMap(snap.data()!);
-
-      if (!user.isApproved) {
-        await _auth.signOut();
-
-        final rejected = _rejectionMessage(snap.data()!);
-        if (rejected != null) {
-          _fail(rejected);
-          return;
-        }
-
-        emit( AuthPendingApproval());
-        return;
-      }
-
-      await _saveSession(user, remember: req.remember);
-
-      emit(AuthSuccess(user));
-    } on FirebaseAuthException catch (e) {
-      debugPrint('login FirebaseAuthException: ${e.code}');
-      _fail(_authMessage(e.code));
-    } catch (e) {
-      debugPrint('login error: $e');
-      _fail('حدث خطأ، يُرجى المحاولة مرة أخرى');
-    }
-  }
-
-  // ---------------- تسجيل الدخول باستخدام Google ----------------
-
-  Future<void> loginWithGoogle({bool remember = true}) async {
-    emit(const AuthLoading());
-
-    try {
-      final googleUser = await _googleSignIn.signIn();
-
-      if (googleUser == null) {
-        emit(const AuthInitial());
-        return;
-      }
-
-      final googleAuth = await googleUser.authentication;
-
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final userCredential = await _auth.signInWithCredential(credential);
-
-      final firebaseUser = userCredential.user;
-
-      if (firebaseUser == null) {
-        throw Exception('Google authentication failed');
-      }
-
-      final snap = await _db
-          .collection('users')
-          .doc(firebaseUser.uid)
-          .get(const GetOptions(source: Source.server));
-
-      if (!snap.exists) {
-        // حساب Auth بدون ملف شخصي (القراءة من السيرفر): منمسحوش تلقائيًا.
-        // بنخرّج الجلسة بس، وتقدر تكمّل بإنشاء حساب بنفس مزوّد الدخول
-        // (startXRegistration بيرجع لنفس الحساب ويكمّل الملف الشخصي).
-        if (!await _endAuthSession(
-            'لا يوجد حساب مسجل بهذا البريد. يُرجى إنشاء حساب جديد أولاً')) {
-          return;
-        }
-
-        _fail('لا يوجد حساب مسجل بهذا البريد. يُرجى إنشاء حساب جديد أولاً');
-        return;
-      }
-
-      final user = UserModel.fromMap(snap.data()!);
-
-      if (!user.isApproved) {
-        final rejected = _rejectionMessage(snap.data()!);
-
-        if (!await _endAuthSession(
-            rejected ?? 'لا يزال حسابك قيد المراجعة من الإدارة.')) {
-          return;
-        }
-
-        if (rejected != null) {
-          _fail(rejected);
-          return;
-        }
-
-        emit( AuthPendingApproval());
-        return;
-      }
-
-      await _saveSession(user, remember: remember);
-
-      emit(AuthSuccess(user));
-    } on FirebaseAuthException catch (e) {
-      debugPrint('loginWithGoogle FirebaseAuthException: ${e.code}');
-      _fail(_authMessage(e.code));
-    } catch (e) {
-      debugPrint('loginWithGoogle error: $e');
-      _fail('حدث خطأ أثناء تسجيل الدخول بجوجل، حاول مرة أخرى');
-    }
-  }
+  void _fail(String message) => emit(RegisterFailure(message));
 
   // ---------------- تسجيل الدخول باستخدام Facebook ----------------
 
@@ -223,7 +68,7 @@ class AuthCubit extends Cubit<AuthState> {
     );
 
     if (result.status == LoginStatus.cancelled) {
-      emit(const AuthInitial());
+      emit(const RegisterInitial());
       return null;
     }
 
@@ -247,67 +92,10 @@ class AuthCubit extends Cubit<AuthState> {
     return firebaseUser;
   }
 
-  Future<void> loginWithFacebook({bool remember = true}) async {
-    emit(const AuthLoading());
-
-    try {
-      final firebaseUser = await _signInWithFacebook('loginWithFacebook');
-
-      if (firebaseUser == null) return;
-
-      final snap = await _db
-          .collection('users')
-          .doc(firebaseUser.uid)
-          .get(const GetOptions(source: Source.server));
-
-      if (!snap.exists) {
-        // حساب Auth بدون ملف شخصي (القراءة من السيرفر): منمسحوش تلقائيًا.
-        // بنخرّج الجلسة بس، وتقدر تكمّل بإنشاء حساب بنفس مزوّد الدخول
-        // (startXRegistration بيرجع لنفس الحساب ويكمّل الملف الشخصي).
-        if (!await _endAuthSession(
-            'لا يوجد حساب مسجل بهذا الحساب. يُرجى إنشاء حساب جديد أولاً')) {
-          return;
-        }
-
-        _fail('لا يوجد حساب مسجل بهذا الحساب. يُرجى إنشاء حساب جديد أولاً');
-        return;
-      }
-
-      final user = UserModel.fromMap(snap.data()!);
-
-      if (!user.isApproved) {
-        final rejected = _rejectionMessage(snap.data()!);
-
-        if (!await _endAuthSession(
-            rejected ?? 'لا يزال حسابك قيد المراجعة من الإدارة.')) {
-          return;
-        }
-
-        if (rejected != null) {
-          _fail(rejected);
-          return;
-        }
-
-        emit( AuthPendingApproval());
-        return;
-      }
-
-      await _saveSession(user, remember: remember);
-
-      emit(AuthSuccess(user));
-    } on FirebaseAuthException catch (e) {
-      debugPrint('loginWithFacebook FirebaseAuthException: ${e.code}');
-      _fail(_authMessage(e.code));
-    } catch (e) {
-      debugPrint('loginWithFacebook error: $e');
-      _fail('حدث خطأ أثناء تسجيل الدخول بفيسبوك، حاول مرة أخرى');
-    }
-  }
-
   // ---------------- إنشاء حساب جديد بالإيميل ----------------
 
   Future<void> register(RegisterRequest req) async {
-    emit(const AuthLoading());
+    emit(const RegisterLoading());
 
     User? created;
 
@@ -367,7 +155,7 @@ class AuthCubit extends Cubit<AuthState> {
       // أو كود المساعد غلط، الـ Rules بترفض الـ batch كله (permission-denied).
       final batch = _db.batch();
       batch.set(_db.collection('users').doc(created.uid), user.toMap());
-      batch.set(_emailReservationRef(user.email), {'uid': created.uid});
+      batch.set(_session.emailReservationRef(user.email), {'uid': created.uid});
       if (req.role == UserRole.assistant && invite != null) {
         _addAssistantLink(batch, created.uid, user, invite);
       }
@@ -388,13 +176,13 @@ class AuthCubit extends Cubit<AuthState> {
       if (!user.isApproved) {
         await _auth.signOut();
 
-        emit( AuthPendingApproval());
+        emit( RegisterPendingApproval());
         return;
       }
 
-      await _saveSession(user);
+      await _session.saveSession(user);
 
-      emit(AuthSuccess(user));
+      emit(RegisterSuccess(user));
     } on _Msg catch (e) {
       _fail(await _failedRegistrationMessage(created, profileSaved, e.text));
     } on FirebaseAuthException catch (e) {
@@ -402,7 +190,7 @@ class AuthCubit extends Cubit<AuthState> {
       _fail(await _failedRegistrationMessage(
         created,
         profileSaved,
-        _authMessage(e.code),
+        authMessage(e.code),
       ));
     } catch (e) {
       debugPrint('register error: $e');
@@ -417,13 +205,13 @@ class AuthCubit extends Cubit<AuthState> {
   // ---------------- بدء التسجيل باستخدام Google ----------------
 
   Future<User?> startGoogleRegistration() async {
-    emit(const AuthLoading());
+    emit(const RegisterLoading());
 
     try {
-      final googleUser = await _googleSignIn.signIn();
+      final googleUser = await _session.googleSignIn.signIn();
 
       if (googleUser == null) {
-        emit(const AuthInitial());
+        emit(const RegisterInitial());
         return null;
       }
 
@@ -460,12 +248,12 @@ class AuthCubit extends Cubit<AuthState> {
 
       _pendingSocialUid = firebaseUser.uid;
 
-      emit(const AuthInitial());
+      emit(const RegisterInitial());
 
       return firebaseUser;
     } on FirebaseAuthException catch (e) {
       debugPrint('startGoogleRegistration FirebaseAuthException: ${e.code}');
-      _fail(_authMessage(e.code));
+      _fail(authMessage(e.code));
       return null;
     } catch (e) {
       debugPrint('startGoogleRegistration error: $e');
@@ -491,7 +279,7 @@ class AuthCubit extends Cubit<AuthState> {
   /// نفس startGoogleRegistration. بعدها كمّلي التسجيل بنفس registerWithGoogle
   /// (اسمها قديم لكنها شغالة على أي حساب Firebase مسجل دخول حالياً).
   Future<User?> startFacebookRegistration() async {
-    emit(const AuthLoading());
+    emit(const RegisterLoading());
 
     try {
       final firebaseUser = await _signInWithFacebook('startFacebookRegistration');
@@ -516,12 +304,12 @@ class AuthCubit extends Cubit<AuthState> {
 
       _pendingSocialUid = firebaseUser.uid;
 
-      emit(const AuthInitial());
+      emit(const RegisterInitial());
 
       return firebaseUser;
     } on FirebaseAuthException catch (e) {
       debugPrint('startFacebookRegistration FirebaseAuthException: ${e.code}');
-      _fail(_authMessage(e.code));
+      _fail(authMessage(e.code));
       return null;
     } catch (e) {
       debugPrint('startFacebookRegistration error: $e');
@@ -538,7 +326,7 @@ class AuthCubit extends Cubit<AuthState> {
     final u = _auth.currentUser;
 
     if (u == null) {
-      await _signOutProviders();
+      await _session.signOutProviders();
       return;
     }
 
@@ -584,7 +372,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   /// حالة الكتابة الفعلية بتتتبّع في [_profileCommitted] مش في القيمة المرجعة.
   Future<void> _registerSocialProfile(RegisterRequest req) async {
-    emit(const AuthLoading());
+    emit(const RegisterLoading());
 
     try {
       final created = _auth.currentUser;
@@ -657,7 +445,7 @@ class AuthCubit extends Cubit<AuthState> {
       // (+ ربط المساعد بالطبيب ومسح الدعوة) في batch واحد.
       final batch = _db.batch();
       batch.set(_db.collection('users').doc(created.uid), user.toMap());
-      batch.set(_emailReservationRef(user.email), {'uid': created.uid});
+      batch.set(_session.emailReservationRef(user.email), {'uid': created.uid});
       if (req.role == UserRole.assistant && invite != null) {
         _addAssistantLink(batch, created.uid, user, invite);
       }
@@ -681,17 +469,17 @@ class AuthCubit extends Cubit<AuthState> {
           return;
         }
 
-        emit( AuthPendingApproval());
+        emit( RegisterPendingApproval());
         return;
       }
 
-      await _saveSession(user);
+      await _session.saveSession(user);
 
-      emit(AuthSuccess(user));
+      emit(RegisterSuccess(user));
       return;
     } on FirebaseAuthException catch (e) {
       debugPrint('registerWithGoogle FirebaseAuthException: ${e.code}');
-      _fail(_socialFailureMessage(_authMessage(e.code)));
+      _fail(_socialFailureMessage(authMessage(e.code)));
     } catch (e) {
       debugPrint('registerWithGoogle error: $e');
       _fail(_socialFailureMessage(
@@ -700,138 +488,20 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  // ---------------- استعادة كلمة المرور ----------------
-
-  Future<void> forgotPassword(String email) async {
-    emit(const AuthLoading());
-
-    try {
-      await _auth.sendPasswordResetEmail(email: email.trim());
-
-      emit(AuthResetEmailSent(email));
-    } on FirebaseAuthException catch (e) {
-      debugPrint('forgotPassword FirebaseAuthException: ${e.code}');
-      _fail(_authMessage(e.code, forgot: true));
-    } catch (e) {
-      debugPrint('forgotPassword error: $e');
-      _fail('حدث خطأ، يُرجى المحاولة مرة أخرى');
-    }
-  }
-
-  // ---------------- تسجيل الخروج ----------------
-
-  /// بترجع true لو الجلسة اتقفلت فعلاً ومسح البيانات المحلية نجح.
-  /// فشل Google/Facebook (جلسات المزوّد) بيتسجّل بس ومبيمنعش باقي الخطوات.
-  /// فشل Firebase signOut أو مسح Hive فشل حقيقي: بنبعت AuthFailure ومبنقولش
-  /// "خرجنا" (مفيش AuthInitial) لأن ده كان هيبقى كدب.
-  ///
-  /// ضغطتين ورا بعض بيشاركوا نفس العملية (مفيش خروج مرتين ولا حالتين متداخلتين).
-  Future<bool> logout() =>
-      _logoutInFlight ??= _logoutOnce().whenComplete(() => _logoutInFlight = null);
-
-  Future<bool>? _logoutInFlight;
-
-  Future<bool> _logoutOnce() async {
-    var sessionEnded = true;
-    var localWiped = true;
-
-    try {
-      await _auth.signOut();
-    } catch (e) {
-      sessionEnded = false;
-      debugPrint('logout auth.signOut: $e');
-    }
-
-    await _signOutProviders();
-
-    // نرجّع الـ listeners للمفاتيح العامة ('me') بعد الخروج.
-    unawaited(ClinicSyncService.restart());
-
-    try {
-      await HiveService.logout();
-    } catch (e) {
-      localWiped = false;
-      debugPrint('logout HiveService.logout: $e');
-    }
-
-    if (!sessionEnded) {
-      _fail('تعذر تسجيل الخروج. تأكد من الاتصال وحاول مرة أخرى.');
-      return false;
-    }
-
-    if (!localWiped) {
-      _fail('تم تسجيل الخروج لكن تعذر مسح بيانات الجلسة من الجهاز.');
-      return false;
-    }
-
-    emit(const AuthInitial());
-    return true;
-  }
-
-  // ---------------- دوال مساعدة ----------------
-
   /// بعد التسجيل الاجتماعي: لو الملف الشخصي اتكتب فعلاً مينفعش نقول للمستخدمة
   /// تعيد التسجيل، لأن إعادة المحاولة هتلاقي الحساب موجود.
   String _socialFailureMessage(String base) => _profileCommitted
       ? 'تم إنشاء الحساب لكن حدث خطأ بعد الحفظ. جرّب تسجيل الدخول بنفس طريقة الدخول.'
       : base;
 
-  /// بتقفل جلسة Firebase وبتمسح الجلسة المحلية (Hive) قبل ما نعرض نتيجة
-  /// (في انتظار الموافقة / الحساب موجود / مفيش ملف شخصي). المسح بيتم دايمًا،
-  /// مش بس لما الخروج يفشل، عشان دور أو بروفايل قديم من جلسة سابقة ميفضلش.
-  /// لو أي واحد منهم فشل: AuthFailure بنفس الرسالة + سبب الفشل، ومبنعرضش
-  /// النتيجة كأن الخروج حصل. بترجع false لو لازم الدالة المنادية تقف.
+  /// بيحوّل نتيجة الأداة المشتركة لـ RegisterFailure ويرجع false لو لازم الدالة تقف.
   Future<bool> _endAuthSession(String resultMessage) async {
-    final signedOut = await _clearGoogleSession();
+    final error = await _session.endAuthSession(resultMessage);
 
-    var wiped = true;
-    try {
-      await HiveService.logout();
-    } catch (e) {
-      wiped = false;
-      debugPrint('_endAuthSession HiveService.logout: $e');
-    }
+    if (error == null) return true;
 
-    if (signedOut && wiped) return true;
-
-    _fail(
-      '$resultMessage\n'
-          '${signedOut ? 'تعذر مسح بيانات الجلسة من الجهاز، حاول مرة أخرى.' : 'تعذر تسجيل الخروج من الحساب، حاول مرة أخرى.'}',
-    );
+    _fail(error);
     return false;
-  }
-
-  /// خروج من Auth ثم من جلسات Google و Facebook (من غير مسح الحساب).
-  /// بترجع true لو Firebase signOut نجح. فشل جلسات المزوّد بيتسجّل بس.
-  /// الاستخدام من الحالات اللي بتعرض نتيجة: عن طريق [_endAuthSession].
-  Future<bool> _clearGoogleSession() async {
-    var ok = true;
-
-    try {
-      await _auth.signOut();
-    } catch (e) {
-      ok = false;
-      debugPrint('_clearGoogleSession auth.signOut: $e');
-    }
-
-    await _signOutProviders();
-
-    return ok;
-  }
-
-  /// جلسات المزوّدين (Google/Facebook) بس، كل واحدة مستقلة عن التانية.
-  Future<void> _signOutProviders() async {
-    try {
-      await _googleSignIn.signOut();
-    } catch (e) {
-      debugPrint('google signOut: $e');
-    }
-
-    try {
-      await FacebookAuth.instance.logOut();
-    } catch (e) {
-      debugPrint('facebook logOut: $e');
-    }
   }
 
   /// يمسح حساب Auth لو ملوش مستند في users، وبعدها يخرج.
@@ -852,7 +522,7 @@ class AuthCubit extends Cubit<AuthState> {
     // اللي فوق، يبقى مش بتاعنا نخرّجه.
     final current = _auth.currentUser;
     if (current == null || current.uid == u.uid) {
-      await _clearGoogleSession();
+      await _session.clearGoogleSession();
     }
   }
 
@@ -910,48 +580,6 @@ class AuthCubit extends Cubit<AuthState> {
     return res.data['secure_url'] as String;
   }
 
-  // ---------------- حفظ بيانات الجلسة في Hive ----------------
-
-  Future<void> _saveSession(
-      UserModel user, {
-        bool remember = true,
-      }) async {
-    await HiveService.saveRole(user.role);
-    await HiveService.saveRemember(remember);
-    // الاسم بيتحفظ لكل الأدوار (بيتستخدم في الهوم وفي اسم الدكتور بالدعوة)
-    await HiveService.saveProfile(name: user.name);
-
-    await HiveService.box(HiveService.users).put(user.uid, user.toMap());
-
-    await _backfillEmailReservation(user);
-
-    // المساعد: نحفظ الطبيب المرتبط بيه محليًا (فشل القراءة مش بيوقف الدخول)
-    if (user.role == UserRole.assistant) {
-      try {
-        final snap = await _db.collection('assistants').doc(user.uid).get();
-        final d = snap.data();
-        if (d != null) {
-          await HiveService.saveAssistantDoctor(
-            doctorId: (d['doctorId'] ?? '').toString(),
-            doctorName: (d['doctorName'] ?? '').toString(),
-          );
-        }
-      } catch (e) {
-        debugPrint('assistant link read skipped: $e');
-      }
-    }
-
-    // الدكتور: نسحب بروفايله وجدوله المنشورين من Firestore، عشان لو دخل
-    // من جهاز جديد يلاقي بياناته (فشلها صامت ومش بيوقف الدخول).
-    if (user.role == UserRole.doctor) {
-      unawaited(DoctorPublishModel.pull());
-    }
-
-    // الـ listeners اتوصلت قبل الدخول بالمفاتيح القديمة ('me'): بنعيد
-    // تشغيلها عشان استعلامات المريض وقنوات الإشعارات تتقفل على الـ uid.
-    unawaited(ClinicSyncService.restart());
-  }
-
   // ---------------- دعوات المساعدين ----------------
 
   static const _noInviteMsg =
@@ -989,44 +617,4 @@ class AuthCubit extends Cubit<AuthState> {
         .collection('assistant_invites')
         .doc(user.email.trim().toLowerCase()));
   }
-
-  // ---------------- حجز الإيميل (emails/{email}) ----------------
-
-  // مفتاح الحجز: الإيميل بحروف صغيرة بعد التقليم. أي إيميل فيه "/" مش
-  // بيشتغل كمسار، فالتسجيل بيفشل بدل ما يتكتب غلط.
-  DocumentReference<Map<String, dynamic>> _emailReservationRef(String email) =>
-      _db.collection('emails').doc(email.trim().toLowerCase());
-
-  // الحسابات القديمة (قبل الحجز) بتحجز إيميلها أول ما صاحبها يدخل.
-  // permission-denied معناها الإيميل محجوز لحساب تاني أو الحجز موجود
-  // أصلاً، وفي الحالتين مفيش حاجة تتعمل. أي خطأ تاني مش بيوقف الدخول.
-  Future<void> _backfillEmailReservation(UserModel user) async {
-    try {
-      await _emailReservationRef(user.email).set({'uid': user.uid});
-    } catch (e) {
-      debugPrint('email reservation backfill skipped: $e');
-    }
-  }
-
-  // ---------------- تحويل أخطاء Firebase ----------------
-
-  String _authMessage(String code, {bool forgot = false}) => switch (code) {
-    'user-not-found' when forgot =>
-    'لا يوجد حساب بهذا البريد الإلكتروني',
-    'invalid-credential' ||
-    'user-not-found' ||
-    'wrong-password' =>
-    'البريد الإلكتروني أو كلمة المرور غير صحيحة',
-    'email-already-in-use' => 'هذا البريد الإلكتروني مسجل بالفعل',
-    'account-exists-with-different-credential' =>
-    'هذا البريد مسجل بطريقة دخول أخرى',
-    'weak-password' => 'كلمة المرور ضعيفة',
-    'invalid-email' => 'البريد الإلكتروني غير صحيح',
-    'user-disabled' => 'تم إيقاف هذا الحساب',
-    'operation-not-allowed' => 'طريقة الدخول هذه غير مفعّلة حالياً',
-    'network-request-failed' => 'لا يوجد اتصال بالإنترنت',
-    'too-many-requests' =>
-    'تم إجراء محاولات عديدة، يُرجى الانتظار قليلًا',
-    _ => 'حدث خطأ، يُرجى المحاولة مرة أخرى',
-  };
 }
