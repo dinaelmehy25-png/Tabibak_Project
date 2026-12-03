@@ -180,6 +180,12 @@ class ConsultationCubit extends Cubit<ConsultationState> {
     final outcome = <String, dynamic>{
       'id': 'c-${_now().millisecondsSinceEpoch}',
       'doctorId': FirebaseAuth.instance.currentUser?.uid ?? 'me',
+      // حساب المريض (uid) لو التذكرة من حجز مسجل: النتيجة بتتقفل عليه.
+      // الأرقام المؤقتة ('q-..') والديمو مش حسابات، فمبتوصلش حد.
+      if (!c.patient.id.startsWith('q-') &&
+          !c.patient.id.startsWith('demo') &&
+          !c.patient.id.startsWith('p-'))
+        'patientId': c.patient.id,
       'patientId': ended.patient.id,
       'patientName': ended.patient.name,
       'startedAt': ended.startedAt.toIso8601String(),
