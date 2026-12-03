@@ -82,7 +82,11 @@ class ConsultationModel extends Equatable {
       id: 'q-${c.number}',
       startedAt: c.startedAt ?? DateTime.now(),
       patient: ConsultationPatientModel(
-        id: 'q-${c.number}',
+        // id المريض = حسابه (uid) لو التذكرة جاية من حجز مسجل، وإلا رقم
+        // التذكرة المؤقت — السجل الطبي والروشتة بيتقفلوا على الحساب لو موجود.
+        id: (c.patientId != null && c.patientId!.isNotEmpty)
+            ? c.patientId!
+            : 'q-${c.number}',
         name: c.patientName,
         age: demoPatient.age,
         gender: demoPatient.gender,

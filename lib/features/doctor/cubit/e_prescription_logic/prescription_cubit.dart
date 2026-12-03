@@ -218,8 +218,9 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
       // الإرسال الفعلي للمريض (Firestore + إشعار).
       unawaited(ClinicSyncService.pushPrescription(sent.toMap()));
       final medicines = sent.namedMedicines.map((m) => m.name).join('، ');
+      // الإشعار بيتقفل على حساب المريض صاحب الروشتة (uid)، مش قناة مشتركة.
       unawaited(NotificationsCubit.addTo(
-        ClinicSyncService.patientKey,
+        'patient:${sent.patientId}',
         NotificationModel(
           id: 'rx-${sent.id}',
           kind: NotificationKind.prescription,
