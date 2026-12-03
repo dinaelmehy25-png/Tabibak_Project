@@ -21,7 +21,7 @@ import '../../../core/widgets/section_card.dart';
 import '../cubit/edit_doctor_profile_logic/edit_doctor_profile_cubit.dart';
 import '../models/edit_doctor_profile/doctor_profile_model.dart';
 import 'doctor_navigation.dart';
-import '../../auth/cubits/auth_cubit.dart';
+import '../../auth/cubits/session_logic/session_cubit.dart';
 import '../../auth/views/login_screen.dart';
 
 enum _PhotoAction { gallery, camera, remove }
@@ -389,7 +389,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
   }
 
   Future<void> _logout() async {
-    final ok = await context.read<AuthCubit>().logout();
+   final ok = await context.read<SessionCubit>().logout();
     if (!mounted) return;
     if (ok) Get.offAll(() => const LoginScreen());
   }
