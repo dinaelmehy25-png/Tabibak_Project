@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:tabibak/features/auth/views/register_screen.dart';
 
 import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/account_type_card.dart';
 import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/custom_button.dart';
-import 'register_screen.dart';
 
 enum AccountType { patient, doctor, assistant }
 

@@ -11,8 +11,8 @@ import '../../../core/widgets/auth_custom_text_field.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/social_buttons_row.dart';
 import '../models/login_request.dart';
-import '../cubits/auth_cubit.dart';
-import '../cubits/auth_state.dart';
+import '../cubits/login_logic/login_cubit.dart';
+import '../cubits/login_logic/login_state.dart';
 import 'account_type_screen.dart';
 import 'forgot_password_screen.dart';
 
@@ -43,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     FocusScope.of(context).unfocus();
 
-    context.read<AuthCubit>().login(
+    context.read<LoginCubit>().login(
       LoginRequest(
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -54,12 +54,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // تسجيل الدخول باستخدام Google
   void _googleLogin() {
-    context.read<AuthCubit>().loginWithGoogle(remember: _remember);
+    context.read<LoginCubit>().loginWithGoogle(remember: _remember);
   }
 
   // تسجيل الدخول باستخدام Facebook
   void _facebookLogin() {
-    context.read<AuthCubit>().loginWithFacebook(remember: _remember);
+    context.read<LoginCubit>().loginWithFacebook(remember: _remember);
   }
 
   @override
@@ -168,19 +168,19 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
 
                         // Login button + Auth listener
-                        BlocConsumer<AuthCubit, AuthState>(
+                        BlocConsumer<LoginCubit, LoginState>(
                           listenWhen: (_, __) => route?.isCurrent ?? false,
                           listener: (context, state) {
-                            if (state is AuthFailure) {
+                            if (state is LoginFailure) {
                               AppToast.show(context, state.message);
-                            } else if (state is AuthPendingApproval) {
+                            } else if (state is LoginPendingApproval) {
                               AppToast.show(context, 'لا يزال حسابك قيد المراجعة');
-                            } else if (state is AuthSuccess) {
+                            } else if (state is LoginSuccess) {
                               Get.offAll(() => state.user.role.homeScreen);
                             }
                           },
                           builder: (context, state) {
-                            final loading = state is AuthLoading;
+                            final loading = state is LoginLoading;
 
                             return CustomButton(
                               label: 'تسجيل الدخول',
@@ -197,9 +197,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
 
                         // Social buttons
-                        BlocBuilder<AuthCubit, AuthState>(
+                        BlocBuilder<LoginCubit, LoginState>(
                           builder: (context, state) {
-                            final loading = state is AuthLoading;
+                            final loading = state is LoginLoading;
 
                             return SocialButtonsRow(
                               onGoogle: loading ? null : _googleLogin,
