@@ -536,9 +536,7 @@ class ClinicSyncService {
       {String? forPatientKey}) async {
     if (!_ready) return;
     try {
-      await _db!
-          .doc('$_patientRecordsPath/${forPatientKey ?? patientKey}')
-          .set({
+      await _db!.doc('$_patientRecordsPath/${forPatientKey ?? patientKey}').set({
         'notes': notes,
         'updatedAt': DateTime.now().toIso8601String(),
       }, SetOptions(merge: true));
@@ -639,7 +637,8 @@ class ClinicSyncService {
           'started_at': null,
           // حساب المريض (uid) لو متاح: الروشتة ونتيجة الكشف والسجل الطبي
           // بيتقفلوا عليه، فميوصلوش لمريض تاني.
-          if (patientId != null && patientId.isNotEmpty) 'patientId': patientId,
+          if (patientId != null && patientId.isNotEmpty)
+            'patientId': patientId,
         });
 
         // لو مفيش «تالي»، أول واحد في الانتظار ياخد مكانه
