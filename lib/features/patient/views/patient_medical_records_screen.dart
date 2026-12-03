@@ -19,6 +19,8 @@ import '../cubit/medical_record_logic/medical_record_cubit.dart';
 import '../cubit/medical_record_logic/medical_record_state.dart'
     show MedicalRecordsState, MedicalRecordsStatus, RecordSort;
 import 'patient_navigation.dart';
+import '../../notifications/views/patient_notifications_screen.dart'
+    show PatientPrescriptionView;
 
 /// السجل الطبي والتحاليل
 class PatientMedicalRecordsScreen extends StatelessWidget {
@@ -176,6 +178,11 @@ class _RecordsViewState extends State<_RecordsView> {
   /// open an illustrative preview, like the design.
   void _preview(BuildContext context, MedicalRecordModel r) {
     final path = r.filePath;
+    // مستند روشتة جاي من الدكتور (id = rx-<id>): يفتح الروشتة الحقيقية
+    if (path == null && r.id.startsWith('rx-')) {
+      PatientPrescriptionView.open(r.id.substring(3));
+      return;
+    }
     if (path == null) {
       PatientNavigation.openDocumentPreview(r);
       return;
@@ -184,11 +191,7 @@ class _RecordsViewState extends State<_RecordsView> {
       AppToast.show(context, 'الملف لم يعد موجوداً على الجهاز');
       return;
     }
-    if (r.fileType == RecordFileType.pdf) {
-      // TODO: PDF preview needs a package (later).
-      AppToast.show(context, 'معاينة ملفات PDF غير متاحة حالياً');
-      return;
-    }
+    // PDF بيتعرض جوه DocumentPreviewScreen بـ pdfx، والصور زي ما هي
     PatientNavigation.openDocumentPreview(r);
   }
 
@@ -531,13 +534,6 @@ class _RecordCard extends StatelessWidget {
                 onPressed: onShare,
                 icon:
                     const Icon(Icons.ios_share, color: AppColors.textSecondary),
-              ),
-              IconButton(
-                // TODO: download needs the backend (or a package) — later.
-                onPressed: () =>
-                    AppToast.show(context, 'تنزيل الملف متاح بعد ربط السيرفر'),
-                icon: const Icon(Icons.file_download_outlined,
-                    color: AppColors.textSecondary),
               ),
               IconButton(
                 onPressed: onDelete,

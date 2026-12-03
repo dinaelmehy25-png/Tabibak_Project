@@ -3,7 +3,6 @@ import 'package:tabibak/core/storage/hive_service.dart';
 
 import 'booking_ result_model_demo/booking_demo.dart';
 import 'doctor_directory_model.dart';
-import 'fake_doctors.dart';
 
 /// الدكاترة المنشورين من Firestore (بروفايل + جدول مواعيد).
 /// بيتزامنوا لحظيًا في Hive عن طريق ClinicSyncService (مفتاح published_doctors).
@@ -72,10 +71,11 @@ class PublishedDoctorsModel {
         photoBytes: ProfilePhotoHelper.decode(d['photoBase64']?.toString()),
       );
 
-  /// دليل الأطباء: المنشور من Firestore، وإلا الديمو.
+  /// دليل الأطباء: المنشور من Firestore بس. لو مفيش دكتور منشور بيرجّع قايمة
+  /// فاضية (الشاشات بتعرض «لا يوجد أطباء») — الدكاترة الوهميين اتخفوا.
   static List<DoctorModel> directoryDoctors() {
     final list = docs();
-    if (list.isEmpty) return fakeDoctors;
+    if (list.isEmpty) return const <DoctorModel>[];
     return [for (var i = 0; i < list.length; i++) _toDoctorModel(list[i], i)];
   }
 

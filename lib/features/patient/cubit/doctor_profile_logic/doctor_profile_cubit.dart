@@ -11,9 +11,8 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
 
   void loadProfile(String doctorId) {
     // الدكتور مش موجود (اتشال من النشر مثلًا): رسالة خطأ بدل ما نفتح دكتور تاني
-    final exists =
-        PublishedDoctorsModel.directoryDoctorById(doctorId) != null ||
-            fakeDoctors.any((d) => d.id == doctorId);
+    // (الدكاترة الوهميين مبقوش بيتفتحوا: دكتور مش منشور = غير متاح)
+    final exists = PublishedDoctorsModel.directoryDoctorById(doctorId) != null;
     if (!exists) {
       emit(state.copyWith(
         status: DoctorProfileStatus.error,

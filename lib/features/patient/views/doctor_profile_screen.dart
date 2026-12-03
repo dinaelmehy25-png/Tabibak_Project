@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
@@ -8,7 +7,6 @@ import '../cubit/doctor_profile_logic/doctor_profile_state.dart'
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
-import '../../../core/widgets/app_toast.dart';
 import '../models/doctor_model.dart';
 import '../cubit/doctor_profile_logic/doctor_profile_cubit.dart';
 import 'patient_navigation.dart';
@@ -45,7 +43,6 @@ class DoctorProfileScreen extends StatelessWidget {
               return _Content(
                 profile: state.profile!,
                 tab: state.tabIndex,
-                isFavorite: state.isFavorite,
               );
             },
           ),
@@ -58,19 +55,17 @@ class DoctorProfileScreen extends StatelessWidget {
 class _Content extends StatelessWidget {
   final DoctorProfileModel profile;
   final int tab;
-  final bool isFavorite;
 
   const _Content({
     required this.profile,
     required this.tab,
-    required this.isFavorite,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _TopBar(doctorId: profile.id, isFavorite: isFavorite),
+        const _TopBar(),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(20),
@@ -79,14 +74,10 @@ class _Content extends StatelessWidget {
               const SizedBox(height: 16),
               _StatsGrid(profile: profile),
               const SizedBox(height: 16),
-              _Tabs(
-                  selected: tab,
-                  reviewsCount: profile.reviewsCount,
-                  showCount: profile.hasVerifiedStats),
+              _Tabs(selected: tab),
               const SizedBox(height: 16),
               if (tab == 0) _AboutTab(profile: profile),
               if (tab == 1) _ClinicTab(profile: profile),
-              if (tab == 2) _ReviewsTab(profile: profile),
             ],
           ),
         ),
@@ -143,35 +134,10 @@ class _CircleIcon extends StatelessWidget {
   }
 }
 
-class _Stars extends StatelessWidget {
-  final int rating;
-  final double size;
-
-  const _Stars({required this.rating, this.size = 16});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: List.generate(
-        5,
-        (i) => Icon(
-          Icons.star,
-          size: size,
-          color: i < rating ? AppColors.primary : AppColors.primarySoft,
-        ),
-      ),
-    );
-  }
-}
-
 // ───────────────────────── Top bar ─────────────────────────
 
 class _TopBar extends StatelessWidget {
-  final String doctorId;
-  final bool isFavorite;
-
-  const _TopBar({required this.doctorId, required this.isFavorite});
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) {
@@ -199,30 +165,9 @@ class _TopBar extends StatelessWidget {
               ),
             ),
           ),
-          // Bookmark = add / remove from favourites (saved in Hive).
-          _CircleIcon(
-            icon: isFavorite ? Icons.bookmark : Icons.bookmark_border,
-            onTap: () {
-              context.read<DoctorProfileCubit>().toggleFavorite();
-              AppToast.show(
-                context,
-                isFavorite ? 'أُزيل من المفضلة' : 'أُضيف إلى المفضلة',
-              );
-            },
-          ),
-          const SizedBox(width: 8),
-          // Copies the doctor's link (like the design).
-          // TODO(backend): use the real doctor page link when it exists.
-          _CircleIcon(
-            icon: Icons.ios_share,
-            onTap: () async {
-              await Clipboard.setData(
-                  ClipboardData(text: 'https://tabibak.app/doctors/$doctorId'));
-              if (context.mounted) {
-                AppToast.show(context, 'تم نسخ رابط الطبيب');
-              }
-            },
-          ),
+          // مكان فاضي بعرض زرار الرجوع عشان العنوان يفضل في النص
+          // (زراري المفضلة والمشاركة اتشالوا).
+          const SizedBox(width: 44),
         ],
       ),
     );
@@ -305,56 +250,6 @@ class _ProfileCard extends StatelessWidget {
               color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.star, color: AppColors.primary, size: 18),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${profile.rating}',
-                      style: const TextStyle(
-                        fontFamily: AppTextStyles.fontAr,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '(${profile.reviewsCount} تقييم)',
-                      style: const TextStyle(
-                        fontFamily: AppTextStyles.fontAr,
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              GestureDetector(
-                onTap: () => context.read<DoctorProfileCubit>().changeTab(2),
-                child: const Text(
-                  'عرض التقييمات ➔',
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.fontAr,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -382,11 +277,12 @@ class _StatsGrid extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(
+            const Expanded(
               child: _StatCard(
                 emoji: '⏱️',
-                label: 'مدة الانتظار',
-                value: '~${profile.waitMinutes} دقيقة',
+                // الحضور قبل الموعد (مش مدة انتظار)
+                label: 'الحضور قبل الموعد',
+                value: '15 دقيقة',
               ),
             ),
           ],
@@ -482,22 +378,14 @@ class _StatCard extends StatelessWidget {
 
 class _Tabs extends StatelessWidget {
   final int selected;
-  final int reviewsCount;
 
-  /// عدد التقييمات بيظهر في اسم التبويب بس لما يكون عدد موثوق (ديمو).
-  final bool showCount;
-
-  const _Tabs(
-      {required this.selected,
-      required this.reviewsCount,
-      this.showCount = true});
+  const _Tabs({required this.selected});
 
   @override
   Widget build(BuildContext context) {
     final titles = [
       'عن الطبيب',
       'العنوان والعيادة',
-      showCount ? 'التقييمات ($reviewsCount)' : 'التقييمات'
     ];
     return Container(
       padding: const EdgeInsets.all(6),
@@ -686,193 +574,6 @@ class _ClinicTab extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-// ───────────────────────── Tab 2: Reviews ─────────────────────────
-
-class _ReviewsTab extends StatelessWidget {
-  final DoctorProfileModel profile;
-
-  const _ReviewsTab({required this.profile});
-
-  @override
-  Widget build(BuildContext context) {
-    // الدكتور المنشور (الحقيقي): مفيش تقييمات وهمية — حالة فاضية صادقة
-    if (!profile.hasVerifiedStats) {
-      return const _Card(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
-          child: Center(
-            child: Text(
-              'لا توجد تقييمات معروضة لهذا الطبيب بعد',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontAr,
-                fontSize: 14,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    return Column(
-      children: [
-        _Card(
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  children: [5, 4, 3, 2, 1].map((star) {
-                    final percent = profile.ratingPercents[star] ?? 0;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 32,
-                            child: Text(
-                              '$percent%',
-                              style: const TextStyle(
-                                fontFamily: AppTextStyles.fontAr,
-                                fontSize: 11,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: LinearProgressIndicator(
-                                value: percent / 100,
-                                minHeight: 8,
-                                color: AppColors.primary,
-                                backgroundColor: AppColors.offBackground,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.star,
-                              size: 14, color: AppColors.primary),
-                          const SizedBox(width: 4),
-                          Text(
-                            '$star',
-                            style: const TextStyle(
-                              fontFamily: AppTextStyles.fontAr,
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Column(
-                children: [
-                  Text(
-                    '${profile.rating}',
-                    style: const TextStyle(
-                      fontFamily: AppTextStyles.fontAr,
-                      fontSize: 40,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  _Stars(rating: profile.rating.round(), size: 18),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${profile.reviewsCount} تقييم',
-                    style: const TextStyle(
-                      fontFamily: AppTextStyles.fontAr,
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        ...profile.reviews.map(
-          (review) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _ReviewCard(review: review),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ReviewCard extends StatelessWidget {
-  final ReviewModel review;
-
-  const _ReviewCard({required this.review});
-
-  @override
-  Widget build(BuildContext context) {
-    return _Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: AppColors.primary,
-                child: Text(
-                  review.name.characters.first,
-                  style: const TextStyle(
-                    fontFamily: AppTextStyles.fontAr,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      review.name,
-                      style: const TextStyle(
-                        fontFamily: AppTextStyles.fontAr,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    _Stars(rating: review.rating, size: 14),
-                  ],
-                ),
-              ),
-              Text(
-                review.timeAgo,
-                style: const TextStyle(
-                  fontFamily: AppTextStyles.fontAr,
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            review.comment,
-            style: const TextStyle(
-              fontFamily: AppTextStyles.fontAr,
-              fontSize: 14,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
