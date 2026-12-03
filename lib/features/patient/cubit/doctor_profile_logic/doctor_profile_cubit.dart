@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/storage/hive_service.dart';
 import '../../models/doctor_model.dart';
 import '../../models/fake_doctors.dart';
 import '../../models/published_doctors_model.dart';
@@ -25,25 +24,10 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
     emit(state.copyWith(
       status: DoctorProfileStatus.loaded,
       profile: _fakeProfile(doctorId),
-      isFavorite: HiveService.getFavoriteDoctorIds().contains(doctorId),
     ));
   }
 
   void changeTab(int index) => emit(state.copyWith(tabIndex: index));
-
-  /// Bookmark icon: adds / removes the doctor from the favourites in Hive
-  /// (the same favourites as the heart on the Home page).
-  Future<void> toggleFavorite() async {
-    final profile = state.profile;
-    if (profile == null) return;
-
-    final favorites = HiveService.getFavoriteDoctorIds();
-    final isFavorite = !favorites.remove(profile.id);
-    if (isFavorite) favorites.add(profile.id);
-
-    emit(state.copyWith(isFavorite: isFavorite));
-    await HiveService.saveFavoriteDoctorIds(favorites);
-  }
 
   /// Builds the profile from the published doctor (Firestore) when found,
   /// otherwise from the shared fake doctors list.
