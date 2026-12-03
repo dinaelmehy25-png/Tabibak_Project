@@ -7,6 +7,7 @@ import '../../cubit/appointments_cubit_state/appointments_cubit.dart';
 import '../../cubit/bookin_cuibt_state/booking_cubit.dart';
 import '../../cubit/bookin_cuibt_state/booking_state.dart';
 import '../appointmemt_model_demo/appointment_model.dart';
+import '../published_doctors_model.dart';
 import '../slot_hold_model.dart';
 
 class BookingAppointmentModel {
@@ -103,6 +104,8 @@ class BookingAppointmentModel {
           dateText: state.selectedDate,
           timeText: state.selectedTime ?? defaultTimeLabel,
           consultationFee: state.totalAmount,
+          doctorId: d.id,
+          dateIso: PublishedDoctorsModel.dateIsoFor(state.selectedDate),
         );
 
     final persistedModel = buildDraftModel(state, id: appointmentId, doctor: d);
@@ -156,6 +159,8 @@ class BookingAppointmentModel {
       consultationFee: state.totalAmount,
       statusText: 'بانتظار تأكيد العيادة',
       primaryButtonText: 'بانتظار التأكيد',
+      doctorId: d.id,
+      dateIso: PublishedDoctorsModel.dateIsoFor(state.selectedDate),
     );
 
     final profileName = HiveService.getPatientProfile()?.fullName.trim();
@@ -178,6 +183,10 @@ class BookingAppointmentModel {
       'doctorName': d.name,
       'date': state.selectedDate,
       'patientKey': ClinicSyncService.patientKey,
+      // دكتور الموعد وتاريخه ISO — المساعد بيستخدمهم عشان التذكرة تدخل
+      // طابور الدكتور ده في يوم الموعد (مش طابور عيادة واحد مشترك).
+      'doctorId': d.id,
+      'dateIso': PublishedDoctorsModel.dateIsoFor(state.selectedDate),
     });
     await box.put('cash_approval_requests', requests);
     await ClinicSyncService.pushBookingRequests(requests);
@@ -214,6 +223,8 @@ class BookingAppointmentModel {
           : 'مريض',
       if (uid.isNotEmpty) 'patientId': uid,
       'doctorName': d.name,
+      // uid الدكتور: المساعدة المرتبطة بيه بس هي اللي بتشوف الطلب ده
+      if (d.id.isNotEmpty) 'doctorId': d.id,
       'date': state.selectedDate,
       'consultationType': state.consultationType,
       'joinedAt': DateTime.now().toIso8601String(),

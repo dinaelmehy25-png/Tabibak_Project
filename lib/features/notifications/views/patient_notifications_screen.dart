@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
+import 'package:tabibak/core/services/clinic_sync_service.dart';
+import 'package:tabibak/core/storage/hive_service.dart';
+import 'package:tabibak/features/doctor/models/e_prescription/prescription_model.dart';
 import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
 import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 import 'package:tabibak/features/patient/models/published_doctors_model.dart';
@@ -15,7 +18,7 @@ class PatientAlertsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => NotificationsCubit()..load('patient:me'),
+      create: (_) => NotificationsCubit()..load(ClinicSyncService.patientKey),
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
@@ -103,15 +106,19 @@ class PatientAlertsScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.2),
+                    // زرار الرجوع (كان شكل بس من غير ضغط)
+                    GestureDetector(
+                      onTap: () => Get.back(),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withOpacity(0.2),
+                        ),
+                        child: const Icon(Icons.chevron_right_rounded,
+                            color: Colors.white, size: 22),
                       ),
-                      child: const Icon(Icons.chevron_right_rounded,
-                          color: Colors.white, size: 22),
                     ),
                   ],
                 ),
@@ -302,7 +309,13 @@ class PatientAlertsScreen extends StatelessWidget {
       fontFamily: 'Cairo',
     );
     return GestureDetector(
-      onTap: () => cubit.markRead(n.id),
+      onTap: () {
+        cubit.markRead(n.id);
+        // إشعار الروشتة: يفتح الروشتة كاملة (الأدوية والتحاليل)
+        if (n.kind == NotificationKind.prescription) {
+          PatientPrescriptionView.open(n.data['prescriptionId']?.toString());
+        }
+      },
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(16.0),
@@ -431,4 +444,151 @@ class PatientAlertsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+// ───────────────────── عرض الروشتة للمريض ─────────────────────
+
+/// الروشتة كاملة للمريض (قراءة بس): الأدوية بتفاصيلها (الجرعة، قبل/بعد
+/// الأكل، المدة، ملاحظات) + التحاليل المطلوبة + التشخيص والنصيحة. البيانات
+/// من box الروشتات في Hive ('rx:<id>') اللي بيملاه ClinicSyncService لما
+/// الروشتة توصل من Firestore.
+class PatientPrescriptionView extends StatelessWidget {
+  const PatientPrescriptionView({super.key, required this.rx});
+
+  final PrescriptionModel? rx;
+
+  static const _teal = Color(0xFF1B7A7E);
+  static const _dark = Color(0xFF113F42);
+
+  /// يفتح الروشتة بالـ id. لو لسه مش موصلة الجهاز بيظهر رسالة بدل شاشة فاضية.
+  static void open(String? prescriptionId) {
+    PrescriptionModel? rx;
+    final id = prescriptionId?.trim() ?? '';
+    if (id.isNotEmpty) {
+      try {
+        final raw = HiveService.box(HiveService.prescriptions).get('rx:$id');
+        if (raw is Map) {
+          rx = PrescriptionModel.fromMap(Map<String, dynamic>.from(raw));
+        }
+      } catch (_) {}
+    }
+    Get.to(() => PatientPrescriptionView(rx: rx));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = rx;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF4F8F8),
+        appBar: AppBar(
+          backgroundColor: _teal,
+          foregroundColor: Colors.white,
+          title: const Text('الروشتة الإلكترونية',
+              style:
+                  TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold)),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => Get.back(),
+          ),
+        ),
+        body: r == null
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'الروشتة لسه مش متاحة على جهازك. افتح التطبيق مع النت وجرب تاني.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontFamily: 'Cairo', color: _dark),
+                  ),
+                ),
+              )
+            : _content(r),
+      ),
+    );
+  }
+
+  Widget _content(PrescriptionModel r) {
+    final meds = r.namedMedicines;
+    final tests = r.selectedTests;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _card([
+          _title(r.doctorName),
+          if (r.doctorTitle.trim().isNotEmpty) _line(r.doctorTitle),
+          _line('التاريخ: ${r.dateLabel}'),
+          _line('المريض: ${r.patientName}'),
+          if (r.diagnosis.trim().isNotEmpty) _line('التشخيص: ${r.diagnosis}'),
+        ]),
+        const SizedBox(height: 12),
+        _section('الأدوية'),
+        if (meds.isEmpty) _card([_line('لا توجد أدوية')]),
+        for (final m in meds)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _card([
+              _title('💊 ${m.name}'),
+              _line('الجرعة: ${m.frequency}'),
+              _line('التوقيت: ${m.meal}'),
+              _line('المدة: ${m.durationLabel}'),
+              if (m.notes.trim().isNotEmpty) _line('ملاحظات: ${m.notes}'),
+            ]),
+          ),
+        if (tests.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          _section('التحاليل والأشعة المطلوبة'),
+          _card([for (final t in tests) _line(t.label)]),
+        ],
+        if (r.advice.trim().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _section('نصيحة الدكتور'),
+          _card([_line(r.advice)]),
+        ],
+      ],
+    );
+  }
+
+  Widget _section(String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(t,
+            style: const TextStyle(
+                color: _teal,
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Cairo')),
+      );
+
+  Widget _title(String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(t,
+            style: const TextStyle(
+                color: _dark,
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Cairo')),
+      );
+
+  Widget _line(String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(t,
+            style: const TextStyle(
+                color: _dark,
+                fontSize: 13.5,
+                fontFamily: 'Cairo',
+                height: 1.5)),
+      );
+
+  Widget _card(List<Widget> children) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFD5E8E8)),
+        ),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: children),
+      );
 }

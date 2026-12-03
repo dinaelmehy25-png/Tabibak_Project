@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
@@ -24,6 +25,8 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
     String statusText = 'بانتظار الدفع',
     String primaryButtonText = 'أكمل الدفع',
     int? statusColorValue,
+    String? doctorId,
+    String? dateIso,
   }) async {
     final current = HiveService.getUpcomingAppointments();
     final id = DateTime.now().millisecondsSinceEpoch.toString();
@@ -42,6 +45,13 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
       'hasQueue': false,
       'primaryButtonText': primaryButtonText,
       'consultationFee': consultationFee,
+      // دكتور الموعد وتاريخه ISO (لو متوفرين) — بيحددوا دوكيومنت الطابور
+      // اللي التذكرة بتدخله بعد الدفع/القبول (طابور الدكتور في يوم الموعد).
+      if (doctorId != null) 'doctorId': doctorId,
+      if (dateIso != null) 'dateIso': dateIso,
+      // حساب المريض صاحب الموعد (uid): بيتقفل عليه الإشعار والروشتة
+      // ونتيجة الكشف والسجل الطبي.
+      'patientId': FirebaseAuth.instance.currentUser?.uid ?? '',
     });
 
     await HiveService.saveUpcomingAppointments(current);
@@ -76,6 +86,10 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
       payment: 'online',
       visitType: 'كشف جديد',
       fee: ((target['consultationFee'] as num?) ?? 0).toInt(),
+      doctorKey:
+          ClinicSyncService.queueDoctorKey(target['doctorId']?.toString()),
+      dateIso: target['dateIso']?.toString(),
+      patientId: target['patientId']?.toString(),
     );
     number ??= current
             .map(asMap)

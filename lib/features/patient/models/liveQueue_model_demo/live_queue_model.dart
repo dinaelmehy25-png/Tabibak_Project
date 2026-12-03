@@ -1,5 +1,6 @@
 import 'package:tabibak/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/patient/models/appointmemt_model_demo/appointment_model.dart';
 import 'live_queue_demo.dart';
@@ -17,6 +18,11 @@ class LiveQueueModel {
   String location;
   String doctorIcon;
 
+  /// طابور مين بنتابع: مفتاح دكتور الموعد (من doctorId المحفوظ على الحجز)،
+  /// وإلا 'clinic' (الطابور المشترك القديم) — حجوزات ما قبل الفصل بتفضل
+  /// شغالة على الطابور المشترك زي ما هي.
+  String queueDoctorKey;
+
   LiveQueueModel({
     required this.isAlertEnabled,
     required this.isDelayed10Min,
@@ -27,6 +33,7 @@ class LiveQueueModel {
     required this.specialty,
     required this.location,
     required this.doctorIcon,
+    this.queueDoctorKey = 'clinic',
   });
 
   // متوسط مدة الكشف وقيمة التأخير (ثوابت تقديرية)
@@ -46,6 +53,8 @@ class LiveQueueModel {
     final model = LiveQueueModel(
       isAlertEnabled: HiveService.getQueueAlertEnabled(),
       isDelayed10Min: HiveService.getQueueDelayed10Min(),
+      queueDoctorKey:
+          ClinicSyncService.queueDoctorKey(fallback?['doctorId']?.toString()),
       doctorName: pick(appt?.doctorName, fallback?['doctorName']?.toString(),
           LiveQueueDemo.defaultDoctorName),
       specialty: pick(appt?.specialty, fallback?['specialty']?.toString(),
@@ -88,9 +97,11 @@ class LiveQueueModel {
   }
 
   /// قراءة طابور النهارده من Hive (بيتزامن مع Firestore عن طريق
-  /// ClinicSyncService، فبيتحدث لحظيًا مع شاشة المساعد).
-  static Map? _queueMap() {
-    final raw = HiveService.box(HiveService.queue).get('today');
+  /// ClinicSyncService، فبيتحدث لحظيًا مع شاشة المساعد). كل دكتور ليه
+  /// كاش لوحده (queueCacheKey)، والطابور المشترك القديم فاضل بمفتاحه.
+  Map? _queueMap() {
+    final raw = HiveService.box(HiveService.queue)
+        .get(ClinicSyncService.queueCacheKey(queueDoctorKey));
     return raw is Map ? raw : null;
   }
 

@@ -3,6 +3,7 @@ import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
 import 'package:tabibak/features/notifications/models/notification_model.dart';
+import '../published_doctors_model.dart';
 import '../slot_hold_model.dart';
 
 class MyAppointmentsModel {
@@ -124,12 +125,18 @@ class MyAppointmentsModel {
       return copy;
     }).toList();
 
+    // المواعيد اللي اتشالت (إلغاء) بتتحذف من Firestore بالـ id بس
+    final prevUpcoming = HiveService.box(HiveService.appointments)
+            .get('my_upcoming_appointments', defaultValue: const []) as List? ??
+        const [];
     await HiveService.saveUpcomingAppointments(serializableUpcoming);
     await HiveService.saveActiveQueues(activeQueues);
     await HiveService.saveCancelledAppointments(cancelledAppointments);
     // نفس التغيير يوصل للدكتور والمساعد (الفشل صامت: النسخة المحلية هي الأساس)
     try {
-      await ClinicSyncService.pushAppointments(serializableUpcoming);
+      await ClinicSyncService.pushAppointments(serializableUpcoming,
+          removed: ClinicSyncService.removedBetween(
+              prevUpcoming, serializableUpcoming));
     } catch (_) {}
   }
 
@@ -154,7 +161,8 @@ class MyAppointmentsModel {
       }
       if (!changed) return;
       await box.put('cash_approval_requests', updated);
-      await ClinicSyncService.pushBookingRequests(updated);
+      await ClinicSyncService.pushBookingRequests(updated,
+          removed: ClinicSyncService.removedBetween(raw, updated));
     } catch (_) {}
   }
 
@@ -201,13 +209,17 @@ class MyAppointmentsModel {
     required String date,
     required String time,
     required bool rescheduled,
+    String doctorId = '',
   }) async {
     if (doctorName.isEmpty || date.isEmpty) return;
     if (!_hasWaitersFor(doctorName, date)) return;
     try {
       final name = _patientName();
       await NotificationsCubit.addTo(
-        'assistant:me',
+        // قناة عيادة الدكتور صاحب المعاد: بتوصل للدكتور والمساعدة بتاعته
+        // بس، مش لكل مساعدة في التطبيق. مواعيد قديمة من غير doctorId ←
+        // القناة المشتركة القديمة.
+        doctorId.isNotEmpty ? 'doctor:$doctorId' : 'assistant:me',
         NotificationModel(
           id: 'slot-freed-$appointmentId-'
               '${DateTime.now().millisecondsSinceEpoch}',
@@ -258,7 +270,12 @@ class MyAppointmentsModel {
     if (appointment['hasQueue'] == true && qn != null) {
       try {
         await ClinicSyncService.removeQueueTicket(
-            number: qn, patientName: _patientName());
+          number: qn,
+          patientName: _patientName(),
+          doctorKey: ClinicSyncService.queueDoctorKey(
+              appointment['doctorId']?.toString()),
+          dateIso: appointment['dateIso']?.toString(),
+        );
       } catch (_) {}
     }
     // لو اليوم ده كان مكتمل/مقفول (عليه قائمة انتظار): بلّغ المساعد
@@ -269,6 +286,7 @@ class MyAppointmentsModel {
       date: _dateOf(appointment),
       time: _timeOf(appointment),
       rescheduled: false,
+      doctorId: safeStr(appointment['doctorId'], ''),
     );
   }
 
@@ -287,9 +305,13 @@ class MyAppointmentsModel {
       final item = upcomingAppointments[index] as Map;
       final oldDate = _dateOf(item);
       final oldTime = _timeOf(item);
+      // تاريخ الموعد القديم ISO قبل التعديل — التذكرة القديمة بتتشال من
+      // دوكيومنت الطابور بتاع اليوم القديم.
+      final oldDateIso = item['dateIso']?.toString();
       item['dateTimeText'] = text;
       item['dateText'] = newDate;
       item['timeText'] = newTime;
+      item['dateIso'] = PublishedDoctorsModel.dateIsoFor(newDate);
       if (item['hasQueue'] != true) {
         // موعد معلق: انقل القفل المؤقت للمعاد الجديد
         final profileName = HiveService.getPatientProfile()?.fullName.trim();
@@ -313,7 +335,12 @@ class MyAppointmentsModel {
         if (oldQn != null) {
           try {
             final removed = await ClinicSyncService.removeQueueTicket(
-                number: oldQn, patientName: _patientName());
+              number: oldQn,
+              patientName: _patientName(),
+              doctorKey: ClinicSyncService.queueDoctorKey(
+                  item['doctorId']?.toString()),
+              dateIso: oldDateIso,
+            );
             if (removed != null) {
               final newNumber = await ClinicSyncService.enqueuePatientRemote(
                 patientName: _patientName(),
@@ -321,6 +348,10 @@ class MyAppointmentsModel {
                 visitType: removed['visit_type']?.toString() ?? 'كشف جديد',
                 fee: (removed['fee'] as num?)?.toInt() ??
                     ((item['consultationFee'] as num?) ?? 0).toInt(),
+                doctorKey: ClinicSyncService.queueDoctorKey(
+                    item['doctorId']?.toString()),
+                dateIso: item['dateIso']?.toString(),
+                patientId: item['patientId']?.toString(),
               );
               if (newNumber != null) {
                 item['queueNumber'] = newNumber;
@@ -341,6 +372,7 @@ class MyAppointmentsModel {
         date: oldDate,
         time: oldTime,
         rescheduled: true,
+        doctorId: safeStr(item['doctorId'], ''),
       );
     }
     await persistAll();
