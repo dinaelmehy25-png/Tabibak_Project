@@ -17,9 +17,10 @@ class PatientHomeState extends Equatable {
   final List<SpecialtyModel> specialties;
   final List<DoctorModel> doctors;
   final String searchQuery;
-  final String? selectedSpecialty;
-  final Set<String> favoriteDoctorIds;
   final String? errorMessage;
+
+  /// عدد الإشعارات غير المقروءة (بادج الجرس في الهيدر).
+  final int unreadNotifications;
 
   /// Patient's full name for "أهلاً بك، …" (null until the profile is saved).
   final String? patientName;
@@ -32,9 +33,8 @@ class PatientHomeState extends Equatable {
     this.specialties = const [],
     this.doctors = const [],
     this.searchQuery = '',
-    this.selectedSpecialty,
-    this.favoriteDoctorIds = const {},
     this.errorMessage,
+    this.unreadNotifications = 0,
     this.patientName,
     this.patientPhotoPath,
   });
@@ -44,10 +44,8 @@ class PatientHomeState extends Equatable {
     List<SpecialtyModel>? specialties,
     List<DoctorModel>? doctors,
     String? searchQuery,
-    String? selectedSpecialty,
-    bool clearSelectedSpecialty = false,
-    Set<String>? favoriteDoctorIds,
     String? errorMessage,
+    int? unreadNotifications,
     bool clearError = false,
     String? patientName,
     String? patientPhotoPath,
@@ -57,11 +55,8 @@ class PatientHomeState extends Equatable {
       specialties: specialties ?? this.specialties,
       doctors: doctors ?? this.doctors,
       searchQuery: searchQuery ?? this.searchQuery,
-      selectedSpecialty: clearSelectedSpecialty
-          ? null
-          : selectedSpecialty ?? this.selectedSpecialty,
-      favoriteDoctorIds: favoriteDoctorIds ?? this.favoriteDoctorIds,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+      unreadNotifications: unreadNotifications ?? this.unreadNotifications,
       patientName: patientName ?? this.patientName,
       patientPhotoPath: patientPhotoPath ?? this.patientPhotoPath,
     );
@@ -73,9 +68,8 @@ class PatientHomeState extends Equatable {
         specialties,
         doctors,
         searchQuery,
-        selectedSpecialty,
-        favoriteDoctorIds,
         errorMessage,
+        unreadNotifications,
         patientName,
         patientPhotoPath,
       ];
