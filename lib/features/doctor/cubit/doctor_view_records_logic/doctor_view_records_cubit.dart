@@ -34,13 +34,10 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
   String get _remoteDocsKey => 'patient_docs_remote:$_patientId';
   String get _remoteNotesKey => 'notes_remote:$_patientId';
 
-  /// مفيش ربط كامل بين حساب المريض وتذكرة الطابور لسه، فأي مريض جاي من
-  /// الطابور (q-N) أو من الديمو بنعرضله سجل المريض المشترك (patient:me) —
-  /// نفس الفكرة المستخدمة في المواعيد والإشعارات.
+  /// مريض جاي من الطابور برقم تذكرة مؤقت (q-N) أو من الديمو ← السجل
+  /// المشترك القديم 'me'. مريض حسابه معروف (uid من التذكرة) ← سجله هو بس.
   static String _recordId(String patientId) =>
-      (patientId == 'demo' || patientId.startsWith('q-'))
-          ? ClinicSyncService.patientKey
-          : patientId;
+      (patientId == 'demo' || patientId.startsWith('q-')) ? 'me' : patientId;
 
   // ── Load ────────────────────────────────────────────────────────────────
   Future<void> load(String patientId) async {
@@ -110,7 +107,9 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
   /// فتح بعد المشاركة حتى لو الـ listener الخلفي ماكانش شغال.
   Future<void> _fetchRemote() async {
     try {
-      final remote = await ClinicSyncService.fetchPatientRecord();
+      // سجل المريض ده بالظبط (patient:<uid> أو patient:me للحالات القديمة)
+      final remote =
+          await ClinicSyncService.fetchPatientRecord(forPatientKey: _patientKey);
       if (remote != null && remote['patient'] is Map) {
         await _box.put(_patientKey,
             Map<String, dynamic>.from(remote['patient'] as Map));
@@ -177,7 +176,8 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
         for (final e in state.notes.entries) '${e.key}': e.value,
       };
       await _box.put(_notesKey, map);
-      unawaited(ClinicSyncService.pushPatientRecordNotes(map));
+      unawaited(ClinicSyncService.pushPatientRecordNotes(map,
+          forPatientKey: _patientKey));
       emit(state.copyWith(
         saved: state.notes.entries
             .where((e) => e.value.trim().isNotEmpty)
