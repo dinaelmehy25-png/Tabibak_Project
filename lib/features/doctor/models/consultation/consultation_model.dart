@@ -73,11 +73,11 @@ class ConsultationModel extends Equatable {
 
   /// الجلسة من طابور اليوم الحقيقي: المريض الحالي هو اللي «جوه الكشف» في
   /// الطابور المشترك، والمريض التالي هو تذكرة «التالي».
-  /// العمر والجنس والمؤشرات الحيوية والروشتة السابقة مش موجودين في الطابور،
-  /// فبيكمّلوا من بيانات الديمو لحد ما السجل الطبي المشترك يتوصل.
+  /// العمر والجنس والمؤشرات الحيوية والروشتة السابقة مش موجودين في الطابور
+  /// ولا في السجل الطبي لسه، فبيفضلوا فاضيين — الشاشة بتخفي اللي مش حقيقي
+  /// بدل ما تعرض بيانات وهمية على مريض حقيقي.
   factory ConsultationModel.fromQueue(QueueControlModel q) {
     final c = q.current!;
-    final demoPatient = ConsultationModel.demo().patient;
     return ConsultationModel(
       id: 'q-${c.number}',
       startedAt: c.startedAt ?? DateTime.now(),
@@ -88,10 +88,6 @@ class ConsultationModel extends Equatable {
             ? c.patientId!
             : 'q-${c.number}',
         name: c.patientName,
-        age: demoPatient.age,
-        gender: demoPatient.gender,
-        vitals: demoPatient.vitals,
-        previousPrescription: demoPatient.previousPrescription,
       ),
       nextPatient: q.next == null
           ? null
@@ -160,18 +156,21 @@ class ConsultationPatientModel extends Equatable {
   const ConsultationPatientModel({
     required this.id,
     required this.name,
-    required this.age,
-    required this.gender,
+    this.age,
+    this.gender,
     this.vitals = const [],
     this.previousPrescription,
   });
 
   final String id;
   final String name;
-  final int age;
 
-  /// "ذكر" / "أنثى".
-  final String gender;
+  /// null = العمر مش معروف (مريض جاي من الطابور والسجل الطبي مش متوصل)،
+  /// والشاشة بتخفي التاج بدل ما تعرض رقم مش حقيقي.
+  final int? age;
+
+  /// "ذكر" / "أنثى" — null = مش معروف، والشاشة بتخفي التاج.
+  final String? gender;
   final List<VitalSignModel> vitals;
   final PreviousPrescriptionModel? previousPrescription;
 
@@ -187,8 +186,8 @@ class ConsultationPatientModel extends Equatable {
       ConsultationPatientModel(
         id: m['id'].toString(),
         name: m['name'] as String? ?? '',
-        age: m['age'] as int? ?? 0,
-        gender: m['gender'] as String? ?? '',
+        age: m['age'] as int?,
+        gender: m['gender'] as String?,
         vitals: ((m['vitals'] as List?) ?? const [])
             .map((e) => VitalSignModel.fromMap(e as Map))
             .toList(),
