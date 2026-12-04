@@ -73,6 +73,31 @@ class _MedicalSessionView extends StatelessWidget {
                           ),
                         ),
                       );
+                    case ConsultationStatus.empty:
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(28),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('لا يوجد مريض داخل الكشف حاليًا',
+                                  style: AppTextStyles.h2),
+                              const SizedBox(height: 8),
+                              Text(
+                                'هيظهر المريض هنا أول ما المساعد يدخّله الكشف.',
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.bodySecondary,
+                              ),
+                              const SizedBox(height: 16),
+                              CustomButton(
+                                label: 'تحديث',
+                                onPressed: () =>
+                                    context.read<ConsultationCubit>().load(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
                     case ConsultationStatus.finished:
                       return _buildFinishedView(context, state);
                     case ConsultationStatus.active:
@@ -417,6 +442,13 @@ class _MedicalSessionView extends StatelessWidget {
             style: AppTextStyles.bodySecondary,
           ),
           const SizedBox(height: 22),
+          if (next != null) ...[
+            CustomButton(
+              label: 'بدء جلسة المريض التالي',
+              onPressed: () => context.read<ConsultationCubit>().load(),
+            ),
+            const SizedBox(height: 12),
+          ],
           CustomButton(
             label: 'عرض الجلسة من جديد',
             onPressed: () => context.read<ConsultationCubit>().reopenSession(),

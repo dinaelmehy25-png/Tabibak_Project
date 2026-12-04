@@ -1,6 +1,6 @@
 part of 'consultation_cubit.dart';
 
-enum ConsultationStatus { loading, active, finished, failure }
+enum ConsultationStatus { loading, active, finished, failure, empty }
 
 class ConsultationState extends Equatable {
   const ConsultationState({

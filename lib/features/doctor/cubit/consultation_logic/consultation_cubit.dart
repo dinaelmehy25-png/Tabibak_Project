@@ -21,7 +21,7 @@ part 'consultation_state.dart';
 /// لو مفيش حد جوه الكشف (الطابور فاضي) بنرجع لبيانات الديمو كـ placeholder.
 class ConsultationCubit extends Cubit<ConsultationState> {
   ConsultationCubit({
-    Future<ConsultationModel> Function()? fetchConsultation,
+    Future<ConsultationModel?> Function()? fetchConsultation,
     DateTime Function()? clock,
   })  : _fetchConsultation = fetchConsultation ?? _fetchFromQueue,
         _now = clock ?? DateTime.now,
@@ -33,25 +33,42 @@ class ConsultationCubit extends Cubit<ConsultationState> {
       FirebaseAuth.instance.currentUser?.uid ?? 'me';
 
   /// الجلسة من طابور اليوم؛ ديمو لو الطابور فاضي أو مفيش حد جوه الكشف.
-  static Future<ConsultationModel> _fetchFromQueue() async {
+  static Future<ConsultationModel?> _fetchFromQueue() async {
     final q = QueueControlModel.load(doctorKey: _doctorKey);
-    if (q == null || q.current == null) return ConsultationModel.demo();
+    if (q == null || q.current == null) return null; // مفيش مريض جوه الكشف
     return ConsultationModel.fromQueue(q);
   }
 
-  final Future<ConsultationModel> Function() _fetchConsultation;
+  final Future<ConsultationModel?> Function() _fetchConsultation;
   final DateTime Function() _now;
   static const _key = 'current';
   Box get _box => HiveService.box(HiveService.consultations);
   Timer? _timer;
+  StreamSubscription<BoxEvent>? _queueSub;
 
   /// ابدئي الجلسة: لو فيه جلسة محفوظة في Hive بنكمّل منها (الملاحظات والروشتة
   /// والتايمر)، وإلا بنجيب جلسة جديدة ونحفظها.
   Future<void> load() async {
     emit(const ConsultationState(status: ConsultationStatus.loading));
     try {
-      final saved = _readSaved();
+      var saved = _readSaved();
+      // الجلسة المحفوظة تتستخدم بس لو لسه شغالة وهي نفس المريض اللي جوه الكشف
+      // في الطابور. غير كده بنبدأ جلسة جديدة للمريض الحالي.
+      if (saved != null) {
+        final q = QueueControlModel.load(doctorKey: _doctorKey);
+        final currentId = q?.current == null ? null : 'q-${q!.current!.number}';
+        if (saved.consultation.isFinished ||
+            saved.consultation.patient.id != currentId) {
+          saved = null;
+        }
+      }
       final c = saved?.consultation ?? await _fetchConsultation();
+      if (c == null) {
+        _timer?.cancel();
+        emit(const ConsultationState(status: ConsultationStatus.empty));
+        _watchQueueForPatient();
+        return;
+      }
       emit(ConsultationState(
         status: c.isFinished
             ? ConsultationStatus.finished
@@ -69,6 +86,21 @@ class ConsultationCubit extends Cubit<ConsultationState> {
         errorMessage: 'تعذّر تحميل بيانات الجلسة',
       ));
     }
+  }
+
+  /// لما الطابور فاضي: أول ما المساعد يدخّل مريض الكشف نحمّل جلسته تلقائي.
+  void _watchQueueForPatient() {
+    _queueSub?.cancel();
+    _queueSub = HiveService.box(HiveService.queue)
+        .watch(key: QueueControlModel.cacheKeyFor(_doctorKey))
+        .listen((_) {
+      if (isClosed || state.status != ConsultationStatus.empty) return;
+      final q = QueueControlModel.load(doctorKey: _doctorKey);
+      if (q?.current != null) {
+        _queueSub?.cancel();
+        load();
+      }
+    });
   }
 
   ({ConsultationModel consultation, List<ConsultationMedicine> draft, bool repeated})?
@@ -186,7 +218,6 @@ class ConsultationCubit extends Cubit<ConsultationState> {
           !c.patient.id.startsWith('demo') &&
           !c.patient.id.startsWith('p-'))
         'patientId': c.patient.id,
-      'patientId': ended.patient.id,
       'patientName': ended.patient.name,
       'startedAt': ended.startedAt.toIso8601String(),
       'endedAt': ended.endedAt?.toIso8601String(),
@@ -235,6 +266,7 @@ class ConsultationCubit extends Cubit<ConsultationState> {
   @override
   Future<void> close() {
     _timer?.cancel();
+    _queueSub?.cancel();
     return super.close();
   }
 }
