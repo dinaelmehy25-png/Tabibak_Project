@@ -210,6 +210,7 @@ class PrescriptionModel extends Equatable {
   }
 
   PrescriptionModel copyWith({
+    String? doctorId,
     String? diagnosis,
     List<MedicineItemModel>? medicines,
     List<TestOrderModel>? tests,
@@ -224,7 +225,7 @@ class PrescriptionModel extends Equatable {
         patientId: patientId,
         patientName: patientName,
         patientAge: patientAge,
-        doctorId: doctorId,
+        doctorId: doctorId ?? this.doctorId,
         doctorName: doctorName,
         doctorTitle: doctorTitle,
         createdAt: createdAt,
