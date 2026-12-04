@@ -1,4 +1,4 @@
- import 'package:flutter/material.dart';
+  import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -63,15 +63,15 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
 
     // الرفض: شيت اختيار السبب الأول، وبعد الإرسال بنرفض من الـ cubit
     Future<void> reject(BookingApprovalModel r) async {
-      final sent = await showAppBottomSheet<bool>(
+      final reason = await showAppBottomSheet<String>(
         context,
         title: 'رفض طلب ${r.name}',
-        message: 'اختر سبب الرفض ليصل الاعتذار للمريض.',
+        message: 'اكتب سبب الرفض (أو اختر سبب جاهز) ليصل الاعتذار للمريض.',
         actions: const [],
         body: const _RejectSheet(),
       );
-      if (sent != true || !context.mounted) return;
-      say(cubit.reject(r.id));
+      if (reason == null || reason.trim().isEmpty || !context.mounted) return;
+      say(cubit.reject(r.id, reason: reason));
     }
 
     return Scaffold(
@@ -284,9 +284,9 @@ class _RejectSheetState extends State<_RejectSheet> {
             label: 'إرسال اعتذار 📨',
             variant: ButtonVariant.danger,
             height: 48,
-            onPressed: _sel < 0 || _msg.text.trim().isEmpty
+            onPressed: _msg.text.trim().isEmpty
                 ? null
-                : () => Navigator.of(context).pop(true),
+                : () => Navigator.of(context).pop(_msg.text.trim()),
           ),
           const SizedBox(height: 8),
           CustomButton(

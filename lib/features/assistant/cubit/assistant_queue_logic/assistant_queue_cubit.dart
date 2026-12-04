@@ -89,6 +89,20 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
       if (QueueControlModel.load(doctorKey: _doctorKey) == null) {
         await QueueControlModel.emptyToday(doctorKey: _doctorKey).save();
       }
+      // ترقية لمرة واحدة: الطابور اللي اتكوّن قبل ترتيب الوقت بيتعاد ترقيمه
+      // بترتيب وقت الموعد (اللي خلّص والغايب أرقامهم ثابتة). لو مفيش تذكرة
+      // عليها وقت، مفيش تغيير خالص.
+      final loaded = QueueControlModel.load(doctorKey: _doctorKey);
+      if (loaded != null) {
+        final active = <QueueEntryModel>[
+          if (loaded.next != null) loaded.next!,
+          ...loaded.waiting,
+        ];
+        if (active.any((e) => e.appointmentMinutes != null)) {
+          final fixed = loaded.renumber();
+          if (fixed != loaded) await fixed.save();
+        }
+      }
       _refresh();
       _queueSub ??= HiveService.box(HiveService.queue).watch().listen((_) => _refresh());
       // عداد الوقت المستغرق مع المريض الحالي: بيحدّث «دلوقتي» كل ثانية
@@ -175,6 +189,20 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
     if (c == null) return 'لا يوجد مريض بالداخل';
     await q.pauseCurrent().save();
     return 'أُعيد ${c.patientName} إلى الطابور';
+  }
+
+  /// المريض التالي يرجع لأول قايمة الانتظار قبل ما يدخل العيادة، واللي
+  /// بعده هو اللي يبقى «التالي». رقمه بيفضل بترتيب وقته.
+  Future<String> returnNextToWaiting() async {
+    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
+    final q = QueueControlModel.load(doctorKey: _doctorKey);
+    final n = q?.next;
+    if (q == null || n == null) return 'لا يوجد مريض تالي';
+    if (q.waiting.isEmpty) {
+      return 'مفيش مريض تاني في الانتظار — مينفعش يترجّع';
+    }
+    await q.returnNextToWaiting().save();
+    return 'أُعيد ${n.patientName} لأول قايمة الانتظار';
   }
 
   /// التالي غائب: بينقله لقايمة الغائبين ويفعّل تنبيه الشاغر.
