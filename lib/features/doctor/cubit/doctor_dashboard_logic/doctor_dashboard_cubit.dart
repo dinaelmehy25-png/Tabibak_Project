@@ -75,11 +75,15 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
     }
 
     // طابور الدكتور ده بس (كل دكتور ليه دوكيومنت طابور لوحده في اليوم).
-    final queue = QueueControlModel.load(doctorKey: DoctorPublishModel.doctorKey) ??
+    // السعة اليومية = عدد الكشف اليومي اللي الدكتور ظبطه في الجدول
+    // (25 مثلاً)، مش 20 ثابتة. المساعد والمريض بيقروا نفس الرقم من دوكيومنت
+    // الطابور، فأي تغيير بيتكتب هنا وبيوصل لهم.
+    final dailyCapacity = schedule?.maxPatients ?? 0;
+    var queue = QueueControlModel.load(doctorKey: DoctorPublishModel.doctorKey) ??
         QueueControlModel(
           doctorKey: DoctorPublishModel.doctorKey,
           clinicOpen: true,
-          capacity: 20,
+          capacity: dailyCapacity > 0 ? dailyCapacity : 20,
           smartWaitlist: 0,
           current: null,
           next: null,
@@ -87,6 +91,15 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
           done: const [],
           absent: const [],
         );
+    // طابور موجود بسعته القديمة (20) والدكتور غيّر عدده: بنحدّثها مرة واحدة.
+    if (dailyCapacity > 0 && queue.capacity != dailyCapacity) {
+      queue = queue.withCapacity(dailyCapacity);
+      try {
+        await queue.save();
+      } catch (_) {
+        // المزامنة هتتعاد مع أول حركة على الطابور
+      }
+    }
 
     int weekTotal = 0;
     try {
@@ -149,6 +162,17 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
   /// سحب للتحديث.
   Future<void> refresh() => load();
 
+  /// عدد الكشف اليومي من جدول الدكتور (0 لو لسه مفيش جدول محفوظ).
+  static int _dailyCapacity() {
+    try {
+      final raw = HiveService.box(HiveService.doctors).get(_scheduleKey);
+      if (raw is Map) {
+        return ScheduleModel.fromMap(Map<String, dynamic>.from(raw)).maxPatients;
+      }
+    } catch (_) {}
+    return 0;
+  }
+
   /// فتح/غلق العيادة: بيتحفظ محليًا ويتكتب في دوكيومنت الطابور المشترك على
   /// Firestore، فالمساعد والمريض يشوفوا نفس الحالة لحظيًا.
   Future<void> setClinicOpen(bool isOpen) async {
@@ -166,7 +190,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
         if (q != null)
           ...q.toMap()
         else ...<String, dynamic>{
-            'capacity': 20,
+            'capacity': _dailyCapacity() > 0 ? _dailyCapacity() : 20,
             'smart_waitlist': 0,
             'current': null,
             'next': null,
