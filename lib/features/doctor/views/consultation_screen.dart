@@ -80,10 +80,10 @@ class _MedicalSessionView extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text('لا يوجد مريض داخل الكشف حاليًا',
+                              const Text('لا يوجد مريض داخل الكشف حاليًا',
                                   style: AppTextStyles.h2),
                               const SizedBox(height: 8),
-                              Text(
+                              const Text(
                                 'هيظهر المريض هنا أول ما المساعد يدخّله الكشف.',
                                 textAlign: TextAlign.center,
                                 style: AppTextStyles.bodySecondary,
@@ -231,8 +231,11 @@ class _MedicalSessionView extends StatelessWidget {
                     Wrap(
                       spacing: 6,
                       children: [
-                        _PatientTag(label: '${patient.age} سنة'),
-                        _PatientTag(label: patient.gender),
+                        if (patient.age != null)
+                          _PatientTag(label: '${patient.age} سنة'),
+                        if (patient.gender != null &&
+                            patient.gender!.isNotEmpty)
+                          _PatientTag(label: patient.gender!),
                       ],
                     ),
                   ],

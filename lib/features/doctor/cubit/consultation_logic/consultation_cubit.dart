@@ -46,6 +46,10 @@ class ConsultationCubit extends Cubit<ConsultationState> {
   Timer? _timer;
   StreamSubscription<BoxEvent>? _queueSub;
 
+  /// رقم التذكرة اللي الطابور دخّلها «جوه الكشف» وقت آخر إنهاء. بتتسجل قبل
+  /// حفظ الطابور عشان المراقبة متعتبرهاش مريض جديد يدخل لوحده.
+  int? _pulledInNumber;
+
   /// ابدئي الجلسة: لو فيه جلسة محفوظة في Hive بنكمّل منها (الملاحظات والروشتة
   /// والتايمر)، وإلا بنجيب جلسة جديدة ونحفظها.
   Future<void> load() async {
@@ -56,7 +60,14 @@ class ConsultationCubit extends Cubit<ConsultationState> {
       // في الطابور. غير كده بنبدأ جلسة جديدة للمريض الحالي.
       if (saved != null) {
         final q = QueueControlModel.load(doctorKey: _doctorKey);
-        final currentId = q?.current == null ? null : 'q-${q!.current!.number}';
+        // هوية المريض في الجلسة = حسابه لو التذكرة جاية من حجز مسجل، وإلا
+        // رقم التذكرة المؤقت — نفس اللي ConsultationModel.fromQueue بيحطه.
+        final cur = q?.current;
+        final currentId = cur == null
+            ? null
+            : (cur.patientId != null && cur.patientId!.isNotEmpty
+                ? cur.patientId!
+                : 'q-${cur.number}');
         if (saved.consultation.isFinished ||
             saved.consultation.patient.id != currentId) {
           saved = null;
@@ -88,18 +99,33 @@ class ConsultationCubit extends Cubit<ConsultationState> {
     }
   }
 
-  /// لما الطابور فاضي: أول ما المساعد يدخّل مريض الكشف نحمّل جلسته تلقائي.
+  /// مراقبة الطابور: أول ما المساعد يدخّل مريض الكشف نحمّل جلسته تلقائي.
+  ///
+  /// بتشتغل في حالتين: الشاشة فاضية (مفيش مريض)، أو الجلسة خلصت ومريض جديد
+  /// دخل بعدها. المريض اللي الطابور بيدخّله بنفسه وقت الإنهاء مش «جديد»
+  /// (رقمه هو [_pulledInNumber]) فبنسيبه للزر بدل ما الشاشة تنقله غصب عن
+  /// الدكتور وهو لسه شايف ملاحظات الجلسة اللي خلصت.
+  ///
+  /// الاشتراك على البوكس كله مش على مفتاح يوم واحد، وبنقرا مفتاح النهارده
+  /// جوه الكولباك — فالمراقبة بتفضل شغالة بعد نص الليل من غير ما تحتاج
+  /// إعادة ربط.
   void _watchQueueForPatient() {
     _queueSub?.cancel();
-    _queueSub = HiveService.box(HiveService.queue)
-        .watch(key: QueueControlModel.cacheKeyFor(_doctorKey))
-        .listen((_) {
-      if (isClosed || state.status != ConsultationStatus.empty) return;
-      final q = QueueControlModel.load(doctorKey: _doctorKey);
-      if (q?.current != null) {
-        _queueSub?.cancel();
-        load();
+    _queueSub = HiveService.box(HiveService.queue).watch().listen((_) {
+      if (isClosed) return;
+      final status = state.status;
+      if (status != ConsultationStatus.empty &&
+          status != ConsultationStatus.finished) {
+        return;
       }
+      final q = QueueControlModel.load(doctorKey: _doctorKey);
+      final c = q?.current;
+      if (c == null) return;
+      if (status == ConsultationStatus.finished &&
+          c.number == _pulledInNumber) {
+        return; // التالي اللي الطابور دخّله وقت الإنهاء: الزر بتاعه موجود
+      }
+      load();
     });
   }
 
@@ -235,11 +261,16 @@ class ConsultationCubit extends Cubit<ConsultationState> {
     try {
       final q = QueueControlModel.load(doctorKey: _doctorKey);
       if (q != null && q.current != null) {
+        // «التالي» هو اللي هيبقى جوه الكشف بعد الإنهاء — بنسجله قبل الحفظ.
+        _pulledInNumber = q.next?.number;
         await q.finishCurrent().enterNext(now: _now()).save();
       }
     } catch (_) {
       // الطابور هيتحدث مع أول حركة من المساعد
     }
+    // مراقبة الطابور تفضل شغالة بعد الإنهاء: لو كان فاضي ومريض دخل بعده،
+    // جلسته تتحمل لوحدها.
+    _watchQueueForPatient();
   }
 
   /// "عرض الجلسة من جديد": يرجّع الجلسة نشطة ويكمل التايمر من آخر مدة.
