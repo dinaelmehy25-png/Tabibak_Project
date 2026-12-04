@@ -164,6 +164,24 @@ class ClinicSyncService {
   static String get _consultationsPath => 'clinics/$clinicId/consultations';
   static String get _patientRecordsPath => 'clinics/$clinicId/patient_records';
 
+  /// «04:30 م» / «16:30» → دقايق من نص الليل (null لو مش مفهوم). ترقيم
+  /// التذاكر بيمشي على الوقت، فالساعة النصية بتتحول لرقم يتقارن.
+  static int? minutesOfTimeLabel(String? label) {
+    final s = (label ?? '').trim();
+    if (s.isEmpty) return null;
+    final m = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(s);
+    if (m == null) return null;
+    var h = int.tryParse(m.group(1) ?? '') ?? -1;
+    final mm = int.tryParse(m.group(2) ?? '') ?? -1;
+    if (h < 0 || h > 23 || mm < 0 || mm > 59) return null;
+    final lower = s.toLowerCase();
+    final pm = s.contains('م') || lower.contains('pm');
+    final am = s.contains('ص') || lower.contains('am');
+    if (pm && h < 12) h += 12;
+    if (am && h == 12) h = 0;
+    return h * 60 + mm;
+  }
+
   // ───────────── التشغيل (ينادي مرة واحدة من main) ─────────────
 
   /// يربط اشتراك طوابير الأيام على نافذة الأيام السبعة الحالية.
@@ -693,6 +711,7 @@ class ClinicSyncService {
     String doctorKey = 'clinic',
     String? dateIso,
     String? patientId,
+    int? appointmentMinutes,
   }) async {
     if (!_ready) return null;
     try {
@@ -716,22 +735,11 @@ class ClinicSyncService {
         final done = listOf('done');
         final absent = listOf('absent');
 
-        // رقم التذكرة الجديد = أكبر رقم في اليوم + 1
-        var maxNumber = 0;
-        for (final e in [
-          if (current != null) current,
-          if (next != null) next,
-          ...waiting,
-          ...done,
-          ...absent,
-        ]) {
-          final n = (e['number'] as num?)?.toInt() ?? 0;
-          if (n > maxNumber) maxNumber = n;
-        }
-        final number = maxNumber + 1;
-
-        waiting.add({
-          'number': number,
+        // التذكرة الجديدة بتقعد في مكانها بترتيب وقت الموعد، والأرقام
+        // بتتعاد بترتيب الوقت (مش ترتيب الحجز/القبول).
+        final entry = <String, dynamic>{
+          'number': 0,
+          '__new': true,
           'patient_name': patientName,
           'state': 'waiting',
           'payment': payment,
@@ -742,11 +750,75 @@ class ClinicSyncService {
           // بيتقفلوا عليه، فميوصلوش لمريض تاني.
           if (patientId != null && patientId.isNotEmpty)
             'patientId': patientId,
-        });
+          if (appointmentMinutes != null)
+            'appointment_minutes': appointmentMinutes,
+        };
 
-        // لو مفيش «تالي»، أول واحد في الانتظار ياخد مكانه
+        var at = waiting.length;
+        if (appointmentMinutes != null) {
+          final i = waiting.indexWhere((e) {
+            final m = (e['appointment_minutes'] as num?)?.toInt();
+            return m != null && m > appointmentMinutes;
+          });
+          if (i >= 0) at = i;
+        }
+        waiting.insert(at, entry);
+
+        // «التالي» = الأقدم وقتًا: لو مفيش تالي، أول واحد في الانتظار ياخده؛
+        // ولو الجديد وقته أقدم من التالي الحالي، الجديد ياخده والتالي القديم
+        // يرجع أول الانتظار.
         if (next == null && waiting.isNotEmpty) {
           next = {...waiting.removeAt(0), 'state': 'next'};
+        } else if (next != null && appointmentMinutes != null) {
+          final nextMinutes = (next['appointment_minutes'] as num?)?.toInt();
+          if (nextMinutes == null || appointmentMinutes < nextMinutes) {
+            final old = next;
+            next = {...waiting.removeAt(at), 'state': 'next'};
+            waiting.insert(0, {...old, 'state': 'waiting'});
+          }
+        }
+
+        // إعادة ترقيم اللي لسه ما اتكشفش (التالي + الانتظار) بالوقت، بعد
+        // أكبر رقم مستخدم في (جوه + اللي خلّص + الغايب).
+        int numOf(Map e) => (e['number'] as num?)?.toInt() ?? 0;
+        var maxUsed = 0;
+        for (final e in [if (current != null) current, ...done, ...absent]) {
+          final n = numOf(e);
+          if (n > maxUsed) maxUsed = n;
+        }
+        final active = <Map<String, dynamic>>[
+          if (next != null) next,
+          ...waiting,
+        ];
+        final order = List<int>.generate(active.length, (i) => i);
+        order.sort((a, b) {
+          final am = (active[a]['appointment_minutes'] as num?)?.toInt();
+          final bm = (active[b]['appointment_minutes'] as num?)?.toInt();
+          if (am == bm) return a.compareTo(b);
+          if (am == null) return 1;
+          if (bm == null) return -1;
+          return am.compareTo(bm);
+        });
+        var n = maxUsed + 1;
+        final numbered = List<Map<String, dynamic>>.of(active);
+        var newNumber = 0;
+        for (final i in order) {
+          final m = Map<String, dynamic>.from(active[i])..['number'] = n++;
+          if (m['__new'] == true) {
+            newNumber = numOf(m);
+            m.remove('__new');
+          }
+          numbered[i] = m;
+        }
+        if (next != null) {
+          next = numbered.first;
+          waiting
+            ..clear()
+            ..addAll(numbered.sublist(1));
+        } else {
+          waiting
+            ..clear()
+            ..addAll(numbered);
         }
 
         tx.set(ref, {
@@ -759,7 +831,7 @@ class ClinicSyncService {
           'date': dateIso ?? _today(),
           'doctorKey': doctorKey,
         });
-        return number;
+        return newNumber == 0 ? null : newNumber;
       });
     } catch (e) {
       debugPrint('SYNC enqueuePatientRemote: $e');
@@ -780,6 +852,7 @@ class ClinicSyncService {
     required String patientName,
     String doctorKey = 'clinic',
     String? dateIso,
+    String? patientId,
   }) async {
     if (!_ready) return null;
     try {
@@ -794,9 +867,14 @@ class ClinicSyncService {
                 Map<String, dynamic>.from(e as Map),
             ];
 
+        final pid = patientId?.trim() ?? '';
+        // بعد ما الأرقام بقت بترتيب وقت الموعد، رقم المريض المخزّن على
+        // موعده ممكن يبقى قديم. فبنقبل مطابقة الحساب كمان لو الرقم مش لاقي
+        // تذكرته.
         bool matches(Map<String, dynamic> e) =>
-            (e['number'] as num?)?.toInt() == number &&
-            e['patient_name']?.toString().trim() == patientName.trim();
+            ((e['number'] as num?)?.toInt() == number &&
+                e['patient_name']?.toString().trim() == patientName.trim()) ||
+            (pid.isNotEmpty && e['patientId']?.toString().trim() == pid);
 
         var next = data['next'] is Map
             ? Map<String, dynamic>.from(data['next'] as Map)

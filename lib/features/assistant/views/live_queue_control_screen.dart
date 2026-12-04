@@ -23,15 +23,6 @@ import '../models/queue_control_model.dart';
 class LiveQueueControlScreen extends StatelessWidget {
   const LiveQueueControlScreen({super.key});
 
-  // مواعيد تجريبية (رقم التذكرة ← الموعد)
-  static const _times = {
-    10: '04:15 م',
-    11: '04:30 م',
-    12: '04:45 م',
-    13: '05:00 م',
-    14: '05:15 م',
-    15: '05:30 م',
-  };
   static const _smartCandidate = 'سعيد حسن'; // أول مريض في القائمة الذكية
 
   // بيانات تجريبية للمريض الحالي (رقم التذكرة ← السن/النوع/نوع الكشف)
@@ -227,13 +218,21 @@ class LiveQueueControlScreen extends StatelessWidget {
                 StatusBadge('المريض التالي #${next.number}', tone: BadgeTone.secondary),
                 const SizedBox(height: 8),
                 Text(next.patientName, style: AppTextStyles.h3),
-                Text('الموعد: ${_times[next.number] ?? '—'}',
+                Text('الموعد: ${next.appointmentLabel}',
                     style: AppTextStyles.bodySecondary),
                 const SizedBox(height: 12),
                 CustomButton(
                     label: '🚪 دخل العيادة الآن',
                     height: 48,
                     onPressed: isToday ? () => say(cubit.enterNext()) : null),
+                const SizedBox(height: 8),
+                CustomButton(
+                  label: '↩️ رجوع للانتظار',
+                  variant: ButtonVariant.outline,
+                  height: 44,
+                  onPressed:
+                      isToday ? () => say(cubit.returnNextToWaiting()) : null,
+                ),
                 const SizedBox(height: 8),
                 CustomButton(
                   label: '❌ غائب / لم يحضر',

@@ -103,7 +103,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
   /// [data] بيحمل appointmentId (وqueueNumber عند القبول) — جهاز المريض
   /// بيأكد/يلغي الموعد منه ويحرر قفل المعاد.
   Future<void> _notifyPatient(BookingApprovalModel r,
-          {required bool accepted, int? queueNumber}) =>
+          {required bool accepted, int? queueNumber, String? reason}) =>
       NotificationsCubit.addTo(
         // قناة المريض صاحب الطلب بالظبط (patientKey = 'patient:<uid>').
         // الطلبات القديمة من غير patientKey ← القناة المشتركة القديمة.
@@ -118,7 +118,9 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
           title: accepted ? 'تم تأكيد موعدك' : 'تعذر تأكيد موعدك',
           body: accepted
               ? 'تم تأكيد حجزك (${r.type}) ${r.date ?? _tomorrow} الساعة ${r.time}.'
-              : 'نعتذر، لم نتمكن من تأكيد حجزك. يمكنك اختيار موعد آخر.',
+              : ((reason != null && reason.trim().isNotEmpty)
+                  ? reason.trim()
+                  : 'نعتذر، لم نتمكن من تأكيد حجزك. يمكنك اختيار موعد آخر.'),
           createdAt: DateTime.now(),
           data: {
             'appointmentId': r.appointmentId,
@@ -191,6 +193,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
       doctorKey: _queueKeyFor(r),
       dateIso: r.dateIso,
       patientId: _patientIdOf(r),
+      appointmentMinutes: ClinicSyncService.minutesOfTimeLabel(r.time),
     );
     if (number == null) return 'تعذر إضافة المريض للطابور، جرّب تاني';
     await BookingApprovalModel.saveAll(_keepExcept({id}));
@@ -218,6 +221,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
         doctorKey: _queueKeyFor(r),
         dateIso: r.dateIso,
         patientId: _patientIdOf(r),
+        appointmentMinutes: ClinicSyncService.minutesOfTimeLabel(r.time),
       );
       if (number == null) {
         failed++;
@@ -235,13 +239,14 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
     return 'تم قبول ${accepted.length} طلبات، و$failed طلب متعذر (سعة/تكرار/خطأ إرسال)';
   }
 
-  /// رفض طلب (بعد ما المستخدم يختار السبب ويرسل الاعتذار من الشيت).
-  Future<String> reject(int id) async {
+  /// رفض طلب بالسبب اللي اتكتب/اتختار في الشيت — السبب هو نص الاعتذار اللي
+  /// بيوصل للمريض في الإشعار.
+  Future<String> reject(int id, {String? reason}) async {
     final r = _requests.where((x) => x.id == id).firstOrNull;
     if (r == null) return 'تعذر تحميل الطلبات';
     final rest = _requests.where((x) => x.id != id).toList();
     await BookingApprovalModel.saveAll(_keepExcept({id}));
-    await _notifyPatient(r, accepted: false);
+    await _notifyPatient(r, accepted: false, reason: reason);
     _emit(rest);
     return 'أُرسل الاعتذار إلى ${r.name}';
   }

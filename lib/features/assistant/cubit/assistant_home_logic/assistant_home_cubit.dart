@@ -1,6 +1,7 @@
-    import 'dart:async';
+     import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/storage/hive_service.dart';
@@ -16,7 +17,16 @@ part 'assistant_home_state.dart';
 class AssistantHomeCubit extends Cubit<AssistantHomeState> {
   AssistantHomeCubit() : super(const AssistantHomeInitial());
 
-  static const _owner = 'assistant:me'; // نفس مفتاح شاشة التنبيهات
+  /// قناة إشعارات المساعدة = نفس القناة اللي شاشة الإشعارات بتقراها:
+  /// 'doctor:<uid بتاع دكتورها>' لو مربوطة، وإلا 'assistant:<uid>'.
+  /// قبل كده كانت 'assistant:me' الثابتة، ودي قناة مبيتكتبش فيها حاجة،
+  /// فالبادج كان دايمًا صفر.
+  static String get _owner {
+    final docId = HiveService.assistantDoctorId?.trim() ?? '';
+    if (docId.isNotEmpty) return 'doctor:$docId';
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    return uid.isEmpty ? 'assistant:me' : 'assistant:$uid';
+  }
 
   StreamSubscription<dynamic>? _queueSub;
   StreamSubscription<dynamic>? _notificationsSub;

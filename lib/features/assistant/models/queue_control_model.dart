@@ -15,6 +15,7 @@ class QueueEntryModel extends Equatable {
     this.fee = 0,
     this.startedAt,
     this.patientId,
+    this.appointmentMinutes,
   });
 
   final int number;
@@ -29,6 +30,22 @@ class QueueEntryModel extends Equatable {
   /// ونتيجة الكشف والسجل الطبي بيتقفلوا على الحساب ده.
   final String? patientId;
 
+  /// وقت الموعد بالدقايق من نص الليل (null = مفيش موعد محدد، زي الحجز
+  /// اليدوي). ترقيم التذاكر بيمشي على الترتيب ده مش على ترتيب الحجز.
+  final int? appointmentMinutes;
+
+  /// «04:30 م» من [appointmentMinutes]، و'—' لو مفيش وقت.
+  String get appointmentLabel {
+    final m = appointmentMinutes;
+    if (m == null) return '—';
+    final h24 = (m ~/ 60) % 24;
+    final suffix = h24 < 12 ? 'ص' : 'م';
+    var h = h24 % 12;
+    if (h == 0) h = 12;
+    return '${h.toString().padLeft(2, '0')}:'
+        '${(m % 60).toString().padLeft(2, '0')} $suffix';
+  }
+
   /// نفس المريض بشكل QueueTicketModel المشترك (لـ QueueTicketTile).
   QueueTicketModel get ticket => QueueTicketModel(
       number: number, patientName: patientName, state: state, payment: payment);
@@ -42,6 +59,20 @@ class QueueEntryModel extends Equatable {
         fee: fee,
         startedAt: startedAt ?? this.startedAt,
         patientId: patientId,
+        appointmentMinutes: appointmentMinutes,
+      );
+
+  /// نسخة برقم تاني (الترقيم بترتيب الوقت في [QueueControlModel.renumber]).
+  QueueEntryModel withNumber(int value) => QueueEntryModel(
+        number: value,
+        patientName: patientName,
+        state: state,
+        payment: payment,
+        visitType: visitType,
+        fee: fee,
+        startedAt: startedAt,
+        patientId: patientId,
+        appointmentMinutes: appointmentMinutes,
       );
 
   factory QueueEntryModel.fromMap(Map m) {
@@ -57,6 +88,7 @@ class QueueEntryModel extends Equatable {
       fee: j['fee'] as int? ?? 0,
       startedAt: j['started_at'] == null ? null : DateTime.parse(j['started_at'] as String),
       patientId: j['patientId']?.toString(),
+      appointmentMinutes: (j['appointment_minutes'] as num?)?.toInt(),
     );
   }
 
@@ -69,10 +101,22 @@ class QueueEntryModel extends Equatable {
         'fee': fee,
         'started_at': startedAt?.toIso8601String(),
         if (patientId != null) 'patientId': patientId,
+        if (appointmentMinutes != null)
+          'appointment_minutes': appointmentMinutes,
       };
 
   @override
-  List<Object?> get props => [number, patientName, state, payment, visitType, fee, startedAt, patientId];
+  List<Object?> get props => [
+        number,
+        patientName,
+        state,
+        payment,
+        visitType,
+        fee,
+        startedAt,
+        patientId,
+        appointmentMinutes,
+      ];
 }
 
 /// طابور اليوم كله. كل العمليات (دخول، إنهاء، غياب...) دوال نقية بترجّع
@@ -135,6 +179,19 @@ class QueueControlModel extends Equatable {
 
   // ───────────── العمليات ─────────────
 
+  /// نفس الطابور بسعة يومية مختلفة (بتتاخد من عدد الكشف اليومي للدكتور).
+  QueueControlModel withCapacity(int value) => QueueControlModel(
+      clinicOpen: clinicOpen,
+      capacity: value,
+      smartWaitlist: smartWaitlist,
+      current: current,
+      next: next,
+      waiting: waiting,
+      done: done,
+      absent: absent,
+      doctorKey: doctorKey,
+      dateIso: dateIso);
+
   QueueControlModel setClinicOpen(bool open) => QueueControlModel(
       clinicOpen: open, capacity: capacity, smartWaitlist: smartWaitlist,
       current: current, next: next, waiting: waiting, done: done,
@@ -192,10 +249,87 @@ class QueueControlModel extends Equatable {
     return _rebuild(current, next, list, done, [t.copyWith(state: TicketState.absent), ...absent]);
   }
 
-  /// مريض جديد يتضاف للطابور (حجز يدوي). الطارئ بيدخل بعد التالي على طول.
+  /// أكبر رقم مستخدم في اليوم (جوه + اللي خلّص + الغايب). الترقيم الجديد
+  /// بيبدأ بعده، فمفيش رقم بيتكرر ومفيش رقم قديم بيتغير.
+  int _maxUsedNumber() => [
+        if (current != null) current!.number,
+        ...done.map((e) => e.number),
+        ...absent.map((e) => e.number),
+      ].fold<int>(0, (m, n) => n > m ? n : m);
+
+  /// إعادة ترقيم اللي لسه ما اتكشفش (التالي + الانتظار) بترتيب وقت الموعد:
+  /// الرقم بيتبع الوقت مش ترتيب الحجز. اللي جوه واللي خلّص والغايب أرقامهم
+  /// ثابتة. ترتيب القايمة نفسه مش بيتغير (الترتيب اليدوي بيفضل زي ما هو)،
+  /// فممكن رقم في النص يبقى أقل من اللي فوقه لو المريض اتأخر يدويًا.
+  QueueControlModel renumber() {
+    final list = <QueueEntryModel>[if (next != null) next!, ...waiting];
+    if (list.isEmpty) return this;
+    final order = List<int>.generate(list.length, (i) => i);
+    order.sort((a, b) {
+      final am = list[a].appointmentMinutes;
+      final bm = list[b].appointmentMinutes;
+      if (am == bm) return a.compareTo(b); // نفس الوقت: ترتيب الوصول
+      if (am == null) return 1; // من غير موعد: آخر القايمة
+      if (bm == null) return -1;
+      return am.compareTo(bm);
+    });
+    var n = _maxUsedNumber() + 1;
+    final out = List<QueueEntryModel>.of(list);
+    for (final i in order) {
+      out[i] = list[i].withNumber(n++);
+    }
+    final hasNext = next != null;
+    return _rebuild(
+      current,
+      hasNext ? out.first : null,
+      hasNext ? out.sublist(1) : out,
+      done,
+      absent,
+    );
+  }
+
+  /// مريض جديد يتضاف للطابور. بيقعد في مكانه بترتيب وقت الموعد، والأرقام
+  /// بتتعاد بترتيب الوقت.
+  ///
+  /// «التالي» بيفضل الأقدم وقتًا: لو الجديد وقته أقدم من التالي الحالي (أو
+  /// مفيش تالي، أو طارئ) بياخد هو مكان «التالي»، والتالي القديم يرجع أول
+  /// قايمة الانتظار.
   QueueControlModel enqueue(QueueEntryModel e, {bool urgent = false}) {
-    final w = urgent ? [e, ...waiting] : [...waiting, e];
-    return _rebuild(current, next, w, done, absent)._fillNext();
+    final w = [...waiting];
+    final m = e.appointmentMinutes;
+    var at = w.length;
+    if (m != null) {
+      final i = w.indexWhere((x) {
+        final xm = x.appointmentMinutes;
+        return xm != null && xm > m;
+      });
+      if (i >= 0) at = i;
+    }
+    w.insert(at, e);
+
+    var n = next;
+    var rest = w;
+    final nTime = n?.appointmentMinutes;
+    final takesNext = urgent ||
+        n == null ||
+        (m != null && (nTime == null || m < nTime));
+    if (takesNext) {
+      final old = n;
+      n = e;
+      rest = [if (old != null) old, ...w];
+      rest.removeWhere((x) => identical(x, e));
+    }
+    return _rebuild(current, n, rest, done, absent).renumber();
+  }
+
+  /// «المريض التالي» يرجع لأول قايمة الانتظار قبل ما يدخل العيادة، واللي
+  /// بعده هو اللي يبقى «التالي». رقمه بيفضل بترتيب وقته زي أي حد في القايمة.
+  QueueControlModel returnNextToWaiting() {
+    final n = next;
+    if (n == null) return this;
+    final rest = [...waiting];
+    final promoted = rest.isEmpty ? null : rest.removeAt(0);
+    return _rebuild(current, promoted, [n, ...rest], done, absent).renumber();
   }
 
   /// يخلّص الحالي ويدخّل التالي في خطوة واحدة (زرار الهوم).
