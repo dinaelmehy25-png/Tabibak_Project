@@ -1,4 +1,4 @@
-   import 'package:equatable/equatable.dart';
+    import 'package:equatable/equatable.dart';
 
 import '../../../core/models/queue_ticket_model.dart';
 import '../../../core/services/clinic_sync_service.dart';
@@ -88,6 +88,7 @@ class QueueControlModel extends Equatable {
     required this.done,
     required this.absent,
     this.doctorKey = 'clinic',
+    this.dateIso = '',
   });
 
   final bool clinicOpen;
@@ -102,6 +103,15 @@ class QueueControlModel extends Equatable {
   /// الدكتور صاحب الطابور (uid) — 'clinic' = الطابور المشترك القديم.
   /// كل دكتور ليه دوكيومنت لوحده في اليوم: queue_days/<date>_<doctorKey>.
   final String doctorKey;
+
+  /// تاريخ يوم الطابور (ISO yyyy-MM-dd) — فاضي = النهارده (الوضع القديم).
+  final String dateIso;
+
+  /// تاريخ الطابور الفعلي: النهارده لو الحقل فاضي.
+  String get dayIso => dateIso.isEmpty ? _today() : dateIso;
+
+  /// تاريخ النهارده ISO — الشاشة والكيوبت بيقارنوا بيه.
+  static String todayIso() => _today();
 
   // ───────────── أرقام الشاشات ─────────────
 
@@ -128,7 +138,7 @@ class QueueControlModel extends Equatable {
   QueueControlModel setClinicOpen(bool open) => QueueControlModel(
       clinicOpen: open, capacity: capacity, smartWaitlist: smartWaitlist,
       current: current, next: next, waiting: waiting, done: done,
-      absent: absent, doctorKey: doctorKey);
+      absent: absent, doctorKey: doctorKey, dateIso: dateIso);
 
   /// التالي يدخل العيادة (لو مفيش حد جوه والعيادة مفتوحة).
   QueueControlModel enterNext({DateTime? now}) {
@@ -201,7 +211,7 @@ class QueueControlModel extends Equatable {
       QueueControlModel(
           clinicOpen: clinicOpen, capacity: capacity, smartWaitlist: smartWaitlist,
           current: current, next: next, waiting: waiting, done: done,
-          absent: absent, doctorKey: doctorKey);
+          absent: absent, doctorKey: doctorKey, dateIso: dateIso);
 
   // لو مفيش «تالي»، أول واحد في الانتظار ياخد مكانه
   QueueControlModel _fillNext() {
@@ -213,9 +223,10 @@ class QueueControlModel extends Equatable {
   // ───────────── Hive ─────────────
 
   /// مفتاح الكاش المحلي لطابور دكتور: 'today' للمشترك (نفس القديم)،
-  /// و'today:<doctorKey>' لطابور دكتور معين (من ClinicSyncService).
-  static String cacheKeyFor(String doctorKey) =>
-      ClinicSyncService.queueCacheKey(doctorKey);
+  /// و'today:<doctorKey>' لطابور النهارده، و'day:<date>_<doctorKey>'
+  /// ليوم جاي (من ClinicSyncService).
+  static String cacheKeyFor(String doctorKey, [String? dateIso]) =>
+      ClinicSyncService.queueCacheKey(doctorKey, dateIso);
 
   factory QueueControlModel.fromMap(Map m) {
     final j = Map<String, dynamic>.from(m);
@@ -232,6 +243,7 @@ class QueueControlModel extends Equatable {
       done: many(j['done']),
       absent: many(j['absent']),
       doctorKey: j['doctorKey'] as String? ?? 'clinic',
+      dateIso: j['date'] as String? ?? '',
     );
   }
 
@@ -245,16 +257,18 @@ class QueueControlModel extends Equatable {
         'done': [for (final e in done) e.toMap()],
         'absent': [for (final e in absent) e.toMap()],
         'doctorKey': doctorKey,
+        'date': dayIso,
       };
 
-  /// طابور اليوم من Hive (null لو لسه مفيش). doctorKey يحدد طابور أنهي
-  /// دكتور — الافتراضي 'clinic' (الطابور المشترك) = السلوك القديم بالظبط.
-  /// كاش طابور دكتور تاني ميرجعش: منعرضش طابور دكتور على شاشة دكتور غيره.
-  static QueueControlModel? load({String doctorKey = 'clinic'}) {
-    final raw = HiveService.box(HiveService.queue).get(cacheKeyFor(doctorKey));
+  /// طابور يوم من Hive (null لو مفيش). doctorKey يحدد طابور أنهي دكتور
+  /// وdateIso يحدد أنهي يوم — الافتراضيات 'clinic' والنهارده = السلوك
+  /// القديم بالظبط. كاش طابور دكتور أو يوم تاني ميرجعش.
+  static QueueControlModel? load({String doctorKey = 'clinic', String? dateIso}) {
+    final day = (dateIso == null || dateIso.isEmpty) ? _today() : dateIso;
+    final raw = HiveService.box(HiveService.queue).get(cacheKeyFor(doctorKey, day));
     if (raw is! Map) return null;
-    // طابور يوم قديم = مفيش طابور النهارده (بيتبدل ببيانات اليوم الجديد)
-    if (raw['date'] != _today()) return null;
+    // طابور يوم تاني = مفيش طابور لليوم المطلوب (بيتبدل ببيانات يومه)
+    if (raw['date'] != day) return null;
     final m = QueueControlModel.fromMap(raw);
     if (m.doctorKey != doctorKey) return null;
     return m;
@@ -264,8 +278,8 @@ class QueueControlModel extends Equatable {
   /// باقي الأجهزة (المريض والدكتور) تشوف نفس الطابور لحظيًا. الوجهة
   /// بتتحدد من doctorKey جوه الماب — دوكيومنت الدكتور ده بس.
   Future<void> save() async {
-    final map = {...toMap(), 'date': _today()};
-    await HiveService.box(HiveService.queue).put(cacheKeyFor(doctorKey), map);
+    final map = toMap();
+    await HiveService.box(HiveService.queue).put(cacheKeyFor(doctorKey, dayIso), map);
     await ClinicSyncService.pushQueueMap(map);
   }
 
@@ -281,6 +295,22 @@ class QueueControlModel extends Equatable {
         done: const [],
         absent: const [],
         doctorKey: doctorKey,
+      );
+
+  /// طابور فاضي ليوم معين — للعرض بس في محوّل الأيام (مابيتسجّلش لوحده
+  /// عشان منعملش دوكيومنت فاضي في Firestore ليوم لسه ماجاش).
+  factory QueueControlModel.emptyFor(String dateIso, {String doctorKey = 'clinic'}) =>
+      QueueControlModel(
+        clinicOpen: true,
+        capacity: 20,
+        smartWaitlist: 0,
+        current: null,
+        next: null,
+        waiting: const [],
+        done: const [],
+        absent: const [],
+        doctorKey: doctorKey,
+        dateIso: dateIso,
       );
 
   // تاريخ النهارده «2026-11-26»
@@ -334,5 +364,5 @@ class QueueControlModel extends Equatable {
 
   @override
   List<Object?> get props =>
-      [clinicOpen, capacity, smartWaitlist, current, next, waiting, done, absent, doctorKey];
+      [clinicOpen, capacity, smartWaitlist, current, next, waiting, done, absent, doctorKey, dateIso];
 }

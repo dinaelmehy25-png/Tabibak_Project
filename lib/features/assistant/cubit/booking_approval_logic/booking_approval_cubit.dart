@@ -1,4 +1,4 @@
-  import 'dart:async';
+   import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,6 +8,7 @@ import '../../../../core/storage/hive_service.dart';
 import '../../../notifications/cubit/notifications_cubit.dart';
 import '../../../notifications/models/notification_model.dart';
 import '../../models/booking_approval_model.dart';
+import '../../models/queue_control_model.dart';
 
 part 'booking_approval_state.dart';
 
@@ -139,24 +140,62 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
     return (id.isEmpty || id == 'me') ? null : id;
   }
 
-  /// قبول طلب واحد وتأكيد موعده: المريض يدخل الطابور المشترك (كاش)،
-  /// والإشعار بيأكد الموعد على جهازه برقم الطابور.
+  /// مفتاح طابور الطلب: دكتور الطلب، ولو الطلب من غير doctorId (حجز من
+  /// مسار الديمو أو شاشة اتفتحت من غير دكتور) نستخدم دكتور المساعد نفسه
+  /// بدل الطابور المشترك 'clinic' — المساعد المرتبط مش بيقرا الطابور
+  /// المشترك، فالتذكرة كانت بتضيع عليه.
+  static String _queueKeyFor(BookingApprovalModel r) {
+    final k = ClinicSyncService.queueDoctorKey(r.doctorId);
+    if (k != 'clinic') return k;
+    return ClinicSyncService.queueDoctorKey(HiveService.assistantDoctorId);
+  }
+
+  /// فحص قبل الإضافة (نفس شيكات الحجز اليدوي): العيادة مفتوحة، فيه سعة،
+  /// ومفيش نفس الاسم في الطابور. بيرجّع رسالة المنع أو null.
+  static String? _precheck(BookingApprovalModel r) {
+    final q = QueueControlModel.load(
+      doctorKey: _queueKeyFor(r),
+      dateIso: r.dateIso,
+    );
+    // لسه مفيش طابور لليوم ده: مفيش قيود
+    if (q == null) return null;
+    if (!q.clinicOpen) return 'العيادة مغلقة، افتحها الأول';
+    if (q.entered + q.waitingCount >= q.capacity) {
+      return 'السعة اليومية اكتملت (${q.capacity} مريض)';
+    }
+    final inQueue = [
+      if (q.current != null) q.current!,
+      if (q.next != null) q.next!,
+      ...q.waiting,
+    ];
+    if (inQueue.any((e) => e.patientName.trim() == r.name.trim())) {
+      return 'المريض ${r.name} موجود في الطابور بالفعل';
+    }
+    return null;
+  }
+
+  /// قبول طلب واحد وتأكيد موعده: المريض يدخل طابور دكتوره (كاش)، والإشعار
+  /// بيأكد الموعد على جهازه برقم الطابور. لو الإرسال فشل الطلب بيفضل زي ما
+  /// هو ومفيش رسالة نجاح.
   Future<String> accept(int id) async {
     final r = _requests.where((x) => x.id == id).firstOrNull;
     if (r == null) return 'تعذر تحميل الطلبات';
-    final rest = _requests.where((x) => x.id != id).toList();
-    await BookingApprovalModel.saveAll(_keepExcept({id}));
+    final blocked = _precheck(r);
+    if (blocked != null) return blocked;
+    // الإرسال الأول: لو فشل، الطلب بيفضل في القايمة ومفيش تأكيد للمريض.
     final number = await ClinicSyncService.enqueuePatientRemote(
       patientName: r.name,
       payment: 'cash',
       visitType: r.type,
       fee: r.price,
-      doctorKey: ClinicSyncService.queueDoctorKey(r.doctorId),
+      doctorKey: _queueKeyFor(r),
       dateIso: r.dateIso,
       patientId: _patientIdOf(r),
     );
+    if (number == null) return 'تعذر إضافة المريض للطابور، جرّب تاني';
+    await BookingApprovalModel.saveAll(_keepExcept({id}));
     await _notifyPatient(r, accepted: true, queueNumber: number);
-    _emit(rest);
+    _emit(_requests.where((x) => x.id != id).toList());
     return 'تم تأكيد موعد ${r.name} وإرسال إشعار له';
   }
 
@@ -164,21 +203,36 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
   Future<String> acceptAll() async {
     final shown = _requests;
     if (shown.isEmpty) return 'لا توجد طلبات';
-    await BookingApprovalModel.saveAll(_keepExcept({for (final r in shown) r.id}));
+    final accepted = <int>{};
+    var failed = 0;
     for (final r in shown) {
+      if (_precheck(r) != null) {
+        failed++;
+        continue;
+      }
       final number = await ClinicSyncService.enqueuePatientRemote(
         patientName: r.name,
         payment: 'cash',
         visitType: r.type,
         fee: r.price,
-        doctorKey: ClinicSyncService.queueDoctorKey(r.doctorId),
+        doctorKey: _queueKeyFor(r),
         dateIso: r.dateIso,
         patientId: _patientIdOf(r),
       );
+      if (number == null) {
+        failed++;
+        continue;
+      }
+      accepted.add(r.id);
       await _notifyPatient(r, accepted: true, queueNumber: number);
     }
-    _emit(const []);
-    return 'تم قبول ${shown.length} طلبات وتأكيد مواعيدها';
+    if (accepted.isNotEmpty) {
+      await BookingApprovalModel.saveAll(_keepExcept(accepted));
+    }
+    _emit(_requests.where((x) => !accepted.contains(x.id)).toList());
+    if (accepted.isEmpty) return 'تعذر قبول الطلبات، جرّب تاني';
+    if (failed == 0) return 'تم قبول ${accepted.length} طلبات وتأكيد مواعيدها';
+    return 'تم قبول ${accepted.length} طلبات، و$failed طلب متعذر (سعة/تكرار/خطأ إرسال)';
   }
 
   /// رفض طلب (بعد ما المستخدم يختار السبب ويرسل الاعتذار من الشيت).

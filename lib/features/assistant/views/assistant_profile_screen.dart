@@ -1,4 +1,4 @@
- import 'dart:io';
+  import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/storage/hive_service.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/utils/validator_extension.dart';
 import '../../../core/widgets/app_bottom_sheet.dart';
@@ -321,6 +322,40 @@ class _ProfileViewState extends State<_ProfileView> {
                     ),
                   ),
                 ]),
+
+                // ═══ الطبيب المرتبط ═══
+                // للعرض بس: المساعد يشوف هو مربوط بمين (بيتحفظ وقت الدخول).
+                _title('الطبيب المرتبط'),
+                SectionCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(children: [
+                    const Icon(Icons.medical_services_outlined,
+                        color: AppColors.primary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            (HiveService.assistantDoctorName ?? '').trim().isNotEmpty
+                                ? (HiveService.assistantDoctorName ?? '').trim()
+                                : 'غير مرتبط بدكتور',
+                            style: AppTextStyles.body
+                                .copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          if ((HiveService.assistantDoctorId ?? '').trim().isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              (HiveService.assistantDoctorId ?? '').trim(),
+                              style: AppTextStyles.caption,
+                              textDirection: TextDirection.ltr,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ]),
+                ),
 
                 // ═══ الإعدادات ═══
                 _title('الإعدادات'),

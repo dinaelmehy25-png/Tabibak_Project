@@ -1,4 +1,4 @@
-  import 'package:equatable/equatable.dart';
+   import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/models/queue_ticket_model.dart';
@@ -132,6 +132,9 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
         fee: _fees[_type],
       );
       await q.enqueue(entry, urgent: _urgent).save();
+    } else {
+      // مفيش طابور النهارده: منقولش «تم الحجز» ومفيش تذكرة اتضافت.
+      return 'تعذر تحميل طابور اليوم، جرّب تاني';
     }
     _done = true;
     _refresh();

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -56,6 +56,7 @@ class LiveQueueControlScreen extends StatelessWidget {
 
   Widget _loaded(BuildContext context, AssistantQueueLoaded s) {
     final cubit = context.read<AssistantQueueCubit>();
+    final isToday = cubit.isTodaySelected;
     final q = s.queue;
     final cur = q.current;
     final next = q.next;
@@ -106,6 +107,59 @@ class LiveQueueControlScreen extends StatelessWidget {
               StatusBadge('المتبقي: $remaining مرضى', tone: BadgeTone.filled),
             ]),
           ),
+          const SizedBox(height: 12),
+
+          // ═══════════ 1.5) محوّل الأيام (النهارده أو يوم جاي) ═══════════
+          SizedBox(
+            height: 58,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final (iso, label, date) in AssistantQueueCubit.days)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => cubit.selectDate(iso),
+                      child: Container(
+                        width: 74,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: cubit.selectedDateIso == iso
+                              ? AppColors.primary
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(AppTheme.radius),
+                          border: Border.all(color: AppColors.fieldBorder),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(label,
+                                style: AppTextStyles.caption.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: cubit.selectedDateIso == iso
+                                        ? Colors.white
+                                        : AppColors.textPrimary)),
+                            Text(date,
+                                style: AppTextStyles.caption.copyWith(
+                                    fontSize: 10,
+                                    color: cubit.selectedDateIso == iso
+                                        ? Colors.white
+                                        : AppColors.textSecondary)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (!isToday)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('عرض ليوم قادم — إجراءات الطابور متاحة يوم الكشف بس',
+                  textAlign: TextAlign.center, style: AppTextStyles.caption),
+            ),
           const SizedBox(height: 16),
 
           // ═══════════ 2) المريض الحالي بالداخل ═══════════
@@ -145,13 +199,13 @@ class LiveQueueControlScreen extends StatelessWidget {
                     CustomButton(
                         label: '✅ تم الكشف والخروج',
                         height: 48,
-                        onPressed: () => say(cubit.finishCurrent())),
+                        onPressed: isToday ? () => say(cubit.finishCurrent()) : null),
                     const SizedBox(height: 8),
                     CustomButton(
                       label: '⏸️ انتظر خارجاً / إعادة للطابور',
                       variant: ButtonVariant.outline,
                       height: 48,
-                      onPressed: () => say(cubit.pauseCurrent()),
+                      onPressed: isToday ? () => say(cubit.pauseCurrent()) : null,
                     ),
                   ]),
           ),
@@ -179,13 +233,13 @@ class LiveQueueControlScreen extends StatelessWidget {
                 CustomButton(
                     label: '🚪 دخل العيادة الآن',
                     height: 48,
-                    onPressed: () => say(cubit.enterNext())),
+                    onPressed: isToday ? () => say(cubit.enterNext()) : null),
                 const SizedBox(height: 8),
                 CustomButton(
                   label: '❌ غائب / لم يحضر',
                   variant: ButtonVariant.danger,
                   height: 48,
-                  onPressed: cubit.markNextAbsent,
+                  onPressed: isToday ? cubit.markNextAbsent : null,
                 ),
               ]),
             ),
@@ -242,11 +296,11 @@ class LiveQueueControlScreen extends StatelessWidget {
                       // تقديم / تأخير الترتيب
                       Column(mainAxisSize: MainAxisSize.min, children: [
                         InkWell(
-                          onTap: () => cubit.moveWaiting(i, -1),
+                          onTap: isToday ? () => cubit.moveWaiting(i, -1) : null,
                           child: const Icon(Icons.keyboard_arrow_up, color: AppColors.primary),
                         ),
                         InkWell(
-                          onTap: () => cubit.moveWaiting(i, 1),
+                          onTap: isToday ? () => cubit.moveWaiting(i, 1) : null,
                           child: const Icon(Icons.keyboard_arrow_down, color: AppColors.primary),
                         ),
                       ]),
@@ -263,6 +317,7 @@ class LiveQueueControlScreen extends StatelessWidget {
                         ]),
                       ),
                       PopupMenuButton<int>(
+                        enabled: isToday,
                         icon: const Icon(Icons.more_vert, color: AppColors.textSecondary),
                         onSelected: (k) {
                           if (k == 0) {

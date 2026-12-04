@@ -1,10 +1,10 @@
-import 'dart:async';
+ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../storage/hive_service.dart';
@@ -52,6 +52,21 @@ class ClinicSyncService {
   static final List<StreamSubscription<dynamic>> _subs = [];
   static bool _started = false;
 
+  /// اشتراك طوابير الأيام — مش جوه _subs لأنه بيتعاد ربطه لوحده مع بداية
+  /// كل يوم جديد.
+  static StreamSubscription<dynamic>? _queueSub;
+
+  /// تاريخ اليوم اللي اشتراك الطوابير متظبط عليه (ISO yyyy-MM-dd).
+  static String _queueArmedDate = '';
+
+  /// مؤقت منتصف الليل: بيعيد ربط اشتراك الطوابير أول لحظة من اليوم الجديد.
+  static Timer? _midnightTimer;
+
+  /// مراقب دورة حياة التطبيق (شبكة أمان بداية اليوم).
+  static final _QueueDayLifecycleWatcher _lifecycle =
+      _QueueDayLifecycleWatcher();
+  static bool _watcherAdded = false;
+
   /// true لو Firebase متظبط ونقدر نستخدم Firestore.
   static bool get _ready {
     try {
@@ -77,6 +92,14 @@ class ClinicSyncService {
       } catch (_) {}
     }
     _subs.clear();
+    // اشتراك الطوابير ومؤقت منتصف الليل برة _subs — بيتنضفوا لوحدهم.
+    try {
+      await _queueSub?.cancel();
+    } catch (_) {}
+    _queueSub = null;
+    _midnightTimer?.cancel();
+    _midnightTimer = null;
+    _queueArmedDate = '';
     _started = false;
     await start();
   }
@@ -100,9 +123,23 @@ class ClinicSyncService {
   // clinics/main/patient_records/{key}   → سجل المريض المشترك (دوكيومنت لكل مريض)
 
   /// مفتاح كاش الطابور المحلي لكل دكتور: 'today' للطابور المشترك (نفس
-  /// المفتاح القديم، فالتوافقية محفوظة)، و'today:<doctorKey>' لدكتور معين.
-  static String queueCacheKey(String doctorKey) =>
-      doctorKey == 'clinic' ? 'today' : 'today:$doctorKey';
+  /// المفتاح القديم، فالتوافقية محفوظة)، و'today:<doctorKey>' لطابور
+  /// النهارده لدكتور معين، و'day:<date>_<doctorKey>' لطابور يوم جاي
+  /// (محوّل الأيام في شاشة الطابور التفاعلي).
+  static String queueCacheKey(String doctorKey, [String? dateIso]) {
+    final d = dateIso?.trim() ?? '';
+    if (d.isEmpty || d == _today()) {
+      return doctorKey == 'clinic' ? 'today' : 'today:$doctorKey';
+    }
+    return 'day:${d}_$doctorKey';
+  }
+
+  /// تواريخ الأيام السبعة الجاية (من النهارده) ISO — listener الطوابير
+  /// بيسمع عليها عشان شاشة الطابور التفاعلي تعرض الأيام الجاية.
+  static List<String> _next7Days() => [
+        for (var i = 0; i < 7; i++)
+          DateTime.now().add(Duration(days: i)).toIso8601String().substring(0, 10),
+      ];
 
   /// مفتاح الدكتور لدوكيومنت الطابور من id الدكتور المنشور
   /// ('doctor:<uid>' ← '<uid>'). الفاضي/غير المعروف ← 'clinic' (المشترك).
@@ -129,29 +166,38 @@ class ClinicSyncService {
 
   // ───────────── التشغيل (ينادي مرة واحدة من main) ─────────────
 
-  /// يبدأ الاستماع على Firestore ويملا Hive بأي تغيير جاي من جهاز تاني.
-  /// بينادي مرة واحدة بعد Firebase.initializeApp. لو Firestore مش متفعل
-  /// في الكونسول هيسكت والتطبيق يشتغل محلي عادي.
-  static Future<void> start() async {
-    if (_started || !_ready) return;
-    _started = true;
-    // طوابير النهارده: دوكيومنت لكل دكتور (queue_days/<date>_<doctorKey>)
-    // والدوكيومنت القديم (بدون doctorKey) بيتعامل كطابور 'clinic' المشترك.
-    // كل دكتور بيتكاش لوحده عشان كل دور يشوف طابور دكتوره بس.
-    _subs.add(_col('clinics/$clinicId/queue_days')
-        .where('date', isEqualTo: _today())
+  /// يربط اشتراك طوابير الأيام على نافذة الأيام السبعة الحالية.
+  /// بيتنادى من start()، ومن منتصف الليل (بداية يوم جديد)، ومن فحص
+  /// الاستئناف. كل مرة بيلغي الاشتراك القديم ويربط واحد جديد، فالنافذة
+  /// بتتحرك مع اليوم الجديد من غير ما نعتمد على وقت فتح التطبيق.
+  static void _armQueueListener() {
+    if (!_ready) return;
+    unawaited(_queueSub?.cancel());
+    _queueSub = null;
+    _queueArmedDate = _today();
+    _queueSub = _col('clinics/$clinicId/queue_days')
+        .where('date', whereIn: _next7Days())
         .snapshots()
         .listen((snap) {
       final box = HiveService.box(HiveService.queue);
+      final today = _today();
       Map<String, dynamic>? legacy;
       final perDoctor = <String, Map<String, dynamic>>{};
+      final futureDocs = <String, Map<String, dynamic>>{};
       for (final doc in snap.docs) {
         final data = doc.data();
         final key = data['doctorKey']?.toString() ?? '';
-        if (key.isEmpty) {
-          legacy = data; // دوكيومنت قديم من غير doctorKey
+        final date = data['date']?.toString() ?? today;
+        if (date == today) {
+          if (key.isEmpty) {
+            legacy = data; // دوكيومنت قديم من غير doctorKey
+          } else {
+            perDoctor[key] = data;
+          }
         } else {
-          perDoctor[key] = data;
+          // طابور يوم جاي: بيتكاش بمفتاح اليوم عشان محوّل الأيام في شاشة
+          // الطابور التفاعلي يعرضه، من غير ما يقرب من كاش النهارده.
+          futureDocs[queueCacheKey(key.isEmpty ? 'clinic' : key, date)] = data;
         }
       }
       // الأولوية لدوكيومنت <date>_clinic الجديد لو موجود، وإلا القديم
@@ -164,15 +210,72 @@ class ClinicSyncService {
         _putIfChanged(box, queueCacheKey(e.key), e.value);
         seen.add(queueCacheKey(e.key));
       }
-      // تنضيف: أي طابور متكاش محليًا ومبقاش في طوابير النهارده (يوم جديد
-      // بدأ مثلًا) يتمسح عشان الشاشات متعرضش طابور يوم قديم.
+      for (final e in futureDocs.entries) {
+        _putIfChanged(box, e.key, e.value);
+        seen.add(e.key);
+      }
+      // تنضيف: أي طابور متكاش محليًا ومبقاش ضمن الأيام المعروضة (يوم قديم
+      // أو عدّى) يتمسح عشان الشاشات متعرضش طابور يوم فات.
       for (final k in box.keys) {
         final ks = k.toString();
-        if (ks.startsWith('today') && !seen.contains(ks)) {
+        if ((ks.startsWith('today') || ks.startsWith('day:')) &&
+            !seen.contains(ks)) {
           unawaited(box.delete(k));
         }
       }
-    }, onError: (Object e) => debugPrint('SYNC queue: $e')));
+    }, onError: (Object e) => debugPrint('SYNC queue: $e'));
+  }
+
+  /// مؤقت منتصف الليل: بيعيد ربط اشتراك الطوابير أول لحظة من اليوم الجديد
+  /// (00:00:01 بالتوقيت المحلي) عشان اليوم الجديد يبدأ من نص الليل نفسه،
+  /// مش من وقت ما التطبيق يتفتح. بعد كل ربط بيعيد جدولة نفسه لليوم اللي بعده.
+  static void _scheduleMidnightReArm() {
+    _midnightTimer?.cancel();
+    final now = DateTime.now();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    // ثانية زيادة عشان نضمن إن _today() بقى اليوم الجديد
+    final wait = nextMidnight.difference(now) + const Duration(seconds: 1);
+    _midnightTimer = Timer(wait, () {
+      _armQueueListener();
+      _scheduleMidnightReArm();
+    });
+  }
+
+  /// شبكة أمان: لو مؤقت منتصف الليل ماجاش (الجهاز نايم أو التطبيق كان في
+  /// الخلفية) أول ما التطبيق يرجع بنقارن تاريخ الربط بالنهارده ونعيد الربط
+  /// لو اليوم اتغير. مابيعملش حاجة لو اليوم زي ما هو.
+  static void _reArmIfDayChanged() {
+    if (!_started) return;
+    if (_queueArmedDate == _today()) return;
+    _armQueueListener();
+    _scheduleMidnightReArm();
+  }
+
+  /// مراقب دورة حياة التطبيق (مرة واحدة بس) لشبكة أمان بداية اليوم.
+  static void _watchAppResume() {
+    if (_watcherAdded) return;
+    try {
+      WidgetsBinding.instance.addObserver(_lifecycle);
+      _watcherAdded = true;
+    } catch (e) {
+      debugPrint('SYNC lifecycle watcher skipped: $e');
+    }
+  }
+
+  /// يبدأ الاستماع على Firestore ويملا Hive بأي تغيير جاي من جهاز تاني.
+  /// بينادي مرة واحدة بعد Firebase.initializeApp. لو Firestore مش متفعل
+  /// في الكونسول هيسكت والتطبيق يشتغل محلي عادي.
+  static Future<void> start() async {
+    if (_started || !_ready) return;
+    _started = true;
+    // طوابير الأسبوع الجاي: دوكيومنت لكل دكتور لكل يوم
+    // (queue_days/<date>_<doctorKey>) والدوكيومنت القديم (بدون doctorKey)
+    // بيتعامل كطابور 'clinic' المشترك. طابور النهارده بيتكاش بمفاتيحه
+    // القديمة، والأيام الجاية بمفتاح 'day:<date>_<doctorKey>' — كل دكتور
+    // بيتكاش لوحده عشان كل دور يشوف طابور دكتوره بس.
+    _armQueueListener();
+    _scheduleMidnightReArm();
+    _watchAppResume();
 
     // مواعيد المريض القادمة (اللي بتخص الحساب ده بس — patientKey = uid)
     _subs.add(_col(_appointmentsPath)
@@ -937,5 +1040,17 @@ class ClinicSyncService {
     final current = box.get(key);
     if (jsonEncode(current) == jsonEncode(value)) return;
     box.put(key, value);
+  }
+}
+
+/// شبكة أمان بداية اليوم: لما التطبيق يرجع من الخلفية بنتأكد إن يوم الطوابير
+/// اتغير ونعيد ربط الاشتراك لو اتغير (لو مؤقت منتصف الليل ماجاش والجهاز كان
+/// نايم).
+class _QueueDayLifecycleWatcher with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ClinicSyncService._reArmIfDayChanged();
+    }
   }
 }
