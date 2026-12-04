@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
+import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
+import 'package:tabibak/features/notifications/models/notification_model.dart';
 import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 
 import '../../cubit/appointments_cubit_state/appointments_cubit.dart';
@@ -164,6 +166,8 @@ class BookingAppointmentModel {
     );
 
     final profileName = HiveService.getPatientProfile()?.fullName.trim();
+    final patientLabel =
+        (profileName != null && profileName.isNotEmpty) ? profileName : 'مريض';
     final box = HiveService.box(HiveService.appointments);
     final requests = List.from(
         box.get('cash_approval_requests', defaultValue: const []) as List);
@@ -190,6 +194,31 @@ class BookingAppointmentModel {
     });
     await box.put('cash_approval_requests', requests);
     await ClinicSyncService.pushBookingRequests(requests);
+
+    // إشعار دكتور العيادة ومساعده: طلب حجز كاش جديد على قناتهم
+    // ('doctor:<uid>'). الطلب من غير doctorId (شاشة من غير دكتور) مفيش
+    // قناة تتبعت لها.
+    final notifyDoctorKey = ClinicSyncService.queueDoctorKey(d.id);
+    if (d.id.trim().isNotEmpty && notifyDoctorKey != 'clinic') {
+      await NotificationsCubit.addTo(
+        'doctor:$notifyDoctorKey',
+        NotificationModel(
+          id: 'booking-request-$appointmentId',
+          kind: NotificationKind.booking,
+          title: 'طلب حجز جديد',
+          body: '$patientLabel حجز ${state.consultationType} يوم '
+              '${state.selectedDate} الساعة $timeStr — بانتظار التأكيد.',
+          highlights: [patientLabel, state.selectedDate, timeStr],
+          createdAt: DateTime.now(),
+          data: {
+            'appointmentId': appointmentId,
+            'doctorName': d.name,
+            'date': state.selectedDate,
+            'time': timeStr,
+          },
+        ),
+      );
+    }
 
     // قفل المعاد مؤقتًا (15 دقيقة) على كل الأجهزة لحد ما العيادة تأكد
     await SlotHoldModel.holdSlot(

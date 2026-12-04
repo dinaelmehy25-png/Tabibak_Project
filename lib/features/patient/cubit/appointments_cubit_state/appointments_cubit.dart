@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
+import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
+import 'package:tabibak/features/notifications/models/notification_model.dart';
 
 import '../../models/slot_hold_model.dart';
 import 'appointments_state.dart';
@@ -101,6 +103,34 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
                     (target['dateText'] ?? target['dateTimeText']))
             .length +
         1;
+
+    // إشعار دكتور العيادة ومساعده: المريض دفع أونلاين
+    // ('doctor:<uid>'). المواعيد القديمة من غير doctorId مفيش قناة لها.
+    final notifyDoctorKey =
+        ClinicSyncService.queueDoctorKey(target['doctorId']?.toString());
+    if ((target['doctorId']?.toString().trim() ?? '').isNotEmpty &&
+        notifyDoctorKey != 'clinic') {
+      final paidPatient =
+          HiveService.getPatientProfile()?.fullName.trim() ?? 'المريض';
+      await NotificationsCubit.addTo(
+        'doctor:$notifyDoctorKey',
+        NotificationModel(
+          id: 'paid-$appointmentId',
+          kind: NotificationKind.payment,
+          title: 'دفع أونلاين',
+          body: '$paidPatient دفع كشف يوم '
+              '${target['dateText'] ?? target['dateTimeText'] ?? ''} — '
+              'رقم الطابور $number.',
+          highlights: [paidPatient, 'رقم $number'],
+          createdAt: DateTime.now(),
+          data: {
+            'appointmentId': appointmentId,
+            'queueNumber': number,
+            'doctorName': target['doctorName'],
+          },
+        ),
+      );
+    }
 
     final updated = [
       for (final raw in current)
