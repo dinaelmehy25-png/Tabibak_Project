@@ -69,6 +69,15 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
       PrescriptionModel rx;
       if (raw is Map) {
         rx = PrescriptionModel.fromMap(Map<String, dynamic>.from(raw));
+        // المسودة بتتحفظ بهوية الدكتور وقت إنشائها، فلو البروفايل اتغير —
+        // أو كانت متخزنة بالمفتاح القديم 'me' — الاسم والتخصص بيفضلوا قديمين.
+        // بنحدّثهم من البروفايل الحالي كل مرة، ومعاهم الـ id بتاع الدكتور.
+        final doctor = _tryReadDoctor(_doctorId);
+        rx = rx.copyWith(
+          doctorId: _doctorId,
+          doctorName: doctor?.name,
+          doctorTitle: doctor?.specialty,
+        );
       } else {
         final patient = _readPatient(patientId);
         final doctor = _readDoctor(_doctorId);
@@ -115,9 +124,10 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
     return MedicalRecordsDemo.patient(id);
   }
 
-  DoctorProfileModel _readDoctor(String id) {
-    // البروفايل بيتخزن بمفتاح الـ uid ('profile:<uid>'). المفتاح القديم 'me'
-    // بنقراه كمان لو مفيش مفتاح بالـ uid، عشان اسم الدكتور مايقعش على الديمو.
+  /// البروفايل لو موجود فعلًا (null لو مفيش لا بمفتاح الـ uid ولا القديم).
+  /// البروفايل بيتخزن بمفتاح الـ uid ('profile:<uid>')، والمفتاح القديم 'me'
+  /// بنقراه كمان عشان اسم الدكتور مايقعش على الديمو.
+  DoctorProfileModel? _tryReadDoctor(String id) {
     final box = HiveService.box(HiveService.doctors);
     for (final key in ['profile:$id', 'profile:me']) {
       try {
@@ -127,8 +137,11 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
         }
       } catch (_) {}
     }
-    return DoctorProfileDemo.profile(id);
+    return null;
   }
+
+  DoctorProfileModel _readDoctor(String id) =>
+      _tryReadDoctor(id) ?? DoctorProfileDemo.profile(id);
 
   // ── Editing (only while it is a draft) ──────────────────────────────────
   void _edit(PrescriptionModel Function(PrescriptionModel rx) update) {
@@ -204,13 +217,17 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
       _say('أضف دواءً واحداً على الأقل');
       return;
     }
+    // ختم الهوية قبل الإرسال: الـ uid الحقيقي (قاعدة السيرفر بتقارن
+    // doctorId بالـ uid، والمسودات القديمة متخزنة بـ 'me')، ومعاه الاسم
+    // والتخصص من البروفايل الحالي عشان مايتبعتش اسم قديم للمريض.
+    final doctor = _tryReadDoctor(_doctorId);
     final sent = rx.copyWith(
       medicines: rx.namedMedicines,
       status: PrescriptionStatus.sent,
       sentAt: DateTime.now(),
-      // الـ uid الحقيقي للدكتور: قاعدة السيرفر بتقارن doctorId بالـ uid،
-      // والمسودات القديمة متخزنة بـ 'me' — فبنختمها هنا وقت الإرسال.
       doctorId: _doctorId,
+      doctorName: doctor?.name,
+      doctorTitle: doctor?.specialty,
     );
     try {
       await _box.put(_rxKey(sent.id), sent.toMap());
