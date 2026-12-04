@@ -28,6 +28,13 @@ const _reasons = [
       'تعذّر تأكيد الحجز لعدم اكتمال البيانات. برجاء إعادة الحجز مع استكمال بياناتك.'),
 ];
 
+/// سطر الموعد في كارت الطلب: تاريخ الطلب نفسه (dateIso) + ميعاد الحجز.
+/// قبل كده كان بياخد «غداً» من الـ state، فكان بيوري تاريخ مش تاريخ الطلب.
+String _scheduleLine(BookingApprovalModel r) {
+  final d = BookingApprovalCubit.dateLabel(r.dateIso, fallback: r.date);
+  return d.isEmpty ? '📅 الساعة ${r.time}' : '📅 $d - الساعة ${r.time}';
+}
+
 /// تأكيد حجز الكاش: البيانات من BookingApprovalCubit (Hive).
 /// الشاشة UI بس، مفيش فيها حالة.
 class BookingApprovalRequestsScreen extends StatelessWidget {
@@ -151,7 +158,7 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
                           border: Border.all(color: AppColors.divider),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('📅 ${s.tomorrow} - الساعة ${r.time}',
+                          Text(_scheduleLine(r),
                               style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600)),
                           const SizedBox(height: 8),
                           Text('🩺 ${r.type} (${r.price} ج.م)',
@@ -164,20 +171,6 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
                             ),
                           ]),
                         ]),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // سبب الزيارة
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(AppTheme.radius),
-                        ),
-                        child: Text('سبب الزيارة: ${r.note}',
-                            style: AppTextStyles.body.copyWith(
-                                fontWeight: FontWeight.w600, color: AppColors.accent)),
                       ),
                       const SizedBox(height: 16),
 
