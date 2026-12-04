@@ -1,7 +1,8 @@
- import 'dart:async';
+  import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/storage/hive_service.dart';
 import '../../models/queue_control_model.dart';
@@ -31,10 +32,60 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
     return id.isNotEmpty ? id : 'clinic';
   }
 
+  // ───────────── محوّل الأيام ─────────────
+
+  /// اليوم المختار في محوّل الأيام (ISO yyyy-MM-dd). الافتراضي: النهارده.
+  String _dateIso = QueueControlModel.todayIso();
+
+  /// تاريخ النهارده اللي الكيوبت متظبط عليه. بيتحدث لوحده عند منتصف الليل
+  /// عشان الشاشة المفتوحة تنتقل لليوم الجديد من غير ما تتقفل وتتفتح.
+  String _armedToday = QueueControlModel.todayIso();
+
+  String get selectedDateIso => _dateIso;
+
+  /// المحوّل على النهارده؟ إجراءات الطابور (دخول/إنهاء/غياب/ترتيب) متاحة
+  /// يوم الكشف الفعلي بس؛ الأيام الجاية عرض بس.
+  bool get isTodaySelected => _dateIso == QueueControlModel.todayIso();
+
+  /// الأيام السبعة في المحوّل: (iso التاريخ، اسم اليوم للعرض، «يوم/شهر»).
+  static List<(String, String, String)> get days {
+    final now = DateTime.now();
+    return [
+      for (var i = 0; i < 7; i++)
+        () {
+          final d = now.add(Duration(days: i));
+          final label = i == 0
+              ? 'اليوم'
+              : i == 1
+                  ? 'بكرة'
+                  : DateFormat('EEEE', 'ar').format(d);
+          return (
+            d.toIso8601String().substring(0, 10),
+            label,
+            '${d.day}/${d.month}',
+          );
+        }(),
+    ];
+  }
+
+  /// تبديل اليوم المعروض. مفيش كتابة هنا: اليوم الفاضي بيتعرض من
+  /// الذاكرة بس (عشان منعملش دوكيومنت فاضي في Firestore ليوم لسه ماجاش).
+  void selectDate(String dateIso) {
+    if (dateIso == _dateIso) return;
+    _dateIso = dateIso;
+    _absentAlert = null;
+    _tab = 0;
+    _refresh();
+  }
+
+  /// المحوّل على يوم جاي ← عرض بس، الأكشنز بتتجاهل.
+  bool get _viewOnly => !isTodaySelected;
+
   Future<void> load() async {
     emit(const AssistantQueueLoading());
     try {
-      // طابور فاضي لليوم لو لسه مفيش (بيتزامن مع Firestore من save)
+      // طابور فاضي للنهارده لو لسه مفيش (بيتزامن مع Firestore من save).
+      // الأيام الجاية عرض بس: مبنكتبش دوكيومنت فاضي ليوم لسه ماجاش.
       if (QueueControlModel.load(doctorKey: _doctorKey) == null) {
         await QueueControlModel.emptyToday(doctorKey: _doctorKey).save();
       }
@@ -48,8 +99,11 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
   }
 
   void _refresh() {
-    final queue = QueueControlModel.load(doctorKey: _doctorKey);
-    if (isClosed || queue == null) return;
+    // اليوم المختار مفيهوش طابور لسه ← نعرض يوم فاضي من الذاكرة (من غير
+    // save، عشان منكتبش دوكيومنت فاضي ليوم جاي في Firestore).
+    final queue = QueueControlModel.load(doctorKey: _doctorKey, dateIso: _dateIso) ??
+        QueueControlModel.emptyFor(_dateIso, doctorKey: _doctorKey);
+    if (isClosed) return;
     emit(AssistantQueueLoaded(
       queue: queue,
       tab: _tab,
@@ -58,10 +112,26 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
     ));
   }
 
-  /// بيشتغل كل ثانية: مفيش داعي لإعادة بناء الشاشة غير وفيه مريض جوه.
+  /// بيشتغل كل ثانية: بيحدّث عداد الوقت لو فيه مريض جوه، وبيتابع تغيّر اليوم
+  /// عشان الشاشة المفتوحة عبر منتصف الليل تنتقل لليوم الجديد لوحدها.
   void _tick() {
+    if (isClosed) return;
+    _rollOverDayIfNeeded();
     final s = state;
-    if (isClosed || s is! AssistantQueueLoaded || s.queue.current == null) return;
+    if (s is! AssistantQueueLoaded || s.queue.current == null) return;
+    _refresh();
+  }
+
+  /// بداية يوم جديد والشاشة مفتوحة: لو المحوّل كان على «النهارده» بينتقل
+  /// لليوم الجديد، ولو كان على يوم تاني بيفضل زي ما هو.
+  void _rollOverDayIfNeeded() {
+    final today = QueueControlModel.todayIso();
+    if (today == _armedToday) return;
+    final wasOnToday = _dateIso == _armedToday;
+    _armedToday = today;
+    if (!wasOnToday) return;
+    _dateIso = today;
+    _absentAlert = null;
     _refresh();
   }
 
@@ -75,6 +145,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// التالي يدخل العيادة.
   Future<String> enterNext() async {
+    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return 'تعذر تحميل الطابور';
     if (q.current != null) return 'أنهِ الكشف الحالي أولاً';
@@ -87,6 +158,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// المريض الحالي خلّص كشفه.
   Future<String> finishCurrent() async {
+    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return 'تعذر تحميل الطابور';
     if (q.current == null) return 'لا يوجد مريض بالداخل';
@@ -96,6 +168,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// المريض الحالي يرجع أول الانتظار.
   Future<String> pauseCurrent() async {
+    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return 'تعذر تحميل الطابور';
     final c = q.current;
@@ -106,6 +179,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// التالي غائب: بينقله لقايمة الغائبين ويفعّل تنبيه الشاغر.
   Future<void> markNextAbsent() async {
+    if (_viewOnly) return;
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     final n = q?.next;
     if (q == null || n == null) return;
@@ -115,6 +189,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// تقديم/تأخير مريض في الانتظار (delta: -1 لفوق، +1 لتحت).
   Future<void> moveWaiting(int index, int delta) async {
+    if (_viewOnly) return;
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null) return;
     await q.move(index, delta).save();
@@ -122,6 +197,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// مريض من الانتظار يتسجل غائب.
   Future<String> markWaitingAbsent(int index) async {
+    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q == null || index < 0 || index >= q.waiting.length) return 'تعذر تحميل الطابور';
     await q.markAbsent(index).save();
