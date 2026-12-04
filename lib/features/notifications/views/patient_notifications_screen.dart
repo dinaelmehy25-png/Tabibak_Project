@@ -448,36 +448,98 @@ class PatientAlertsScreen extends StatelessWidget {
 
 // ───────────────────── عرض الروشتة للمريض ─────────────────────
 
-/// الروشتة كاملة للمريض (قراءة بس): الأدوية بتفاصيلها (الجرعة، قبل/بعد
-/// الأكل، المدة، ملاحظات) + التحاليل المطلوبة + التشخيص والنصيحة. البيانات
-/// من box الروشتات في Hive ('rx:<id>') اللي بيملاه ClinicSyncService لما
-/// الروشتة توصل من Firestore.
-class PatientPrescriptionView extends StatelessWidget {
-  const PatientPrescriptionView({super.key, required this.rx});
+/// الروشتة كاملة للمريض (قراءة بس) بنفس شكل «معاينة الروشتة» اللي الدكتور
+/// بيشوفها: هيدر «طبيبك» + اسم الدكتور والتخصص، المريض/السن/التاريخ/التشخيص،
+/// ℞ والأدوية بجرعتها ومدتها وملاحظاتها، التحاليل والأشعة المطلوبة، تعليمات
+/// الطبيب، وتوقيع الدكتور. البيانات من box الروشتات في Hive ('rx:<id>') اللي
+/// بيملاه ClinicSyncService لما الروشتة توصل من Firestore.
+class PatientPrescriptionView extends StatefulWidget {
+  const PatientPrescriptionView({super.key, required this.prescriptionId});
 
-  final PrescriptionModel? rx;
+  final String? prescriptionId;
 
+  /// يفتح الروشتة بالـ id. لو لسه مش موصلة الجهاز بيظهر زرار «إعادة المحاولة».
+  static void open(String? prescriptionId) =>
+      Get.to(() => PatientPrescriptionView(prescriptionId: prescriptionId));
+
+  /// قراءة الروشتة من Hive بالـ id (null لو لسه مش موصلة الجهاز).
+  static PrescriptionModel? read(String? prescriptionId) {
+    final id = prescriptionId?.trim() ?? '';
+    if (id.isEmpty) return null;
+    try {
+      final raw = HiveService.box(HiveService.prescriptions).get('rx:$id');
+      if (raw is Map) {
+        return PrescriptionModel.fromMap(Map<String, dynamic>.from(raw));
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  @override
+  State<PatientPrescriptionView> createState() =>
+      _PatientPrescriptionViewState();
+}
+
+class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
   static const _teal = Color(0xFF1B7A7E);
   static const _dark = Color(0xFF113F42);
+  static const _muted = Color(0xFF5C7B7D);
+  static const _line = Color(0xFFD5E8E8);
 
-  /// يفتح الروشتة بالـ id. لو لسه مش موصلة الجهاز بيظهر رسالة بدل شاشة فاضية.
-  static void open(String? prescriptionId) {
-    PrescriptionModel? rx;
-    final id = prescriptionId?.trim() ?? '';
-    if (id.isNotEmpty) {
-      try {
-        final raw = HiveService.box(HiveService.prescriptions).get('rx:$id');
-        if (raw is Map) {
-          rx = PrescriptionModel.fromMap(Map<String, dynamic>.from(raw));
-        }
-      } catch (_) {}
-    }
-    Get.to(() => PatientPrescriptionView(rx: rx));
+  static const _body =
+      TextStyle(color: _dark, fontSize: 14, fontFamily: 'Cairo', height: 1.5);
+  static const _bodyBold = TextStyle(
+      color: _dark,
+      fontSize: 14.5,
+      fontWeight: FontWeight.bold,
+      fontFamily: 'Cairo',
+      height: 1.5);
+  static const _caption = TextStyle(
+      color: _muted, fontSize: 12.5, fontFamily: 'Cairo', height: 1.4);
+  static const _h3 = TextStyle(
+      color: _dark,
+      fontSize: 16,
+      fontWeight: FontWeight.bold,
+      fontFamily: 'Cairo');
+  static const _h3teal = TextStyle(
+      color: _teal,
+      fontSize: 15,
+      fontWeight: FontWeight.bold,
+      fontFamily: 'Cairo');
+
+  static const _months = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر'
+  ];
+
+  PrescriptionModel? _rx;
+
+  @override
+  void initState() {
+    super.initState();
+    _rx = PatientPrescriptionView.read(widget.prescriptionId);
+  }
+
+  /// إعادة المحاولة: بنقرا من Hive تاني — لو المزامنة وصلت الروشتة في اللحظة
+  /// دي بتظهر على طول بدل ما يقفل الشاشة ويفتحها.
+  void _retry() {
+    final rx = PatientPrescriptionView.read(widget.prescriptionId);
+    setState(() => _rx = rx);
   }
 
   @override
   Widget build(BuildContext context) {
-    final r = rx;
+    final r = _rx;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -493,102 +555,196 @@ class PatientPrescriptionView extends StatelessWidget {
             onPressed: () => Get.back(),
           ),
         ),
-        body: r == null
-            ? const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'الروشتة لسه مش متاحة على جهازك. افتح التطبيق مع النت وجرب تاني.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontFamily: 'Cairo', color: _dark),
-                  ),
-                ),
-              )
-            : _content(r),
+        body: r == null ? _missing() : _content(r),
       ),
     );
   }
 
+  // ── الحالة الفاضية: زرار إعادة المحاولة ──
+  Widget _missing() => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.mark_email_unread_outlined,
+                  size: 44, color: _teal),
+              const SizedBox(height: 12),
+              const Text(
+                'الروشتة لسه مش متاحة على جهازك. اتأكد إن النت شغال واضغط إعادة المحاولة.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: _dark,
+                    fontSize: 13.5,
+                    height: 1.6),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: _retry,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('إعادة المحاولة',
+                    style: TextStyle(
+                        fontFamily: 'Cairo', fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _teal,
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  // ── الروشتة: نسخة قراءة من تصميم معاينة الدكتور ──
   Widget _content(PrescriptionModel r) {
     final meds = r.namedMedicines;
     final tests = r.selectedTests;
-    return ListView(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      children: [
-        _card([
-          _title(r.doctorName),
-          if (r.doctorTitle.trim().isNotEmpty) _line(r.doctorTitle),
-          _line('التاريخ: ${r.dateLabel}'),
-          _line('المريض: ${r.patientName}'),
-          if (r.diagnosis.trim().isNotEmpty) _line('التشخيص: ${r.diagnosis}'),
-        ]),
-        const SizedBox(height: 12),
-        _section('الأدوية'),
-        if (meds.isEmpty) _card([_line('لا توجد أدوية')]),
-        for (final m in meds)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _card([
-              _title('💊 ${m.name}'),
-              _line('الجرعة: ${m.frequency}'),
-              _line('التوقيت: ${m.meal}'),
-              _line('المدة: ${m.durationLabel}'),
-              if (m.notes.trim().isNotEmpty) _line('ملاحظات: ${m.notes}'),
-            ]),
-          ),
-        if (tests.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          _section('التحاليل والأشعة المطلوبة'),
-          _card([for (final t in tests) _line(t.label)]),
-        ],
-        if (r.advice.trim().isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _section('نصيحة الدكتور'),
-          _card([_line(r.advice)]),
-        ],
-      ],
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: _line),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // هيدر: اسم الدكتور والتخصص + «طبيبك»
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(r.doctorName, style: _h3),
+                      if (r.doctorTitle.trim().isNotEmpty)
+                        Text(r.doctorTitle, style: _caption),
+                    ],
+                  ),
+                ),
+                const Text('طبيبك',
+                    style: TextStyle(
+                        color: _teal,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Cairo')),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Container(height: 2, color: _teal),
+            const SizedBox(height: 14),
+
+            _info('المريض', r.patientName),
+            _info('السن', r.ageLabel),
+            _info('التاريخ', r.dateLabel),
+            if (r.diagnosis.trim().isNotEmpty) _info('التشخيص', r.diagnosis),
+
+            const SizedBox(height: 18),
+            const Text('℞',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                    color: _teal,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo')),
+
+            if (meds.isEmpty)
+              const Text('لم تتم إضافة أدوية.', style: _caption)
+            else
+              for (var i = 0; i < meds.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${i + 1}. ${meds[i].name}', style: _bodyBold),
+                      Text(
+                        '${meds[i].frequency} · ${meds[i].durationLabel} · ${meds[i].meal}',
+                        style: _caption,
+                      ),
+                      if (meds[i].notes.trim().isNotEmpty)
+                        Text('ملاحظة: ${meds[i].notes}', style: _caption),
+                    ],
+                  ),
+                ),
+
+            if (tests.isNotEmpty) ...[
+              const Divider(color: _line, height: 24),
+              const Text('المطلوب من تحاليل وأشعة', style: _h3teal),
+              for (final t in tests)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('• ${t.label}', style: _body),
+                ),
+            ],
+
+            if (r.advice.trim().isNotEmpty) ...[
+              const Divider(color: _line, height: 24),
+              const Text('تعليمات الطبيب', style: _h3teal),
+              const SizedBox(height: 4),
+              Text(r.advice, style: _body),
+            ],
+
+            const SizedBox(height: 24),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${r.doctorName}\n${r.doctorTitle}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: _teal,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                    height: 1.5),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              r.sentAt == null ? 'روشتة إلكترونية' : _sentLabel(r.sentAt!),
+              style: _caption,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _section(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(t,
-            style: const TextStyle(
-                color: _teal,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Cairo')),
-      );
-
-  Widget _title(String t) => Padding(
+  /// سطر «التاريخ: ...» بنفس تنسيق المعاينة (العنوان رمادي والقيمة غامق).
+  Widget _info(String label, String value) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(t,
-            style: const TextStyle(
-                color: _dark,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Cairo')),
-      );
-
-  Widget _line(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Text(t,
-            style: const TextStyle(
-                color: _dark,
-                fontSize: 13.5,
-                fontFamily: 'Cairo',
-                height: 1.5)),
-      );
-
-  Widget _card(List<Widget> children) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFD5E8E8)),
+        child: RichText(
+          text: TextSpan(
+            style: _body,
+            children: [
+              TextSpan(
+                text: '$label: ',
+                style: const TextStyle(
+                    color: _muted,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Cairo'),
+              ),
+              TextSpan(
+                  text: value,
+                  style: const TextStyle(
+                      color: _dark, fontSize: 13.5, fontFamily: 'Cairo')),
+            ],
+          ),
         ),
-        child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start, children: children),
       );
+
+  /// «تم الإرسال: 04 ديسمبر 2026».
+  String _sentLabel(DateTime d) =>
+      'تم الإرسال: ${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} ${d.year}';
 }
