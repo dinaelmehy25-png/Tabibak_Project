@@ -4,6 +4,9 @@ import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:tabibak/core/services/clinic_sync_service.dart';
+import 'package:tabibak/features/patient/models/published_doctors_model.dart';
+
 import '../../../../core/storage/hive_service.dart';
 import '../../../notifications/cubit/notifications_cubit.dart';
 import '../../models/assistant_profile_model.dart';
@@ -42,6 +45,23 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
     return id.isNotEmpty ? id : 'clinic';
   }
 
+  /// السعة اليومية = عدد الكشف اليومي اللي الدكتور ظبطه (maxPatientsPerDay)
+  /// من دوكيومنت الدكتور المنشور اللي بيوصل الجهاز من Firestore. الرقم ده
+  /// بيمشي مع نشر الجدول، فمش مستني الدكتور يفتح لوحته. لو مفيش دوكيومنت أو
+  /// الرقم صفر، بنستخدم سعة دوكيومنت الطابور زي ما هي.
+  static int _doctorDailyCapacity(int fallback) {
+    final docId = HiveService.assistantDoctorId?.trim() ?? '';
+    if (docId.isEmpty) return fallback;
+    final key = ClinicSyncService.queueDoctorKey(docId);
+    for (final d in PublishedDoctorsModel.docs()) {
+      if (ClinicSyncService.queueDoctorKey(d['id']?.toString()) == key) {
+        final v = (d['maxPatientsPerDay'] as num?)?.toInt() ?? 0;
+        if (v > 0) return v;
+      }
+    }
+    return fallback;
+  }
+
   Future<void> load() async {
     emit(const AssistantHomeLoading());
     try {
@@ -76,7 +96,9 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
     // التنبيهات الغير مقروءة: كل تنبيه Map فيه مفتاح unread
     final unread = NotificationsCubit.unreadCountOf(_owner);
     emit(AssistantHomeLoaded(
-      queue: queue,
+      // السعة اليومية من عدد كشف الدكتور (مش 20 الثابتة اللي في دوكيومنت
+      // الطابور لحد ما حد يكتبها).
+      queue: queue.withCapacity(_doctorDailyCapacity(queue.capacity)),
       assistantName: HiveService.userName ?? 'المساعد',
       clinicName: HiveService.clinicName ?? 'العيادة',
       unreadNotifications: unread,

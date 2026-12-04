@@ -2,7 +2,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/models/queue_ticket_model.dart';
+import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/storage/hive_service.dart';
+import '../../../patient/models/published_doctors_model.dart';
 import '../../models/queue_control_model.dart';
 
 part 'manual_cash_booking_state.dart';
@@ -113,13 +115,31 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
     _refresh();
   }
 
+  /// السعة اليومية: عدد الكشف اليومي (maxPatientsPerDay) من دوكيومنت الدكتور
+  /// المنشور اللي بينزل من Firestore، وإلا سعة دوكيومنت الطابور زي ما هي.
+  /// نفس مصدر assistant_home_cubit بالظبط عشان الرقم اللي بيتعرض هو اللي
+  /// بيتفحص بيه — قبل كده الفحص كان على سعة الطابور لوحدها.
+  static int _dailyCapacity(int fallback) {
+    final docId = HiveService.assistantDoctorId?.trim() ?? '';
+    if (docId.isEmpty) return fallback;
+    final key = ClinicSyncService.queueDoctorKey(docId);
+    for (final d in PublishedDoctorsModel.docs()) {
+      if (ClinicSyncService.queueDoctorKey(d['id']?.toString()) == key) {
+        final v = (d['maxPatientsPerDay'] as num?)?.toInt() ?? 0;
+        if (v > 0) return v;
+      }
+    }
+    return fallback;
+  }
+
   /// تأكيد الحجز (الشاشة بتتأكد من صحة الحقول الأول) ← شاشة «تم الحجز».
   /// بيرجّع رسالة خطأ لو الحجز مرفوض (عيادة مقفولة / السعة خلصت / مريض مكرر)، وإلا null.
   Future<String?> confirm(String name) async {
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q != null) {
       if (!q.clinicOpen) return 'العيادة مغلقة، افتحها الأول';
-      if (q.entered + q.waitingCount >= q.capacity) return 'السعة اليومية اكتملت (${q.capacity} مريض)';
+      final capacity = _dailyCapacity(q.capacity);
+      if (q.entered + q.waitingCount >= capacity) return 'السعة اليومية اكتملت ($capacity مريض)';
       final inQueue = [if (q.current != null) q.current!, if (q.next != null) q.next!, ...q.waiting];
       if (inQueue.any((e) => e.patientName == name)) return 'المريض ده موجود في الطابور بالفعل';
       // الحجز اليدوي (كاش) بيتضاف لطابور اليوم؛ الفلوس بتزيد لما يدخل العيادة

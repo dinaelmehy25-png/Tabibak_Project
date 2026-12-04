@@ -7,6 +7,7 @@ import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../../notifications/cubit/notifications_cubit.dart';
 import '../../../notifications/models/notification_model.dart';
+import '../../../patient/models/published_doctors_model.dart';
 import '../../models/booking_approval_model.dart';
 import '../../models/queue_control_model.dart';
 
@@ -43,6 +44,17 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
     'نوفمبر',
     'ديسمبر'
   ];
+
+  /// تنسيق تاريخ الموعد ISO (yyyy-MM-dd) لعرضه في كارت الطلب:
+  /// «الجمعة 04 ديسمبر 2026». مفيش أي حساب لبكرة هنا — بنعرض تاريخ الطلب نفسه.
+  /// لو مفيش ISO (طلب قديم) بنرجع fallback (r.date)، ولو مفيش حاجة '' .
+  static String dateLabel(String? iso, {String? fallback}) {
+    final raw = (iso ?? '').trim();
+    final d = raw.isEmpty ? null : DateTime.tryParse(raw);
+    if (d == null) return (fallback ?? '').trim();
+    return '${_days[d.weekday - 1]} ${d.day.toString().padLeft(2, '0')} '
+        '${_months[d.month - 1]} ${d.year}';
+  }
 
   // موعد الطلبات: بكرة (بيتحسب من تاريخ النهارده)
   static String get _tomorrow {
@@ -152,6 +164,23 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
     return ClinicSyncService.queueDoctorKey(HiveService.assistantDoctorId);
   }
 
+  /// السعة اليومية: عدد الكشف اليومي (maxPatientsPerDay) من دوكيومنت الدكتور
+  /// المنشور اللي بينزل من Firestore، وإلا سعة دوكيومنت الطابور زي ما هي.
+  /// نفس مصدر assistant_home_cubit بالظبط عشان الرقم اللي بيتعرض هو اللي
+  /// بيتفحص بيه — قبل كده الفحص كان على سعة الطابور لوحدها.
+  static int _dailyCapacity(int fallback) {
+    final docId = HiveService.assistantDoctorId?.trim() ?? '';
+    if (docId.isEmpty) return fallback;
+    final key = ClinicSyncService.queueDoctorKey(docId);
+    for (final d in PublishedDoctorsModel.docs()) {
+      if (ClinicSyncService.queueDoctorKey(d['id']?.toString()) == key) {
+        final v = (d['maxPatientsPerDay'] as num?)?.toInt() ?? 0;
+        if (v > 0) return v;
+      }
+    }
+    return fallback;
+  }
+
   /// فحص قبل الإضافة (نفس شيكات الحجز اليدوي): العيادة مفتوحة، فيه سعة،
   /// ومفيش نفس الاسم في الطابور. بيرجّع رسالة المنع أو null.
   static String? _precheck(BookingApprovalModel r) {
@@ -162,8 +191,9 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
     // لسه مفيش طابور لليوم ده: مفيش قيود
     if (q == null) return null;
     if (!q.clinicOpen) return 'العيادة مغلقة، افتحها الأول';
-    if (q.entered + q.waitingCount >= q.capacity) {
-      return 'السعة اليومية اكتملت (${q.capacity} مريض)';
+    final capacity = _dailyCapacity(q.capacity);
+    if (q.entered + q.waitingCount >= capacity) {
+      return 'السعة اليومية اكتملت ($capacity مريض)';
     }
     final inQueue = [
       if (q.current != null) q.current!,
