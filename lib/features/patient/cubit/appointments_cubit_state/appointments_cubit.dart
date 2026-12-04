@@ -92,6 +92,9 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
           ClinicSyncService.queueDoctorKey(target['doctorId']?.toString()),
       dateIso: target['dateIso']?.toString(),
       patientId: target['patientId']?.toString(),
+      // وقت الموعد: الترقية بترتيب الوقت مش ترتيب الدفع/الحجز.
+      appointmentMinutes:
+          ClinicSyncService.minutesOfTimeLabel(target['timeText']?.toString()),
     );
     number ??= current
             .map(asMap)

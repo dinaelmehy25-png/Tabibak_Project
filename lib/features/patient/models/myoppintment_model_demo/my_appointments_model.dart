@@ -277,6 +277,7 @@ class MyAppointmentsModel {
           doctorKey: ClinicSyncService.queueDoctorKey(
               appointment['doctorId']?.toString()),
           dateIso: appointment['dateIso']?.toString(),
+          patientId: appointment['patientId']?.toString(),
         );
       } catch (_) {}
     }
@@ -342,6 +343,7 @@ class MyAppointmentsModel {
               doctorKey: ClinicSyncService.queueDoctorKey(
                   item['doctorId']?.toString()),
               dateIso: oldDateIso,
+              patientId: item['patientId']?.toString(),
             );
             if (removed != null) {
               final newNumber = await ClinicSyncService.enqueuePatientRemote(
@@ -354,6 +356,8 @@ class MyAppointmentsModel {
                     item['doctorId']?.toString()),
                 dateIso: item['dateIso']?.toString(),
                 patientId: item['patientId']?.toString(),
+                appointmentMinutes:
+                    ClinicSyncService.minutesOfTimeLabel(newTime),
               );
               if (newNumber != null) {
                 item['queueNumber'] = newNumber;
