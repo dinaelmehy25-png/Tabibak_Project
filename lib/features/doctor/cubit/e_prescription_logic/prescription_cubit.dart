@@ -71,7 +71,7 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
         rx = PrescriptionModel.fromMap(Map<String, dynamic>.from(raw));
       } else {
         final patient = _readPatient(patientId);
-        final doctor = _readDoctor(doctorId);
+        final doctor = _readDoctor(_doctorId);
         // The very first prescription of this patient shows demo content;
         // after that, every new prescription starts empty.
         final firstEver = !_box.containsKey(_indexKey(patientId));
@@ -80,7 +80,7 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
                 patientId: patientId,
                 patientName: patient.name,
                 patientAge: patient.age,
-                doctorId: doctorId,
+                doctorId: _doctorId,
                 doctorName: doctor.name,
                 doctorTitle: doctor.specialty,
                 diagnosis: diagnosis,
@@ -89,7 +89,7 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
                 patientId: patientId,
                 patientName: patient.name,
                 patientAge: patient.age,
-                doctorId: doctorId,
+                doctorId: _doctorId,
                 doctorName: doctor.name,
                 doctorTitle: doctor.specialty,
                 diagnosis: diagnosis ?? '',
@@ -116,12 +116,17 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
   }
 
   DoctorProfileModel _readDoctor(String id) {
-    try {
-      final raw = HiveService.box(HiveService.doctors).get('profile:$id');
-      if (raw is Map) {
-        return DoctorProfileModel.fromMap(Map<String, dynamic>.from(raw));
-      }
-    } catch (_) {}
+    // البروفايل بيتخزن بمفتاح الـ uid ('profile:<uid>'). المفتاح القديم 'me'
+    // بنقراه كمان لو مفيش مفتاح بالـ uid، عشان اسم الدكتور مايقعش على الديمو.
+    final box = HiveService.box(HiveService.doctors);
+    for (final key in ['profile:$id', 'profile:me']) {
+      try {
+        final raw = box.get(key);
+        if (raw is Map) {
+          return DoctorProfileModel.fromMap(Map<String, dynamic>.from(raw));
+        }
+      } catch (_) {}
+    }
     return DoctorProfileDemo.profile(id);
   }
 
@@ -203,6 +208,9 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
       medicines: rx.namedMedicines,
       status: PrescriptionStatus.sent,
       sentAt: DateTime.now(),
+      // الـ uid الحقيقي للدكتور: قاعدة السيرفر بتقارن doctorId بالـ uid،
+      // والمسودات القديمة متخزنة بـ 'me' — فبنختمها هنا وقت الإرسال.
+      doctorId: _doctorId,
     );
     try {
       await _box.put(_rxKey(sent.id), sent.toMap());
