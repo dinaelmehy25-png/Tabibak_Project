@@ -219,7 +219,9 @@ class MyAppointmentsModel {
         // قناة عيادة الدكتور صاحب المعاد: بتوصل للدكتور والمساعدة بتاعته
         // بس، مش لكل مساعدة في التطبيق. مواعيد قديمة من غير doctorId ←
         // القناة المشتركة القديمة.
-        doctorId.isNotEmpty ? 'doctor:$doctorId' : 'assistant:me',
+        doctorId.isNotEmpty
+            ? (doctorId.startsWith('doctor:') ? doctorId : 'doctor:$doctorId')
+            : 'assistant:me',
         NotificationModel(
           id: 'slot-freed-$appointmentId-'
               '${DateTime.now().millisecondsSinceEpoch}',

@@ -71,7 +71,10 @@ class PaymentScreen extends StatelessWidget {
                                     horizontal: 16, vertical: 12),
                                 child: ConstrainedBox(
                                   constraints: BoxConstraints(
-                                    minHeight: constraints.maxHeight - 100,
+                                    // ممنوع تبقى سالبة (شاشة صغيرة أو كيبورد مفتوح) وإلا بيحصل assertion
+                                    minHeight: (constraints.maxHeight - 100) > 0
+                                        ? constraints.maxHeight - 100
+                                        : 0,
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
@@ -406,14 +409,17 @@ class PaymentScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'رسم الكشف',
-                style: TextStyle(
-                  color: _mutedText,
-                  fontSize: 14,
-                  fontFamily: 'Cairo',
+              const Expanded(
+                child: Text(
+                  'رسم الكشف',
+                  style: TextStyle(
+                    color: _mutedText,
+                    fontSize: 14,
+                    fontFamily: 'Cairo',
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '${state.consultationFee.toInt()} ج.م',
                 style: const TextStyle(
@@ -429,14 +435,17 @@ class PaymentScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'رسوم الخدمة الإلكترونية',
-                style: TextStyle(
-                  color: _mutedText,
-                  fontSize: 14,
-                  fontFamily: 'Cairo',
+              const Expanded(
+                child: Text(
+                  'رسوم الخدمة الإلكترونية',
+                  style: TextStyle(
+                    color: _mutedText,
+                    fontSize: 14,
+                    fontFamily: 'Cairo',
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '${state.serviceFee.toInt()} ج.م',
                 style: const TextStyle(
@@ -466,15 +475,18 @@ class PaymentScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'الإجمالي المطلوب',
-                style: TextStyle(
-                  color: _darkTeal,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Cairo',
+              const Expanded(
+                child: Text(
+                  'الإجمالي المطلوب',
+                  style: TextStyle(
+                    color: _darkTeal,
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '${state.totalAmount.toInt()} ج.م',
                 style: const TextStyle(
