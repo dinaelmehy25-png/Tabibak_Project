@@ -1,4 +1,4 @@
- import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -138,7 +138,10 @@ class ClinicSyncService {
   /// بيسمع عليها عشان شاشة الطابور التفاعلي تعرض الأيام الجاية.
   static List<String> _next7Days() => [
         for (var i = 0; i < 7; i++)
-          DateTime.now().add(Duration(days: i)).toIso8601String().substring(0, 10),
+          DateTime.now()
+              .add(Duration(days: i))
+              .toIso8601String()
+              .substring(0, 10),
       ];
 
   /// مفتاح الدكتور لدوكيومنت الطابور من id الدكتور المنشور
@@ -450,6 +453,8 @@ class ClinicSyncService {
           ));
         } else if (n['kind'] == 'general' && data['rejected'] == true) {
           upcoming.removeAt(idx);
+          // صف واحد بس في الملغاة لكل موعد: نشيل أي نسخة قديمة بنفس الـ id
+          cancelled.removeWhere((c) => c['id']?.toString() == apptId);
           cancelled.insert(0, {
             'id': apptId,
             'doctorName': appt['doctorName'] ?? '',
@@ -657,7 +662,9 @@ class ClinicSyncService {
       {String? forPatientKey}) async {
     if (!_ready) return;
     try {
-      await _db!.doc('$_patientRecordsPath/${forPatientKey ?? patientKey}').set({
+      await _db!
+          .doc('$_patientRecordsPath/${forPatientKey ?? patientKey}')
+          .set({
         'notes': notes,
         'updatedAt': DateTime.now().toIso8601String(),
       }, SetOptions(merge: true));
@@ -748,8 +755,7 @@ class ClinicSyncService {
           'started_at': null,
           // حساب المريض (uid) لو متاح: الروشتة ونتيجة الكشف والسجل الطبي
           // بيتقفلوا عليه، فميوصلوش لمريض تاني.
-          if (patientId != null && patientId.isNotEmpty)
-            'patientId': patientId,
+          if (patientId != null && patientId.isNotEmpty) 'patientId': patientId,
           if (appointmentMinutes != null)
             'appointment_minutes': appointmentMinutes,
         };
