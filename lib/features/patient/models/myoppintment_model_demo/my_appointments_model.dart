@@ -251,11 +251,12 @@ class MyAppointmentsModel {
   }
 
   Future<void> cancelAppointment(Map appointment) async {
+    final apptId = safeStr(appointment['id'], '0');
     upcomingAppointments.removeWhere((item) => item['id'] == appointment['id']);
-    // لو كان ليه حجز مؤقت على المعاد، حرّره
-    await SlotHoldModel.releaseHold(appointment['id']?.toString() ?? '');
-    cancelledAppointments.add({
-      'id': safeStr(appointment['id'], '0'),
+    // صف واحد بس في الملغاة لكل موعد: نشيل أي نسخة قديمة بنفس الـ id
+    cancelledAppointments.removeWhere((item) => item['id'] == apptId);
+    cancelledAppointments.insert(0, {
+      'id': apptId,
       'doctorName': safeStr(appointment['doctorName'], 'د. أحمد حسام'),
       'specialty': safeStr(appointment['specialty'], 'استشاري الباطنية'),
       'dateTimeText':
@@ -264,8 +265,13 @@ class MyAppointmentsModel {
       'statusText': 'ملغي',
       'statusType': 'cancelled',
     });
+    // الحفظ قبل تحرير الحجز المؤقت: التحرير بيكتب في نفس مخزن المواعيد،
+    // والشاشة بتقرا من المخزن على أي تغيير، فلو الحفظ اتأخر الموعد بيرجع
+    // للقادمة تاني وبيتضاعف في الملغاة. وpersistAll هو اللي بيبعت الحذف
+    // للسيرفر عن طريق removedBetween.
     await persistAll();
-    await _syncCashRequests(appointment['id']?.toString() ?? '');
+    await SlotHoldModel.releaseHold(apptId);
+    await _syncCashRequests(apptId);
     // موعد مؤكد (له رقم طابور): شيل تذكرته من الطابور المشترك عشان
     // تختفي من شاشة الدكتور والمساعد والرقم يتاح لغيره
     final qn = (appointment['queueNumber'] as num?)?.toInt();
