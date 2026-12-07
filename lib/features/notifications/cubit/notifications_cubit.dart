@@ -98,6 +98,16 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     await _write(ownerKey, items);
   }
 
+  /// يشيل تنبيه بالـ id (مثلاً لما طلب حجز يتلغي، كارت «طلب حجز جديد»
+  /// القديم ميفضلش معلّق عند المساعدة كأنه لسه بانتظار التأكيد).
+  static Future<void> removeById(String ownerKey, String id) async {
+    final items = read(ownerKey);
+    final before = items.length;
+    items.removeWhere((n) => n.id == id);
+    if (items.length == before) return;
+    await _write(ownerKey, items);
+  }
+
   // ── عروض المواعيد المتاحة لقائمة الانتظار الذكية ──
 
   /// مدة عرض المعاد على الواحد في قائمة الانتظار قبل ما ينتقل للي بعده.
