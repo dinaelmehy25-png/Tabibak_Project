@@ -247,7 +247,14 @@ class BookingAppointmentModel {
     // الـ uid بتاع المريض المسجل (لو عامل لوجين): بيتخزن مع الطلب عشان
     // عروض «موعد متاح» تتوجّه بالحساب مش بالاسم (اسمين متشابهين متحتارش)
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-    await HiveService.addToSmartWaitlist({
+    // الطلب لازم يبقى معاه id: pushWaitlist بيرفع للـ Firestore بالـ id،
+    // وأي عنصر من غير id بيتجاهل في _upsertCollection، فكان الطلب بيفضل
+    // محلي على جهاز المريض وميوصلش للمساعدة ولا للدكتور خالص.
+    final dateIso = PublishedDoctorsModel.dateIsoFor(state.selectedDate);
+    final entry = <String, dynamic>{
+      'id':
+          'wait-${uid.isNotEmpty ? uid : DateTime.now().millisecondsSinceEpoch}'
+              '-${d.id.isNotEmpty ? d.id : 'doc'}-$dateIso',
       'patientName': (profileName != null && profileName.isNotEmpty)
           ? profileName
           : 'مريض',
@@ -258,12 +265,13 @@ class BookingAppointmentModel {
       'date': state.selectedDate,
       'consultationType': state.consultationType,
       'joinedAt': DateTime.now().toIso8601String(),
-    });
+    };
+    await HiveService.addToSmartWaitlist(entry);
 
-    // مزامنة قائمة الانتظار مع Firestore
-    final box = HiveService.box(HiveService.appointments);
-    await ClinicSyncService.pushWaitlist(
-        List.from(box.get('smart_waitlist', defaultValue: const []) as List));
+    // مزامنة قائمة الانتظار مع Firestore: بنرفع طلب المريض ده بس. الليستة
+    // المحلية فيها طلبات ناس تانية جاية من السيرفر، ورفعها كلها كان بيعيد
+    // كتابة patientKey بتاعها لحساب المريض اللي بيرفع.
+    await ClinicSyncService.pushWaitlist([entry]);
 
     // كارت «في الانتظار» في مواعيدي (قايمة واحدة بس: my_active_queues)
     await AppointmentsCubit().joinWaitlist(
