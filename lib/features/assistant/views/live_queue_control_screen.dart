@@ -23,8 +23,6 @@ import '../models/queue_control_model.dart';
 class LiveQueueControlScreen extends StatelessWidget {
   const LiveQueueControlScreen({super.key});
 
-  static const _smartCandidate = 'سعيد حسن'; // أول مريض في القائمة الذكية
-
   // بيانات تجريبية للمريض الحالي (رقم التذكرة ← السن/النوع/نوع الكشف)
   static const _meta = {10: '42 سنة - ذكر | كشف جديد'};
 
@@ -348,37 +346,6 @@ class LiveQueueControlScreen extends StatelessWidget {
             ...tiles(q.done, 'لا يوجد مرضى تم كشفهم بعد')
           else
             ...tiles(q.absent, 'لا يوجد مرضى غائبون'),
-
-          // ═══════════ 6) تنبيه الشاغر ═══════════
-          if (s.absentAlert != null) ...[
-            const SizedBox(height: 8),
-            SectionCard(
-              borderColor: AppColors.secondary,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                  '💡 تم تسجيل المريض #${s.absentAlert} كغائب. '
-                  'هل تريد دعوة أول مريض في قائمة الانتظار الذكية ($_smartCandidate)؟',
-                  style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 12),
-                CustomButton(
-                  label: '🔔 إرسال إشعار الشاغر الآن',
-                  height: 44,
-                  onPressed: () {
-                    AppToast.show(context, 'أُرسل إشعار الشاغر إلى $_smartCandidate');
-                    cubit.dismissAbsentAlert();
-                  },
-                ),
-                const SizedBox(height: 8),
-                CustomButton(
-                  label: 'تجاهل',
-                  variant: ButtonVariant.soft,
-                  height: 44,
-                  onPressed: cubit.dismissAbsentAlert,
-                ),
-              ]),
-            ),
-          ],
         ],
       ),
     );
