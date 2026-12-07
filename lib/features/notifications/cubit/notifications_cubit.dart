@@ -124,6 +124,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     required String date,
     required String time,
     String? skipPatient,
+    Set<String> skipNames = const {},
   }) async {
     try {
       final now = DateTime.now();
@@ -143,6 +144,16 @@ class NotificationsCubit extends Cubit<NotificationsState> {
               true));
       if (activeOffer) return;
 
+      // قفل عرض ساري لنفس المعاد على أي جهاز؟ يبقى فيه سلسلة شغالة خلاص
+      // ومش منبعت عرض تاني (ده الحاجز اللي بيمنع جهازين يبعتوا عرضين لنفس
+      // المعاد في نفس اللحظة، لأن الأقفال متزامنة على كل الأجهزة).
+      final holdOffer = SlotHoldModel.activeHolds().any((h) =>
+          h['appointmentId']?.toString().startsWith('offer-') == true &&
+          h['doctorName'] == doctorName &&
+          h['date'] == date &&
+          h['time'] == time);
+      if (holdOffer) return;
+
       // جهاز تاني بعت عرض لنفس المعاد من لحظات؟ متكررش — أجهزة كتير
       // بتفحص العروض المنتهية في نفس الوقت (الهوم بتاع المساعد كل دقيقة
       // + فتح تطبيق المريض)، والعرض الجديد بيتزامن بينهم عن طريق Firestore
@@ -155,7 +166,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       if (justOffered) return;
 
       // مين خد فرصته على المعاد ده قبل كده (حتى لو العرض خلص من غير تأكيد)
-      final offeredBefore = {
+      final offeredBefore = <String>{
         for (final n in all)
           if (n.kind == NotificationKind.slotAvailable &&
               n.data['doctorName'] == doctorName &&
@@ -163,6 +174,26 @@ class NotificationsCubit extends Cubit<NotificationsState> {
               n.data['time'] == time)
             n.data['patientName']?.toString().trim() ?? '',
       };
+
+      // الإشعارات دي متخزنة على قناة المريض اللي جاله العرض بس، فجهاز تاني
+      // (جهاز المساعد) مش شايفها. سجل السلسلة كله متخزن في قفل العرض نفسه
+      // (slot_holds) اللي بيتزامن مع كل الأجهزة، فبنضمه للاستبعاد هنا.
+      for (final h in SlotHoldModel.offersFor(
+          doctorName: doctorName, date: date, time: time)) {
+        final chainName = h['patientName']?.toString().trim() ?? '';
+        if (chainName.isNotEmpty) offeredBefore.add(chainName);
+        final prev = h['offeredBefore'];
+        if (prev is List) {
+          for (final p in prev) {
+            final pn = p?.toString().trim() ?? '';
+            if (pn.isNotEmpty) offeredBefore.add(pn);
+          }
+        }
+      }
+      for (final s in skipNames) {
+        final sn = s.trim();
+        if (sn.isNotEmpty) offeredBefore.add(sn);
+      }
 
       // أول واحد مستني (بترتيب الانضمام) ماخدش فرصته لسه
       final raw = HiveService.box(HiveService.appointments)
@@ -200,6 +231,12 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         patientName: chosen,
         patientId: chosenId,
         minutes: offerMinutes,
+        // سجل السلسلة على القفل نفسه: مين صاحب العرض ده، وكل اللي
+        // اتقدمتلهم قبله — أي جهاز يكمّل السلسلة من غير ما يعيد العرض لنفس حد
+        extra: {
+          'offeredTo': chosen,
+          'offeredBefore': [...offeredBefore, chosen],
+        },
       );
 
       await addTo(
@@ -247,11 +284,25 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       if (matches.isEmpty) return;
       final n = matches.first;
       if (n.isDone) return; // المريض أكد الحجز خلال المهلة
+      final doctorName = n.data['doctorName']?.toString() ?? '';
+      final date = n.data['date']?.toString() ?? '';
+      final time = n.data['time']?.toString() ?? '';
+      // سجل السلسلة من قفل العرض قبل تحريره (بعد التحرير مفيش سجل)
+      final chain = <String>{
+        for (final h in SlotHoldModel.offersFor(
+            doctorName: doctorName, date: date, time: time)) ...{
+          h['patientName']?.toString().trim() ?? '',
+          if (h['offeredBefore'] is List)
+            for (final p in h['offeredBefore'] as List)
+              p?.toString().trim() ?? '',
+        },
+      };
       await SlotHoldModel.releaseHold(offerId);
       await offerSlotToNextWaiter(
-        doctorName: n.data['doctorName']?.toString() ?? '',
-        date: n.data['date']?.toString() ?? '',
-        time: n.data['time']?.toString() ?? '',
+        doctorName: doctorName,
+        date: date,
+        time: time,
+        skipNames: chain,
       );
     } catch (_) {}
   }
@@ -271,6 +322,30 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         final exp = DateTime.tryParse(n.data['expiresAt']?.toString() ?? '');
         if (exp == null || exp.isAfter(now)) continue;
         await _expireOffer(n.id);
+      }
+      // نفس الفحص من ناحية الأقفال: عرض قفله وقت انتهى ومحدش أكد بيتحرر
+      // والعرض ينتقل للي بعده — من أي جهاز. ده اللي بيخلي جهاز المساعد
+      // يكمّل السلسلة: إشعارات المريض مش عنده، لكن الأقفال متزامنة عنده.
+      for (final h in SlotHoldModel.expiredOffers()) {
+        final doctorName = h['doctorName']?.toString() ?? '';
+        final date = h['date']?.toString() ?? '';
+        final time = h['time']?.toString() ?? '';
+        if (doctorName.isEmpty || date.isEmpty || time.isEmpty) continue;
+        final patientName = h['patientName']?.toString().trim() ?? '';
+        final chain = <String>{
+          if (patientName.isNotEmpty) patientName,
+          if (h['offeredBefore'] is List)
+            for (final p in h['offeredBefore'] as List)
+              p?.toString().trim() ?? '',
+        };
+        await SlotHoldModel.releaseHold(h['appointmentId']?.toString() ?? '');
+        await offerSlotToNextWaiter(
+          doctorName: doctorName,
+          date: date,
+          time: time,
+          skipPatient: patientName,
+          skipNames: chain,
+        );
       }
     } catch (_) {}
   }

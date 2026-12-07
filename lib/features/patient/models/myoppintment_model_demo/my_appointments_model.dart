@@ -243,7 +243,33 @@ class MyAppointmentsModel {
     } catch (_) {}
   }
 
-  Future<void> cancelAppointment(Map appointment) async {
+  /// أقل مدة مسموح بيها بين الإلغاء ومعاد الموعد.
+  static const int cancelCutoffMinutes = 120;
+
+  /// الرسالة الموحّدة اللي بتتعرض للمريض لما الإلغاء مرفوض.
+  static const String cancelCutoffMessage =
+      'مش ممكن تلغي الموعد قبل معاده بأقل من ساعتين';
+
+  /// سبب منع إلغاء الموعد (نص جاهز للعرض)، أو null لو الإلغاء مسموح.
+  /// المواعيد القديمة اللي مفيهاش dateIso أو وقت مفهوم بتفضل مسموحة.
+  static String? cancelBlockReason(Map appointment) {
+    final iso = safeStr(appointment['dateIso'], '');
+    final minutes = ClinicSyncService.minutesOfTimeLabel(_timeOf(appointment));
+    if (iso.isEmpty || minutes == null) return null;
+    final day = DateTime.tryParse(iso);
+    if (day == null) return null;
+    final at =
+        DateTime(day.year, day.month, day.day).add(Duration(minutes: minutes));
+    final limit =
+        DateTime.now().add(const Duration(minutes: cancelCutoffMinutes));
+    if (!at.isAfter(limit)) return cancelCutoffMessage;
+    return null;
+  }
+
+  /// بيرجّع null لو الإلغاء تم، أو سبب المنع (نص جاهز للعرض) لو مرفوض.
+  Future<String?> cancelAppointment(Map appointment) async {
+    final block = cancelBlockReason(appointment);
+    if (block != null) return block;
     final apptId = safeStr(appointment['id'], '0');
     upcomingAppointments.removeWhere((item) => item['id'] == appointment['id']);
     // صف واحد بس في الملغاة لكل موعد: نشيل أي نسخة قديمة بنفس الـ id
@@ -300,6 +326,7 @@ class MyAppointmentsModel {
             'doctor:$notifyKey', 'booking-request-$apptId');
       } catch (_) {}
     }
+    return null;
   }
 
   /// تعديل الموعد: بيحدّث التاريخ والساعة (dateText/timeText كمان، عشان
