@@ -194,22 +194,9 @@ class MyAppointmentsModel {
     return parts.length > 1 ? parts.sublist(1).join(' - ').trim() : '';
   }
 
-  /// هل فيه ناس في قائمة الانتظار الذكية لنفس الدكتور في نفس اليوم؟
-  /// (يعني اليوم ده مكتمل/مقفول فعلاً والمكان الفاضي يفرق معاهم)
-  static bool _hasWaitersFor(String doctorName, String date) {
-    try {
-      final raw = HiveService.box(HiveService.appointments)
-          .get('smart_waitlist', defaultValue: const []) as List;
-      return raw.any((e) =>
-          e is Map && e['doctorName'] == doctorName && e['date'] == date);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// إشعار للمساعد إن معاد اتلغى/اتعدّل في يوم عليه قائمة انتظار، عشان
-  /// تفتح المكان الفاضي للناس المنتظرة (نفس كارت الإلغاء المعتاد عندها
-  /// بزرار «إتاحة الموعد لقائمة الانتظار»). مفيش إشعار لو اليوم فاضي.
+  /// إشعار للمساعد إن معاد اتلغى/اتعدّل (نفس كارت الإلغاء المعتاد عندها
+  /// بزرار «إتاحة الموعد لقائمة الانتظار»). بيتبعت دايمًا حتى لو مفيش حد
+  /// في قائمة الانتظار، عشان الإلغاء يبان كإلغاء مش كحجز.
   static Future<void> _notifyAssistantSlotFreed({
     required String appointmentId,
     required String doctorName,
@@ -219,7 +206,6 @@ class MyAppointmentsModel {
     String doctorId = '',
   }) async {
     if (doctorName.isEmpty || date.isEmpty) return;
-    if (!_hasWaitersFor(doctorName, date)) return;
     try {
       final name = _patientName();
       await NotificationsCubit.addTo(
@@ -294,8 +280,8 @@ class MyAppointmentsModel {
         );
       } catch (_) {}
     }
-    // لو اليوم ده كان مكتمل/مقفول (عليه قائمة انتظار): بلّغ المساعد
-    // بالمكان الفاضي عشان تتيحه للناس المنتظرة
+    // بلّغ المساعد/الدكتور إن الموعد اتلغى: كارت إلغاء بزرار إتاحة المكان
+    // للناس المنتظرة. بيتبعت دايمًا عشان الإلغاء يبان كإلغاء مش كحجز.
     await _notifyAssistantSlotFreed(
       appointmentId: appointment['id']?.toString() ?? '',
       doctorName: safeStr(appointment['doctorName'], ''),
@@ -304,6 +290,16 @@ class MyAppointmentsModel {
       rescheduled: false,
       doctorId: safeStr(appointment['doctorId'], ''),
     );
+    // شيل كارت «طلب حجز جديد» القديم لنفس الموعد من قناة دكتوره، عشان
+    // المساعدة متشوفش حجز لسه «بانتظار التأكيد» على موعد اتلغى.
+    final notifyKey =
+        ClinicSyncService.queueDoctorKey(appointment['doctorId']?.toString());
+    if (notifyKey != 'clinic') {
+      try {
+        await NotificationsCubit.removeById(
+            'doctor:$notifyKey', 'booking-request-$apptId');
+      } catch (_) {}
+    }
   }
 
   /// تعديل الموعد: بيحدّث التاريخ والساعة (dateText/timeText كمان، عشان

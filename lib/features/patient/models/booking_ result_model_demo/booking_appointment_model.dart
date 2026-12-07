@@ -206,8 +206,9 @@ class BookingAppointmentModel {
           id: 'booking-request-$appointmentId',
           kind: NotificationKind.booking,
           title: 'طلب حجز جديد',
-          body: '$patientLabel حجز ${state.consultationType} يوم '
-              '${state.selectedDate} الساعة $timeStr — بانتظار التأكيد.',
+          body: '$patientLabel حجز '
+              '${state.consultationType == 'clinic_pay_at_clinic' ? 'كشف في العيادة (دفع في العيادة)' : (state.consultationType == 'clinic' ? 'كشف في العيادة (دفع أونلاين)' : state.consultationType)} '
+              'يوم ${state.selectedDate} الساعة $timeStr — بانتظار التأكيد.',
           highlights: [patientLabel, state.selectedDate, timeStr],
           createdAt: DateTime.now(),
           data: {
