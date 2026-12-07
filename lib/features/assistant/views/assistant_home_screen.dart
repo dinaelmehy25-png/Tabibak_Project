@@ -1,4 +1,4 @@
- import 'dart:io';
+  import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -324,8 +324,23 @@ class _WaitlistTile extends StatelessWidget {
   final int index; // من 0
   final DateTime now;
 
+  /// نوع الكشف بالعربي للشيب. القيمة الخام جاية من تطبيق المريض
+  /// (typeKey بتاع نوع الحجز: clinic / clinic_pay_at_clinic)، وأي قيمة
+  /// تانية بتتعرض زي ما هي والفاضي مبيتعرضش.
+  static String _typeLabel(String raw) {
+    switch (raw.trim()) {
+      case 'clinic':
+        return 'كشف في العيادة (دفع أونلاين)';
+      case 'clinic_pay_at_clinic':
+        return 'كشف في العيادة (دفع في العيادة)';
+      default:
+        return raw.trim();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final typeLabel = _typeLabel(entry.consultationType);
     return SectionCard(
       padding: const EdgeInsets.all(12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -353,7 +368,7 @@ class _WaitlistTile extends StatelessWidget {
             Row(children: [
               for (final (i, chip) in [
                 if (entry.date.isNotEmpty) StatusBadge('📅 ${entry.date}', tone: BadgeTone.secondary),
-                if (entry.consultationType.isNotEmpty) StatusBadge(entry.consultationType),
+                if (typeLabel.isNotEmpty) StatusBadge(typeLabel),
                 if (entry.joinedAt != null)
                   StatusBadge('⏱️ ${DateFormatter.relative(entry.joinedAt!, now: now)}'),
               ].indexed) ...[

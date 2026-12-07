@@ -89,13 +89,24 @@ class WaitlistEntryModel extends Equatable {
     if (raw is! List) return const [];
     final myId = HiveService.assistantDoctorId;
     final myName = HiveService.assistantDoctorName;
-    return [
+    final list = <WaitlistEntryModel>[
       for (final e in raw)
         if (e is Map)
           if (WaitlistEntryModel.fromMap(e)
               .belongsToDoctor(myDoctorId: myId, myDoctorName: myName))
             WaitlistEntryModel.fromMap(e),
     ];
+    // الترتيب: الأقدم في القائمة الأول (FIFO) بـ joinedAt. اللي من غير وقت
+    // يروح الآخر عشان ميزاحمش اللي وقته معروف، والترتيب بينهم يفضل زي ما هو.
+    list.sort((a, b) {
+      final ta = a.joinedAt;
+      final tb = b.joinedAt;
+      if (ta == null && tb == null) return 0;
+      if (ta == null) return 1;
+      if (tb == null) return -1;
+      return ta.compareTo(tb);
+    });
+    return list;
   }
 
   @override
