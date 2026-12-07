@@ -30,6 +30,56 @@ class SlotHoldModel {
     ];
   }
 
+  /// عروض قائمة الانتظار اللي مهلتها خلصت ومحدش أكدها (القفل اللي
+  /// appointmentId بتاعه 'offer-...'). كل الأجهزة بتقراها من نفس الـ box
+  /// المتزامن، فأي جهاز يقدر يكمّل السلسلة للي بعده.
+  static List<Map<String, dynamic>> expiredOffers() {
+    final raw = HiveService.box(HiveService.appointments)
+        .get(_key, defaultValue: const []);
+    final now = DateTime.now();
+    return [
+      for (final e in List.from(raw as List))
+        if (e is Map &&
+            e['appointmentId']?.toString().startsWith('offer-') == true &&
+            _expired(e, now))
+          Map<String, dynamic>.from(e),
+    ];
+  }
+
+  /// أقصى عمر لسجل سلسلة العروض لنفس المعاد: بعد كده السلسلة تبدأ من
+  /// الأول تاني (مريض فضل مستني ساعات مش معقول يتقفل عليه العرض للأبد).
+  static const Duration offerChainWindow = Duration(hours: 2);
+
+  static bool _withinChainWindow(Map e, DateTime now) {
+    final t = DateTime.tryParse(e['createdAt']?.toString() ?? '');
+    if (t == null) return true;
+    return now.difference(t) <= offerChainWindow;
+  }
+
+  /// كل أقفال العروض لنفس المعاد (سارية أو منتهية) خلال آخر ساعتين — ده
+  /// سجل سلسلة العروض: مين اتقدمله العرض، ومين قبله. السجل بيتمشي مع كل
+  /// قفل جديد في extra (offeredBefore) فبيتزامن على كل الأجهزة عبر
+  /// slot_holds، مش على إشعارات حساب واحد بس.
+  static List<Map<String, dynamic>> offersFor({
+    required String doctorName,
+    required String date,
+    required String time,
+  }) {
+    final raw = HiveService.box(HiveService.appointments)
+        .get(_key, defaultValue: const []);
+    final now = DateTime.now();
+    return [
+      for (final e in List.from(raw as List))
+        if (e is Map &&
+            e['appointmentId']?.toString().startsWith('offer-') == true &&
+            e['doctorName'] == doctorName &&
+            e['date'] == date &&
+            e['time'] == time &&
+            _withinChainWindow(e, now))
+          Map<String, dynamic>.from(e),
+    ];
+  }
+
   /// يقفل المعاد للمريض ده لمدة [holdMinutes] دقائق ويزامنه مع كل الأجهزة.
   static Future<void> holdSlot({
     required String appointmentId,
@@ -39,6 +89,7 @@ class SlotHoldModel {
     required String patientName,
     String? patientId,
     int minutes = holdMinutes,
+    Map<String, dynamic> extra = const {},
   }) async {
     final box = HiveService.box(HiveService.appointments);
     final now = DateTime.now();
@@ -63,6 +114,7 @@ class SlotHoldModel {
       if (patientId != null && patientId.isNotEmpty) 'patientId': patientId,
       'createdAt': now.toIso8601String(),
       'expiresAt': now.add(Duration(minutes: minutes)).toIso8601String(),
+      ...extra,
     });
     await box.put(_key, list);
     await ClinicSyncService.pushSlotHolds(list,

@@ -54,8 +54,20 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
   }
 
   Future<void> _cancelAppointment(Map appointment) async {
-    await _model.cancelAppointment(appointment);
+    final block = await _model.cancelAppointment(appointment);
     if (!mounted) return;
+    if (block != null) {
+      // الموديل رفض الإلغاء (فاضل على الموعد أقل من ساعتين): نفس الرسالة
+      // بتتعرض هنا، ومفيش أي تغيير في الموعد.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(block, style: const TextStyle(fontFamily: 'Cairo')),
+          backgroundColor: const Color(0xFFC02B2B),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
     setState(() {});
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -209,6 +221,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                   : Icons.location_on_outlined,
               consultationFee:
                   ((item['consultationFee'] as num?) ?? 350.0).toDouble(),
+              cancelBlockReason: MyAppointmentsModel.cancelBlockReason(item),
               onConfirmCancel: () => _cancelAppointment(item),
               onDateTimeChanged: (newDate) => _updateAppointmentDateTime(
                   MyAppointmentsModel.safeStr(item['id'], '$index'), newDate),
@@ -951,6 +964,7 @@ class DetailedAppointmentCard extends StatefulWidget {
   final String primaryButtonText;
   final IconData primaryButtonIcon;
   final double consultationFee;
+  final String? cancelBlockReason;
   final VoidCallback? onConfirmCancel;
   final Function(String)? onDateTimeChanged;
 
@@ -971,6 +985,7 @@ class DetailedAppointmentCard extends StatefulWidget {
     required this.primaryButtonText,
     required this.primaryButtonIcon,
     required this.consultationFee,
+    this.cancelBlockReason,
     this.onConfirmCancel,
     this.onDateTimeChanged,
   }) : super(key: key);
@@ -1056,12 +1071,15 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        if (widget.onConfirmCancel != null) {
-                          widget.onConfirmCancel!();
-                        }
-                      },
+                      // داخل الساعتين: الزرار مقفول والسبب مكتوب تحت.
+                      onPressed: widget.cancelBlockReason != null
+                          ? null
+                          : () {
+                              Navigator.pop(context);
+                              if (widget.onConfirmCancel != null) {
+                                widget.onConfirmCancel!();
+                              }
+                            },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFC02B2B),
                         shape: RoundedRectangleBorder(
@@ -1079,6 +1097,16 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                   ),
                 ],
               ),
+              if (widget.cancelBlockReason != null) ...[
+                const SizedBox(height: 12),
+                Text(widget.cancelBlockReason!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        color: Color(0xFFC02B2B),
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Cairo')),
+              ],
               const SizedBox(height: 12),
             ],
           ),
