@@ -115,7 +115,14 @@ class MyAppointmentsModel {
   }
 
   Future<void> persistAll() async {
-    final serializableUpcoming = upcomingAppointments.map((item) {
+    // نسخة ثابتة من القوايم في أول الدالة: الشاشة بتقرا من المخزن على أي
+    // تغيير، فممكن تعيد بناء القوايم في نص الحفظ وتمسح اللي لسه مضاف
+    // (زي صف الملغاة). القوايم دي بتتحفظ زي ما هي في اللحظة دي.
+    final upcomingSnapshot = List.from(upcomingAppointments);
+    final queuesSnapshot = List.from(activeQueues);
+    final cancelledSnapshot = List.from(cancelledAppointments);
+
+    final serializableUpcoming = upcomingSnapshot.map((item) {
       final copy = Map.from(item as Map);
       final col = copy.remove('statusColor');
       copy.remove('primaryButtonIcon');
@@ -130,8 +137,8 @@ class MyAppointmentsModel {
             .get('my_upcoming_appointments', defaultValue: const []) as List? ??
         const [];
     await HiveService.saveUpcomingAppointments(serializableUpcoming);
-    await HiveService.saveActiveQueues(activeQueues);
-    await HiveService.saveCancelledAppointments(cancelledAppointments);
+    await HiveService.saveActiveQueues(queuesSnapshot);
+    await HiveService.saveCancelledAppointments(cancelledSnapshot);
     // نفس التغيير يوصل للدكتور والمساعد (الفشل صامت: النسخة المحلية هي الأساس)
     try {
       await ClinicSyncService.pushAppointments(serializableUpcoming,
