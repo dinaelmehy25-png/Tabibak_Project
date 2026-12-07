@@ -1,4 +1,4 @@
- import 'package:equatable/equatable.dart';
+  import 'package:equatable/equatable.dart';
 
 import '../../../core/storage/hive_service.dart';
 
@@ -58,14 +58,26 @@ class WaitlistEntryModel extends Equatable {
       .trim()
       .toLowerCase();
 
-  /// هل المريض ده مستني عند دكتور المساعدة؟ بالـ uid لو متسجل على الطلب،
-  /// وإلا بمطابقة اسم الدكتور (الطلبات القديمة). مفيش دكتور مرتبط بالحساب
-  /// ← الكل ظاهر (زي زمان).
+  /// الـ uid من غير بادئة 'doctor:' — نفس منطق
+  /// ClinicSyncService.queueDoctorKey. الطلب جاي من كتالوج الدكتور بـ
+  /// 'doctor:<uid>'، والربط بين المساعدة ودكتورها بيتحفظ بالـ uid الخام،
+  /// فالمقارنة الخام كانت بترجّع false والطلب يتخفي.
+  static String _normId(String? s) {
+    final v = (s ?? '').trim();
+    return v.startsWith('doctor:') ? v.substring(7).trim() : v;
+  }
+
+  /// هل المريض ده مستني عند دكتور المساعدة؟ بالـ uid لو متسجل على الطلب
+  /// (بأي شكل من الاتنين: 'doctor:<uid>' أو '<uid>')، وإلا بمطابقة اسم
+  /// الدكتور (الطلبات القديمة). مفيش دكتور مرتبط بالحساب ← الكل ظاهر.
   bool belongsToDoctor({required String? myDoctorId, required String? myDoctorName}) {
-    final id = myDoctorId?.trim() ?? '';
+    final id = _normId(myDoctorId);
     final name = _norm(myDoctorName ?? '');
     if (id.isEmpty && name.isEmpty) return true;
-    if (doctorId.isNotEmpty) return id.isEmpty || doctorId == id;
+    if (doctorId.isNotEmpty) {
+      if (id.isEmpty) return true;
+      return _normId(doctorId) == id;
+    }
     if (name.isEmpty) return true;
     final mine = _norm(doctorName);
     return mine.isNotEmpty && (mine == name || mine.contains(name) || name.contains(mine));
