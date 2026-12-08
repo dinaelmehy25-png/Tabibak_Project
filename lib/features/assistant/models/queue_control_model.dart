@@ -1,4 +1,4 @@
-    import 'package:equatable/equatable.dart';
+ import 'package:equatable/equatable.dart';
 
 import '../../../core/models/queue_ticket_model.dart';
 import '../../../core/services/clinic_sync_service.dart';
@@ -214,11 +214,17 @@ class QueueControlModel extends Equatable {
     return _rebuild(null, next, waiting, [c.copyWith(state: TicketState.done), ...done], absent);
   }
 
-  /// المريض الحالي يرجع أول الانتظار.
+  /// المريض الحالي يرجع الانتظار في مكانه بترتيب وقت موعده.
   QueueControlModel pauseCurrent() {
     final c = current;
     if (c == null) return this;
-    return _rebuild(null, next, [c.copyWith(state: TicketState.waiting), ...waiting], done, absent)
+    return _rebuild(
+            null,
+            next,
+            _sortedByAppointment(
+                [c.copyWith(state: TicketState.waiting), ...waiting]),
+            done,
+            absent)
         ._fillNext();
   }
 
@@ -230,14 +236,17 @@ class QueueControlModel extends Equatable {
         ._fillNext();
   }
 
-  /// تقديم/تأخير مريض في الانتظار (delta: -1 لفوق، +1 لتحت).
+  /// تقديم/تأخير مريض في الانتظار (delta: -1 لفوق، +1 لتحت). أرقام التذكرة
+  /// بتتبدّل مع الصفوف، فاللي بيطلع فوق بياخد رقم اللي كان فوقه — الترتيب
+  /// اليدوي بيفضل متسق مع الأرقام المعروضة.
   QueueControlModel move(int index, int delta) {
     final j = index + delta;
     if (index < 0 || index >= waiting.length || j < 0 || j >= waiting.length) return this;
     final list = [...waiting];
-    final t = list[index];
-    list[index] = list[j];
-    list[j] = t;
+    final a = list[index];
+    final b = list[j];
+    list[index] = b.withNumber(a.number);
+    list[j] = a.withNumber(b.number);
     return _rebuild(current, next, list, done, absent);
   }
 
@@ -257,28 +266,42 @@ class QueueControlModel extends Equatable {
         ...absent.map((e) => e.number),
       ].fold<int>(0, (m, n) => n > m ? n : m);
 
-  /// إعادة ترقيم اللي لسه ما اتكشفش (التالي + الانتظار) بترتيب وقت الموعد:
-  /// الرقم بيتبع الوقت مش ترتيب الحجز. اللي جوه واللي خلّص والغايب أرقامهم
-  /// ثابتة. ترتيب القايمة نفسه مش بيتغير (الترتيب اليدوي بيفضل زي ما هو)،
-  /// فممكن رقم في النص يبقى أقل من اللي فوقه لو المريض اتأخر يدويًا.
-  QueueControlModel renumber() {
-    final list = <QueueEntryModel>[if (next != null) next!, ...waiting];
-    if (list.isEmpty) return this;
-    final order = List<int>.generate(list.length, (i) => i);
-    order.sort((a, b) {
-      final am = list[a].appointmentMinutes;
-      final bm = list[b].appointmentMinutes;
-      if (am == bm) return a.compareTo(b); // نفس الوقت: ترتيب الوصول
-      if (am == null) return 1; // من غير موعد: آخر القايمة
-      if (bm == null) return -1;
-      return am.compareTo(bm);
-    });
-    var n = _maxUsedNumber() + 1;
+  /// ترتيب الصفوف بوقت الموعد — مصدر الحقيقة الوحيد لترتيب الانتظار:
+  /// الأقدم وقتًا الأول، واللي من غير موعد آخر القايمة، والوقت المتساوي
+  /// بيرجع لرقم التذكرة (الأقدم رقمًا الأول) عشان الترتيب يبقى ثابت.
+  static int _byAppointment(QueueEntryModel a, QueueEntryModel b) {
+    final am = a.appointmentMinutes;
+    final bm = b.appointmentMinutes;
+    if (am == bm) return a.number.compareTo(b.number); // نفس الوقت
+    if (am == null) return 1; // من غير موعد: آخر القايمة
+    if (bm == null) return -1;
+    return am.compareTo(bm);
+  }
+
+  /// نسخة من القايمة مرتبة بوقت الموعد.
+  static List<QueueEntryModel> _sortedByAppointment(
+      List<QueueEntryModel> list) {
     final out = List<QueueEntryModel>.of(list);
-    for (final i in order) {
-      out[i] = list[i].withNumber(n++);
-    }
-    final hasNext = next != null;
+    out.sort(_byAppointment);
+    return out;
+  }
+
+  /// إعادة ترقيم اللي لسه ما اتكشفش (التالي + الانتظار) بترتيب وقت الموعد،
+  /// وترتيب القايمة نفسها بيمشي على نفس الترتيب: الرقم والصف من مصدر واحد،
+  /// فمفيش رقم في النص أقل من اللي فوقه. اللي جوه واللي خلّص والغايب أرقامهم
+  /// ثابتة. [keepNext] بيثبّت «التالي» الحالي مكانه (زي الطارئ) ويرتّب
+  /// الانتظار بس.
+  QueueControlModel renumber({bool keepNext = false}) {
+    final head = next;
+    final ordered = head == null
+        ? _sortedByAppointment(waiting)
+        : (keepNext
+            ? <QueueEntryModel>[head, ..._sortedByAppointment(waiting)]
+            : _sortedByAppointment(<QueueEntryModel>[head, ...waiting]));
+    if (ordered.isEmpty) return this;
+    var n = _maxUsedNumber() + 1;
+    final out = [for (final e in ordered) e.withNumber(n++)];
+    final hasNext = head != null;
     return _rebuild(
       current,
       hasNext ? out.first : null,
@@ -319,17 +342,19 @@ class QueueControlModel extends Equatable {
       rest = [if (old != null) old, ...w];
       rest.removeWhere((x) => identical(x, e));
     }
-    return _rebuild(current, n, rest, done, absent).renumber();
+    return _rebuild(current, n, rest, done, absent).renumber(keepNext: urgent);
   }
 
-  /// «المريض التالي» يرجع لأول قايمة الانتظار قبل ما يدخل العيادة، واللي
-  /// بعده هو اللي يبقى «التالي». رقمه بيفضل بترتيب وقته زي أي حد في القايمة.
+  /// «المريض التالي» يرجع للانتظار قبل ما يدخل العيادة: بيرجع لمكانه بترتيب
+  /// وقت الموعد (مش أول القايمة)، واللي وقته الأقدم هو اللي يبقى «التالي».
   QueueControlModel returnNextToWaiting() {
     final n = next;
     if (n == null) return this;
-    final rest = [...waiting];
-    final promoted = rest.isEmpty ? null : rest.removeAt(0);
-    return _rebuild(current, promoted, [n, ...rest], done, absent).renumber();
+    final list = _sortedByAppointment(
+        <QueueEntryModel>[n.copyWith(state: TicketState.waiting), ...waiting]);
+    final promoted = list.first.copyWith(state: TicketState.next);
+    return _rebuild(current, promoted, list.sublist(1), done, absent)
+        .renumber(keepNext: true);
   }
 
   /// يخلّص الحالي ويدخّل التالي في خطوة واحدة (زرار الهوم).
@@ -347,11 +372,13 @@ class QueueControlModel extends Equatable {
           current: current, next: next, waiting: waiting, done: done,
           absent: absent, doctorKey: doctorKey, dateIso: dateIso);
 
-  // لو مفيش «تالي»، أول واحد في الانتظار ياخد مكانه
+  // لو مفيش «تالي»، اللي وقته الأقدم في الانتظار ياخد مكانه (مش أول
+  // القايمة: الترتيب اليدوي ممكن يكون مقدّم حد وقته متأخر).
   QueueControlModel _fillNext() {
     if (next != null || waiting.isEmpty) return this;
-    return _rebuild(current, waiting.first.copyWith(state: TicketState.next),
-        waiting.sublist(1), done, absent);
+    final list = _sortedByAppointment(waiting);
+    return _rebuild(current, list.first.copyWith(state: TicketState.next),
+        list.sublist(1), done, absent);
   }
 
   // ───────────── Hive ─────────────
