@@ -60,6 +60,8 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
     SpecialtyModel(id: '4', name: 'أسنان', icon: '🦷'),
     SpecialtyModel(id: '5', name: 'رمد', icon: '👁️'),
     SpecialtyModel(id: '6', name: 'مخ وأعصاب', icon: '🧠'),
+    SpecialtyModel(id: '7', name: 'باطنة', icon: '🩺'),
+    SpecialtyModel(id: '8', name: 'نساء وتوليد', icon: '🤰'),
   ];
 
   /// Home shows the published doctors (Firestore) when any doctor published
@@ -112,7 +114,9 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
     return state.doctors.where((doctor) {
       return query.isEmpty ||
           doctor.name.toLowerCase().contains(query) ||
-          doctor.specialty.toLowerCase().contains(query);
+          doctor.specialty.toLowerCase().contains(query) ||
+          // «رمد» تلاقي «طب وجراحة العيون» (مفتاح التخصص الموحّد)
+          DoctorModel.specialtyMatches(doctor.specialty, query);
     }).toList();
   }
 

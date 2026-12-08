@@ -73,8 +73,10 @@ class DoctorsDirectoryState extends Equatable {
                 '${d.name} ${d.title} ${d.governorate} ${d.area}'
                     .contains(query)) &&
             (governorate == null || d.governorate == governorate) &&
-            // مطابقة جزئية: «قلب» تطابق «قلب وأوعية دموية» كمان
-            (specialty == null || d.specialty.contains(specialty!)) &&
+            // المقارنة بمفتاح التخصص: «رمد» في الرئيسية تطابق
+            // «طب وجراحة العيون» في بروفايل الدكتور.
+            (specialty == null ||
+                DoctorModel.specialtyMatches(d.specialty, specialty!)) &&
             price.matches(d.price) &&
             (!topRatedOnly || d.rating >= 4.8))
         .toList();
