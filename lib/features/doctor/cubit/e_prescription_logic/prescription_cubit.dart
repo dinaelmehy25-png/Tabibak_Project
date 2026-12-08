@@ -7,7 +7,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/features/doctor/models/doctor_view_records/medical_records_demo.dart';
 import 'package:tabibak/features/doctor/models/doctor_view_records/patient_brief_model.dart';
-import 'package:tabibak/features/doctor/models/e_prescription/prescription_demo.dart';
 import 'package:tabibak/features/doctor/models/e_prescription/prescription_model.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_demo.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
@@ -58,7 +57,14 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
     String doctorId = 'me',
     String? diagnosis,
   }) async {
-    _patientId = patientId;
+    // المريض بيوصل بصيغتين: uid خام (من شاشة الجلسة) أو 'patient:<uid>' (من
+    // سجل المريض المنشور، اللي بيحط 'id' = patientKey). بنطبّعهم لـ uid خام
+    // واحد عشان نفس المريض يقرا نفس السجل ونفس المسودة، والتذكرة والروشتة
+    // تتقفلوا على حسابه الصح.
+    final pid = patientId.startsWith('patient:')
+        ? patientId.substring('patient:'.length)
+        : patientId;
+    _patientId = pid;
     // 'me' (الافتراضي القديم) بقت تعني uid بتاع الدكتور المسجل دخوله.
     _doctorId = doctorId == 'me'
         ? (FirebaseAuth.instance.currentUser?.uid ?? 'me')
@@ -69,40 +75,46 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
       PrescriptionModel rx;
       if (raw is Map) {
         rx = PrescriptionModel.fromMap(Map<String, dynamic>.from(raw));
-        // المسودة بتتحفظ بهوية الدكتور وقت إنشائها، فلو البروفايل اتغير —
-        // أو كانت متخزنة بالمفتاح القديم 'me' — الاسم والتخصص بيفضلوا قديمين.
-        // بنحدّثهم من البروفايل الحالي كل مرة، ومعاهم الـ id بتاع الدكتور.
-        final doctor = _tryReadDoctor(_doctorId);
-        rx = rx.copyWith(
-          doctorId: _doctorId,
-          doctorName: doctor?.name,
-          doctorTitle: doctor?.specialty,
-        );
+        if (_isDemoDraft(rx)) {
+          // مسودة قديمة من أيام الديمو (اتخزنت على الجهاز قبل ما الديمو
+          // يتشال): بنرميها ونبدأ روشتة فاضية، عشان الشاشة تفتح فاضية فعلًا.
+          final patient = _readPatient(pid);
+          final doctor = _readDoctor(_doctorId);
+          rx = PrescriptionModel.empty(
+            patientId: pid,
+            patientName: patient.name,
+            patientAge: patient.age,
+            doctorId: _doctorId,
+            doctorName: doctor.name,
+            doctorTitle: doctor.specialty,
+            diagnosis: diagnosis ?? '',
+          );
+          await _box.put(_draftKey, rx.toMap());
+        } else {
+          // المسودة بتتحفظ بهوية الدكتور وقت إنشائها، فلو البروفايل اتغير —
+          // أو كانت متخزنة بالمفتاح القديم 'me' — الاسم والتخصص بيفضلوا قديمين.
+          // بنحدّثهم من البروفايل الحالي كل مرة، ومعاهم الـ id بتاع الدكتور.
+          final doctor = _tryReadDoctor(_doctorId);
+          rx = rx.copyWith(
+            doctorId: _doctorId,
+            doctorName: doctor?.name,
+            doctorTitle: doctor?.specialty,
+          );
+        }
       } else {
-        final patient = _readPatient(patientId);
+        final patient = _readPatient(pid);
         final doctor = _readDoctor(_doctorId);
-        // The very first prescription of this patient shows demo content;
-        // after that, every new prescription starts empty.
-        final firstEver = !_box.containsKey(_indexKey(patientId));
-        rx = firstEver
-            ? PrescriptionDemo.draft(
-                patientId: patientId,
-                patientName: patient.name,
-                patientAge: patient.age,
-                doctorId: _doctorId,
-                doctorName: doctor.name,
-                doctorTitle: doctor.specialty,
-                diagnosis: diagnosis,
-              )
-            : PrescriptionModel.empty(
-                patientId: patientId,
-                patientName: patient.name,
-                patientAge: patient.age,
-                doctorId: _doctorId,
-                doctorName: doctor.name,
-                doctorTitle: doctor.specialty,
-                diagnosis: diagnosis ?? '',
-              );
+        // كل روشتة جديدة بتبدأ فاضية (مفيش أدوية ولا تشخيص من الديمو).
+        // التشخيص بس هو اللي بيتاخد من الجلسة لو اتبعت.
+        rx = PrescriptionModel.empty(
+          patientId: pid,
+          patientName: patient.name,
+          patientAge: patient.age,
+          doctorId: _doctorId,
+          doctorName: doctor.name,
+          doctorTitle: doctor.specialty,
+          diagnosis: diagnosis ?? '',
+        );
         await _box.put(_draftKey, rx.toMap());
       }
       emit(state.copyWith(
@@ -110,6 +122,13 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
     } catch (_) {
       _say('تعذّر تحميل الروشتة', status: PrescriptionLoadStatus.failure);
     }
+  }
+
+  /// مسودة الديمو القديمة؟ (تشخيص «التهاب حاد بالحلق وشعب هوائية» مع دواء
+  /// الديمو). الشرطين مع بعض عشان أي مسودة حقيقية للدكتور ما تتمسحش.
+  static bool _isDemoDraft(PrescriptionModel rx) {
+    if (rx.diagnosis.trim() != 'التهاب حاد بالحلق وشعب هوائية') return false;
+    return rx.medicines.any((m) => m.name.contains('Augmentin'));
   }
 
   // The patient comes from the medical-records feature, the doctor from the

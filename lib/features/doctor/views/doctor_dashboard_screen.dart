@@ -25,8 +25,6 @@ class DoctorDashboardScreen extends StatefulWidget {
 }
 
 class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
-  bool _clinicOpen = true;
-
   /// نافذة صغيرة: إيميل المساعد + إرسال، وتحتها الدعوات والمساعدين.
   void _showInviteDialog(BuildContext context) {
     showDialog<void>(
@@ -54,11 +52,23 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-                  sliver: SliverToBoxAdapter(child: _DashboardHeader(
-                    clinicOpen: _clinicOpen,
-                    onClinicStatusChanged: _setClinicStatus,
-                    onNotificationsTap: () => _open(const DoctorNotificationsScreen()),
-                  )),
+                  sliver: SliverToBoxAdapter(
+                    // السويتش بيقرا الحالة الحقيقية من دوكيومنت الطابور
+                    // المشترك (نفس اللي المساعدة شايفاه)، مش متغير محلي.
+                    child: BlocBuilder<DoctorDashboardCubit,
+                        DoctorDashboardState>(
+                      buildWhen: (p, c) =>
+                          p.dashboard?.clinicOpen != c.dashboard?.clinicOpen,
+                      builder: (context, state) => _DashboardHeader(
+                        clinicOpen: state.dashboard?.clinicOpen ?? true,
+                        onClinicStatusChanged: (value) => context
+                            .read<DoctorDashboardCubit>()
+                            .setClinicOpen(value),
+                        onNotificationsTap: () =>
+                            _open(const DoctorNotificationsScreen()),
+                      ),
+                    ),
+                  ),
                 ),
                 SliverToBoxAdapter(
                   child: _DashboardSection(
@@ -166,10 +176,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       ),
       ),
     );
-  }
-
-  void _setClinicStatus(bool isOpen) {
-    setState(() => _clinicOpen = isOpen);
   }
 
   void _open(Widget screen) {
