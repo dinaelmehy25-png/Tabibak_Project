@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/storage/hive_service.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/utils/validator_extension.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -26,9 +27,25 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   bool _remember = false;
 
+  // مفيش تحقق قبل أول ضغطة على «تسجيل الدخول»؛ بعدها بيتحقق مع الكتابة
+  AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
+
+  // اللغة المختارة («ar» / «en»): بتتحفظ في Hive زي تفضيل البروفايل
+  static const _languageKey = 'app_language';
+  String _language = 'ar';
+
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // آخر لغة اختارها المستخدم على الجهاز (الافتراضي عربي زي بداية التطبيق)
+    _language =
+        (HiveService.box(HiveService.session).get(_languageKey) as String?) ??
+            'ar';
+  }
 
   @override
   void dispose() {
@@ -39,7 +56,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // تسجيل الدخول العادي
   void _login() {
+    // أول ضغطة بتشغّل التحقق، وبعدها بيفضل شغال مع الكتابة
+    if (_autovalidateMode != AutovalidateMode.onUserInteraction) {
+      setState(() => _autovalidateMode = AutovalidateMode.onUserInteraction);
+    }
+
     if (!_formKey.currentState!.validate()) return;
+    if (!_rememberRequired()) return;
 
     FocusScope.of(context).unfocus();
 
@@ -54,12 +77,59 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // تسجيل الدخول باستخدام Google
   void _googleLogin() {
+    if (!_rememberRequired()) return;
     context.read<LoginCubit>().loginWithGoogle(remember: _remember);
   }
 
   // تسجيل الدخول باستخدام Facebook
   void _facebookLogin() {
+    if (!_rememberRequired()) return;
     context.read<LoginCubit>().loginWithFacebook(remember: _remember);
+  }
+
+  // «تذكرني» إجبارية: مفيش دخول من غيرها (إيميل أو جوجل أو فيسبوك)
+  bool _rememberRequired() {
+    if (_remember) return true;
+    AppToast.show(context, 'لازم تعلّم على «تذكرني» الأول عشان تقدر تدخل');
+    return false;
+  }
+
+  // زرار اللغة (كورة العالم): بيبدّل عربي/English ويحفظ الاختيار في Hive.
+  // تبديل نصوص الواجهة نفسه لسه محتاج ملف الترجمة — الاختيار محفوظ للأساس.
+  Widget _languageButton() {
+    final isArabic = _language == 'ar';
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () async {
+        final next = isArabic ? 'en' : 'ar';
+        setState(() => _language = next);
+        await HiveService.box(HiveService.session).put(_languageKey, next);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.55)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.language, size: 16, color: AppColors.primary),
+            const SizedBox(width: 5),
+            Text(
+              isArabic ? 'عربي' : 'English',
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Cairo',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -107,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   constraints: const BoxConstraints(maxWidth: 500),
                   child: Form(
                     key: _formKey,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    autovalidateMode: _autovalidateMode,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       spacing: itemSpacing,
@@ -242,6 +312,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
+            ),
+          ),
+
+          // زرار اللغة فوق في الركن، بره المحتوى اللي بيتسكرول
+          PositionedDirectional(
+            top: 0,
+            end: 8,
+            child: SafeArea(
+              minimum: const EdgeInsets.all(8),
+              child: _languageButton(),
             ),
           ),
         ],

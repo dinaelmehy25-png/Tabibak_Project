@@ -64,6 +64,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // عملية تسجيل شغالة (سوشيال أو إرسال النموذج): منع الضغط المتكرر
   bool _busy = false;
 
+  // مفيش تحقق قبل أول ضغطة على «إنشاء حساب»؛ بعدها بيتحقق مع الكتابة
+  AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
+
   // بيحدّث _busy، وبيعيد بناء الشاشة عشان PopScope يتحدّث. لو الشاشة اتقفلت
   // بالفعل بيغيّر القيمة بس من غير setState.
   void _setBusy(bool value) {
@@ -214,6 +217,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _submit() async {
     if (_busy) return;
 
+    // أول ضغطة بتشغّل التحقق، وبعدها بيفضل شغال مع الكتابة
+    if (_autovalidateMode != AutovalidateMode.onUserInteraction) {
+      setState(() => _autovalidateMode = AutovalidateMode.onUserInteraction);
+    }
+
     final formOk = _formKey.currentState!.validate();
     final cardOk = !_isDoctor || _card != null;
 
@@ -341,7 +349,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   constraints: const BoxConstraints(maxWidth: 500),
                   child: Form(
                     key: _formKey,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    autovalidateMode: _autovalidateMode,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       spacing: itemSpacing,
@@ -682,7 +690,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }) {
     return FormField<String>(
       initialValue: value,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
+      autovalidateMode: _autovalidateMode,
       validator: (_) => value == null ? errorMessage : null,
       builder: (state) {
         return Column(
