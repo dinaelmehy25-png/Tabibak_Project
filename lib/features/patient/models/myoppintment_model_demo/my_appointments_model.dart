@@ -3,6 +3,7 @@ import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
 import 'package:tabibak/features/notifications/models/notification_model.dart';
+import '../published_doctors_model.dart';
 import '../slot_hold_model.dart';
 
 class MyAppointmentsModel {
@@ -34,6 +35,58 @@ class MyAppointmentsModel {
     if (value == null) return fallback;
     final s = value.toString().trim();
     return s.isEmpty ? fallback : s;
+  }
+
+  static const List<String> _arMonths = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر'
+  ];
+
+  /// تخصص دكتور الطلب: المخزّن مع الصف، وإلا من دوكيومنت الدكتور المنشور
+  /// (بالـ doctorId وبعدها بالاسم)، وإلا فاضي. مفيش نص ثابت: صفوف السينك
+  /// جاية من Firestore من غير specialty، فكان كل الكروت بتعرض
+  /// «استشاري النساء والتوليد» مهما كان تخصص الدكتور.
+  static String specialtyOfQueue(Map m) {
+    final stored = safeStr(m['specialty'], '');
+    if (stored.isNotEmpty) return stored;
+    final doctorId = safeStr(m['doctorId'], '');
+    if (doctorId.isNotEmpty) {
+      final d = PublishedDoctorsModel.directoryDoctorById(doctorId);
+      final sp = safeStr(d?.specialty, '');
+      if (sp.isNotEmpty) return sp;
+    }
+    final doc = PublishedDoctorsModel.scheduleOf(
+        doctorId, safeStr(m['doctorName'], ''));
+    return safeStr(doc?['specialty'], '');
+  }
+
+  /// الطلب ده تاريخه عدّى؟ (يوم وشهر قبل النهارده) — التاريخ مخزّن كنص عربي
+  /// زي «الثلاثاء 9 ديسمبر» فبنفكّكه ونقارن بالنهارده. لو مقدرناش نفكّكه
+  /// منسيبوش: مبنشيلش طلب من غير دليل.
+  static bool isPastQueueDate(String fullDate) {
+    final parts = fullDate.trim().split(RegExp(r'\s+'));
+    if (parts.length < 3) return false;
+    final day = int.tryParse(parts[1]);
+    final month = _arMonths.indexOf(parts[2]) + 1;
+    if (day == null || month == 0) return false;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    var date = DateTime(now.year, month, day);
+    // طلب «30 ديسمبر» والشهر اللي فات: التاريخ يبقى من السنة اللي فاتت
+    if (date.difference(today).inDays > 7) {
+      date = DateTime(now.year - 1, month, day);
+    }
+    return date.isBefore(today);
   }
 
   Future<void> loadFromHive() async {
@@ -87,23 +140,28 @@ class MyAppointmentsModel {
         };
       }).toList();
 
-      activeQueues = savedQueues.map((rawItem) {
-        final m = rawItem is Map ? Map.from(rawItem) : <dynamic, dynamic>{};
-        return {
-          ...m,
-          'id': safeStr(m['id'], '201'),
-          'doctorName': safeStr(m['doctorName'], 'د. آلاء عبدالرحمن'),
-          'specialty': safeStr(m['specialty'], 'استشاري النساء والتوليد'),
-          'doctorIcon': safeStr(m['doctorIcon'], '👩‍⚕️'),
-          'requestedDate': safeStr(m['requestedDate'] ?? m['date'], ''),
-          'statusText':
-              safeStr(m['statusText'], 'في انتظار إتاحة موعد من ملغي...'),
-          'queueBannerText': safeStr(
-              m['queueBannerText'], 'أنت الآن في قائمة الانتظار الذكية 🔔'),
-          'consultationFee':
-              ((m['consultationFee'] as num?) ?? 350.0).toDouble(),
-        };
-      }).toList();
+      activeQueues = savedQueues
+          .map((rawItem) {
+            final m = rawItem is Map ? Map.from(rawItem) : <dynamic, dynamic>{};
+            return {
+              ...m,
+              'id': safeStr(m['id'], '201'),
+              'doctorName': safeStr(m['doctorName'], 'د. آلاء عبدالرحمن'),
+              // التخصص من دكتور الطلب نفسه (دوكيومنت الدكتور المنشور)
+              'specialty': specialtyOfQueue(m),
+              'doctorIcon': safeStr(m['doctorIcon'], '👩‍⚕️'),
+              'requestedDate': safeStr(m['requestedDate'] ?? m['date'], ''),
+              'statusText':
+                  safeStr(m['statusText'], 'في انتظار إتاحة موعد من ملغي...'),
+              'queueBannerText': safeStr(
+                  m['queueBannerText'], 'أنت الآن في قائمة الانتظار الذكية 🔔'),
+              'consultationFee':
+                  ((m['consultationFee'] as num?) ?? 350.0).toDouble(),
+            };
+          })
+          // طلب ليوم عدّى ميفضلش كارت في قايمة الانتظار
+          .where((row) => !isPastQueueDate(safeStr(row['requestedDate'], '')))
+          .toList();
 
       cancelledAppointments = savedCancelled.map((rawItem) {
         final m = rawItem is Map ? Map.from(rawItem) : <dynamic, dynamic>{};
