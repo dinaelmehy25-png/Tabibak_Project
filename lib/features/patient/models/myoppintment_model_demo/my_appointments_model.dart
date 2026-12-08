@@ -20,6 +20,16 @@ class MyAppointmentsModel {
         activeQueues = activeQueues ?? [],
         cancelledAppointments = cancelledAppointments ?? [];
 
+  /// تاريخ الموعد كنص: المخزّن نفسه، وإلا تركيب من dateText/timeText.
+  /// (مفيش تاريخ وهمي كاحتياطي)
+  static String dateTimeOf(Map m) {
+    final stored = safeStr(m['dateTimeText'], '');
+    if (stored.isNotEmpty) return stored;
+    return [safeStr(m['dateText'], ''), safeStr(m['timeText'], '')]
+        .where((s) => s.isNotEmpty)
+        .join(' - ');
+  }
+
   static String safeStr(dynamic value, String fallback) {
     if (value == null) return fallback;
     final s = value.toString().trim();
@@ -61,8 +71,7 @@ class MyAppointmentsModel {
           'statusColor': m['statusColor'] is Color
               ? m['statusColor']
               : Color(colorValue ?? 0xFF27AE60),
-          'dateTimeText':
-              safeStr(m['dateTimeText'], 'السبت 12 أكتوبر - 04:30 م'),
+          'dateTimeText': dateTimeOf(m),
           'hasQueue': isQueue,
           'queueText': safeStr(m['queueText'], 'دورك الحالي: رقم 4'),
           'totalQueueText': safeStr(m['totalQueueText'], 'من 12'),
@@ -85,8 +94,7 @@ class MyAppointmentsModel {
           'doctorName': safeStr(m['doctorName'], 'د. آلاء عبدالرحمن'),
           'specialty': safeStr(m['specialty'], 'استشاري النساء والتوليد'),
           'doctorIcon': safeStr(m['doctorIcon'], '👩‍⚕️'),
-          'requestedDate':
-              safeStr(m['requestedDate'], 'اليوم - السبت 12 أكتوبر'),
+          'requestedDate': safeStr(m['requestedDate'] ?? m['date'], ''),
           'statusText':
               safeStr(m['statusText'], 'في انتظار إتاحة موعد من ملغي...'),
           'queueBannerText': safeStr(
@@ -103,8 +111,7 @@ class MyAppointmentsModel {
           'id': safeStr(m['id'], '0'),
           'doctorName': safeStr(m['doctorName'], 'د. أحمد حسام'),
           'specialty': safeStr(m['specialty'], 'استشاري الباطنية'),
-          'dateTimeText':
-              safeStr(m['dateTimeText'], 'السبت 12 أكتوبر - 04:30 م'),
+          'dateTimeText': dateTimeOf(m),
           'doctorIcon': safeStr(m['doctorIcon'], '👨‍⚕️'),
           'statusText': safeStr(m['statusText'], 'ملغي'),
           'statusType': safeStr(m['statusType'], 'cancelled'),
@@ -277,8 +284,7 @@ class MyAppointmentsModel {
       'id': apptId,
       'doctorName': safeStr(appointment['doctorName'], 'د. أحمد حسام'),
       'specialty': safeStr(appointment['specialty'], 'استشاري الباطنية'),
-      'dateTimeText':
-          safeStr(appointment['dateTimeText'], 'السبت 12 أكتوبر - 04:30 م'),
+      'dateTimeText': dateTimeOf(appointment),
       'doctorIcon': safeStr(appointment['doctorIcon'], '👨‍⚕️'),
       'statusText': 'ملغي',
       'statusType': 'cancelled',
@@ -341,7 +347,7 @@ class MyAppointmentsModel {
     try {
       await ClinicSyncService.removeMyWaitlistEntry(
         doctorName: safeStr(queueItem['doctorName'], ''),
-        date: safeStr(queueItem['requestedDate'], ''),
+        date: safeStr(queueItem['requestedDate'] ?? queueItem['date'], ''),
       );
     } catch (_) {}
   }

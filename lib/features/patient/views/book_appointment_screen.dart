@@ -142,6 +142,11 @@ class BookAppointmentScreen extends StatelessWidget {
     );
   }
 
+  /// المعاد المختار وقته عدّى خلاص؟ (الشاشة ممكن تفضل مفتوحة لوقت متأخر)
+  bool _isPastSelection(BookingLoaded state) =>
+      state.selectedTime != null &&
+      PublishedDoctorsModel.isPastSlot(state.selectedDate, state.selectedTime!);
+
   /// رسالة موحدة لما الحجز يتحاول والعيادة مقفولة.
   void _showClinicClosedSnack(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -189,7 +194,7 @@ class BookAppointmentScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   const Text(
-                    'حجز موعد جديد شفا',
+                    'حجز موعد جديد',
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
                       color: AppColors.primary,
@@ -483,7 +488,9 @@ class BookAppointmentScreen extends StatelessWidget {
           final timeStr = allTimes[index] as String;
           // محجوز: عدّى الأماكن المتاحة (ديمو الجدول)، أو حد حجزه فعلًا
           // (موعد مؤكد أو حجز مؤقت ساري من أي جهاز)
+          // المعاد اللي وقته عدّى النهارده بيتقفل زي المحجوز بالظبط
           final isBooked = index >= availableCount ||
+              PublishedDoctorsModel.isPastSlot(selectedDate, timeStr) ||
               SlotHoldModel.isSlotTaken(
                 doctorName: (doctor ?? BookingDoctor.fallback).name,
                 date: selectedDate,
@@ -652,6 +659,14 @@ class BookAppointmentScreen extends StatelessWidget {
     // العيادة مقفولة: زرار الانضمام بيتقفل (البانر اللي فوق بيوضّح السبب)
     final clinicOpen = BookingAppointmentModel.isClinicOpen(
         (doctor ?? BookingDoctor.fallback).id);
+    // اليوم اللي الدكتور قافله بنفسه: مفيش قائمة انتظار خالص. البانر يظهر بس
+    // لما اليوم شغال وكل مواعيده بقت مش قابلة للحجز (مليانة أو وقتها عدّى).
+    final d = doctor ?? BookingDoctor.fallback;
+    final works =
+        PublishedDoctorsModel.worksOnDate(d.id, d.name, state.selectedDate);
+    final hasBookable =
+        PublishedDoctorsModel.hasBookableSlot(d.id, d.name, state.selectedDate);
+    if (!works || hasBookable) return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       decoration: BoxDecoration(
@@ -949,7 +964,9 @@ class BookAppointmentScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12)),
                 elevation: 0,
               ),
-              onPressed: (state.selectedTime == null || !clinicOpen)
+              onPressed: (state.selectedTime == null ||
+                      !clinicOpen ||
+                      _isPastSelection(state))
                   ? null
                   : () async {
                       // الدفع في العيادة: طلب كاش يوصل للمساعد، ومفيش دفع أونلاين
@@ -1000,18 +1017,23 @@ class BookAppointmentScreen extends StatelessWidget {
                   Text(
                     !clinicOpen
                         ? 'العيادة مقفولة مؤقتًا'
-                        : state.selectedTime == null
-                            ? 'اختر موعداً للمتابعة'
-                            : (state.consultationType == 'clinic_pay_at_clinic'
-                                ? 'تأكيد الحجز'
-                                : 'تأكيد الحجز والإحالة للدفع'),
+                        : _isPastSelection(state)
+                            ? 'المعاد ده عدّى، اختر موعداً تاني'
+                            : state.selectedTime == null
+                                ? 'اختر موعداً للمتابعة'
+                                : (state.consultationType ==
+                                        'clinic_pay_at_clinic'
+                                    ? 'تأكيد الحجز'
+                                    : 'تأكيد الحجز والإحالة للدفع'),
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Cairo'),
                   ),
-                  if (clinicOpen && state.selectedTime != null) ...[
+                  if (clinicOpen &&
+                      state.selectedTime != null &&
+                      !_isPastSelection(state)) ...[
                     const SizedBox(width: 6),
                     const Icon(Icons.rocket_launch,
                         color: Colors.white, size: 16),
