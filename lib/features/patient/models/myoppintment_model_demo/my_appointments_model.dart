@@ -3,7 +3,6 @@ import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
 import 'package:tabibak/features/notifications/models/notification_model.dart';
-import '../published_doctors_model.dart';
 import '../slot_hold_model.dart';
 
 class MyAppointmentsModel {
@@ -327,97 +326,6 @@ class MyAppointmentsModel {
       } catch (_) {}
     }
     return null;
-  }
-
-  /// تعديل الموعد: بيحدّث التاريخ والساعة (dateText/timeText كمان، عشان
-  /// حجز الساعات يشتغل صح)، وينقل الحجز المؤقت للمعاد الجديد، ويزامن.
-  Future<void> updateAppointmentDateTime(
-      String appointmentId, String newDateTime) async {
-    final text = safeStr(newDateTime, 'السبت 12 أكتوبر - 04:30 م');
-    final parts = text.split(' - ');
-    final newDate = parts.first;
-    final newTime = parts.length > 1 ? parts.sublist(1).join(' - ') : '';
-
-    final index =
-        upcomingAppointments.indexWhere((item) => item['id'] == appointmentId);
-    if (index != -1) {
-      final item = upcomingAppointments[index] as Map;
-      final oldDate = _dateOf(item);
-      final oldTime = _timeOf(item);
-      // تاريخ الموعد القديم ISO قبل التعديل — التذكرة القديمة بتتشال من
-      // دوكيومنت الطابور بتاع اليوم القديم.
-      final oldDateIso = item['dateIso']?.toString();
-      item['dateTimeText'] = text;
-      item['dateText'] = newDate;
-      item['timeText'] = newTime;
-      item['dateIso'] = PublishedDoctorsModel.dateIsoFor(newDate);
-      if (item['hasQueue'] != true) {
-        // موعد معلق: انقل القفل المؤقت للمعاد الجديد
-        final profileName = HiveService.getPatientProfile()?.fullName.trim();
-        await SlotHoldModel.holdSlot(
-          appointmentId: appointmentId,
-          doctorName: safeStr(item['doctorName'], ''),
-          date: newDate,
-          time: newTime,
-          patientName: (profileName != null && profileName.isNotEmpty)
-              ? profileName
-              : 'مريض',
-        );
-        await _syncCashRequests(appointmentId,
-            newDate: newDate, newTime: newTime);
-      } else {
-        // موعد مؤكد اتنقل: شيل تذكرته القديمة من الطابور المشترك وخد رقم
-        // جديد بنفس طريقة الدفع ونوع الزيارة — الرقم بيتحدث على الكارت
-        // وعند الدكتور والمساعد. لو التذكرة القديمة مش موجودة (مفيش نت
-        // مثلاً) منضيفش رقم جديد عشان منكررش الأرقام.
-        final oldQn = (item['queueNumber'] as num?)?.toInt();
-        if (oldQn != null) {
-          try {
-            final removed = await ClinicSyncService.removeQueueTicket(
-              number: oldQn,
-              patientName: _patientName(),
-              doctorKey: ClinicSyncService.queueDoctorKey(
-                  item['doctorId']?.toString()),
-              dateIso: oldDateIso,
-              patientId: item['patientId']?.toString(),
-            );
-            if (removed != null) {
-              final newNumber = await ClinicSyncService.enqueuePatientRemote(
-                patientName: _patientName(),
-                payment: removed['payment']?.toString() ?? 'online',
-                visitType: removed['visit_type']?.toString() ?? 'كشف جديد',
-                fee: (removed['fee'] as num?)?.toInt() ??
-                    ((item['consultationFee'] as num?) ?? 0).toInt(),
-                doctorKey: ClinicSyncService.queueDoctorKey(
-                    item['doctorId']?.toString()),
-                dateIso: item['dateIso']?.toString(),
-                patientId: item['patientId']?.toString(),
-                appointmentMinutes:
-                    ClinicSyncService.minutesOfTimeLabel(newTime),
-              );
-              if (newNumber != null) {
-                item['queueNumber'] = newNumber;
-                item['queueText'] = 'دورك الحالي: رقم $newNumber';
-                item['totalQueueText'] = 'من $newNumber';
-                item['progressValue'] =
-                    ((newNumber - 1) / newNumber).toDouble();
-              }
-            }
-          } catch (_) {}
-        }
-      }
-      // المعاد القديم اتفتح: لو كان في يوم مكتمل/مقفول (عليه قائمة
-      // انتظار)، بلّغ المساعد عشان تتيح المكان للناس المنتظرة
-      await _notifyAssistantSlotFreed(
-        appointmentId: appointmentId,
-        doctorName: safeStr(item['doctorName'], ''),
-        date: oldDate,
-        time: oldTime,
-        rescheduled: true,
-        doctorId: safeStr(item['doctorId'], ''),
-      );
-    }
-    await persistAll();
   }
 
   Future<void> leaveQueue(Map queueItem) async {

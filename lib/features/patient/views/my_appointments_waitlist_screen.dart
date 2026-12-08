@@ -7,7 +7,6 @@ import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/slot_hold_model.dart';
 import '../models/published_doctors_model.dart';
 import '../cubit/appointments_cubit_state/appointments_cubit.dart';
-import '../models/myoppintment_model_demo/my_appointments_demo.dart';
 import '../models/myoppintment_model_demo/my_appointments_model.dart';
 import 'live_queue_tracking_screen.dart';
 import 'patient_navigation.dart';
@@ -77,24 +76,6 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
           style: const TextStyle(fontFamily: 'Cairo'),
         ),
         backgroundColor: AppColors.primary,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
-  Future<void> _updateAppointmentDateTime(
-      String appointmentId, String newDateTime) async {
-    await _model.updateAppointmentDateTime(appointmentId, newDateTime);
-    if (!mounted) return;
-    setState(() {});
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'تم تعديل الموعد بنجاح إلى ${MyAppointmentsModel.safeStr(newDateTime, '')}',
-          style: const TextStyle(fontFamily: 'Cairo'),
-        ),
-        backgroundColor: const Color(0xFF27AE60),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -223,8 +204,6 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                   ((item['consultationFee'] as num?) ?? 350.0).toDouble(),
               cancelBlockReason: MyAppointmentsModel.cancelBlockReason(item),
               onConfirmCancel: () => _cancelAppointment(item),
-              onDateTimeChanged: (newDate) => _updateAppointmentDateTime(
-                  MyAppointmentsModel.safeStr(item['id'], '$index'), newDate),
             ),
           );
         },
@@ -966,7 +945,6 @@ class DetailedAppointmentCard extends StatefulWidget {
   final double consultationFee;
   final String? cancelBlockReason;
   final VoidCallback? onConfirmCancel;
-  final Function(String)? onDateTimeChanged;
 
   const DetailedAppointmentCard({
     Key? key,
@@ -987,7 +965,6 @@ class DetailedAppointmentCard extends StatefulWidget {
     required this.consultationFee,
     this.cancelBlockReason,
     this.onConfirmCancel,
-    this.onDateTimeChanged,
   }) : super(key: key);
 
   @override
@@ -996,7 +973,7 @@ class DetailedAppointmentCard extends StatefulWidget {
 }
 
 class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
-  void _showCancelEditBottomSheet(BuildContext context) {
+  void _showCancelBottomSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -1015,87 +992,46 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                       color: const Color(0xFFD2E0E0),
                       borderRadius: BorderRadius.circular(10))),
               const SizedBox(height: 20),
-              const Text('إلغاء أو تعديل الموعد',
+              const Text('إلغاء الموعد',
                   style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Cairo')),
               const SizedBox(height: 8),
-              Text('اختر الإجراء المناسب لموعدك مع ${widget.doctorName}.',
+              Text('هل تريد إلغاء موعدك مع ${widget.doctorName}؟',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                       color: Color(0xFF7A8B94),
                       fontSize: 14,
                       fontFamily: 'Cairo')),
               const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        Navigator.pop(context);
-                        final selectedNewDate = await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => RescheduleAppointmentScreen(
-                              doctorName: widget.doctorName,
-                              doctorSpecialty: widget.specialty,
-                              doctorIcon: widget.doctorIcon,
-                              currentDateTime: widget.dateTimeText,
-                              appointmentId: widget.appointmentId,
-                            ),
-                          ),
-                        );
-                        if (selectedNewDate != null &&
-                            widget.onDateTimeChanged != null) {
-                          widget.onDateTimeChanged!(selectedNewDate.toString());
-                        }
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(
-                            color: Color.fromARGB(
-                                (0.4 * 255).round(), 0x1B, 0x7A, 0x7E)),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: const Text('تعديل الموعد',
-                          style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Cairo')),
-                    ),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  // داخل الساعتين: الزرار مقفول والسبب مكتوب تحت.
+                  onPressed: widget.cancelBlockReason != null
+                      ? null
+                      : () {
+                          Navigator.pop(context);
+                          if (widget.onConfirmCancel != null) {
+                            widget.onConfirmCancel!();
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFC02B2B),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton(
-                      // داخل الساعتين: الزرار مقفول والسبب مكتوب تحت.
-                      onPressed: widget.cancelBlockReason != null
-                          ? null
-                          : () {
-                              Navigator.pop(context);
-                              if (widget.onConfirmCancel != null) {
-                                widget.onConfirmCancel!();
-                              }
-                            },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFC02B2B),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: const Text('إلغاء الموعد',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Cairo')),
-                    ),
-                  ),
-                ],
+                  child: const Text('إلغاء الموعد',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo')),
+                ),
               ),
               if (widget.cancelBlockReason != null) ...[
                 const SizedBox(height: 12),
@@ -1275,7 +1211,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
             children: [
               Expanded(
                 child: InkWell(
-                  onTap: () => _showCancelEditBottomSheet(context),
+                  onTap: () => _showCancelBottomSheet(context),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1289,9 +1225,9 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: const [
-                        Text('📝', style: TextStyle(fontSize: 14)),
+                        Text('🗑️', style: TextStyle(fontSize: 14)),
                         SizedBox(width: 6),
-                        Text('تعديل / إلغاء الموعد',
+                        Text('إلغاء الموعد',
                             style: TextStyle(
                                 color: AppColors.primary,
                                 fontSize: 11.5,
@@ -1373,317 +1309,6 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class RescheduleAppointmentScreen extends StatefulWidget {
-  final String doctorName;
-  final String doctorSpecialty;
-  final String doctorIcon;
-  final String currentDateTime;
-  final String? appointmentId;
-
-  const RescheduleAppointmentScreen({
-    Key? key,
-    required this.doctorName,
-    required this.doctorSpecialty,
-    required this.doctorIcon,
-    required this.currentDateTime,
-    this.appointmentId,
-  }) : super(key: key);
-
-  @override
-  State<RescheduleAppointmentScreen> createState() =>
-      _RescheduleAppointmentScreenState();
-}
-
-class _RescheduleAppointmentScreenState
-    extends State<RescheduleAppointmentScreen> {
-  int selectedDayIndex = 0;
-  int selectedTimeIndex = 0;
-
-  // جدول الدكتور المنشور (Firestore)، وإلا أيام وساعات الديمو
-  late final bool _published =
-      PublishedDoctorsModel.scheduleOf('', widget.doctorName) != null;
-  late final List availableDays = _published
-      ? PublishedDoctorsModel.daysFor('', widget.doctorName)
-      : MyAppointmentsDemo.rescheduleDays;
-  late final List availableTimes = _published
-      ? PublishedDoctorsModel.timesFor('', widget.doctorName)
-      : MyAppointmentsDemo.rescheduleTimes;
-
-  @override
-  void initState() {
-    super.initState();
-    // ابدأ بأول يوم فيه معاد متاح وأول ساعة متاحة
-    final firstDay = List.generate(availableDays.length, (i) => i)
-        .where(_dayAvailable)
-        .toList();
-    if (firstDay.isNotEmpty) selectedDayIndex = firstDay.first;
-    _pickFirstTime();
-  }
-
-  String _dayLabel(int i) {
-    final d = availableDays[i];
-    return d is Map ? '${d['day']} ${d['date']}' : d.toString();
-  }
-
-  String _dayValue(int i) {
-    final d = availableDays[i];
-    return d is Map ? d['fullDate'].toString() : d.toString();
-  }
-
-  bool _dayAvailable(int i) {
-    if (!_published) return true;
-    final d = availableDays[i];
-    return d is Map ? ((d['availableCount'] as num?) ?? 0) > 0 : true;
-  }
-
-  bool _timeAvailable(int i) {
-    if (!_published) return true;
-    final count = PublishedDoctorsModel.availableCountFor(
-        '', widget.doctorName, _dayValue(selectedDayIndex));
-    if (i >= count) return false;
-    return !SlotHoldModel.isSlotTaken(
-      doctorName: widget.doctorName,
-      date: _dayValue(selectedDayIndex),
-      time: availableTimes[i].toString(),
-      excludeAppointmentId: widget.appointmentId,
-    );
-  }
-
-  void _pickFirstTime() {
-    final ok = List.generate(availableTimes.length, (i) => i)
-        .where(_timeAvailable)
-        .toList();
-    selectedTimeIndex = ok.isEmpty ? -1 : ok.first;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F8F8),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.primary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'تعديل الموعد',
-          style: TextStyle(
-              color: AppColors.primary,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'Cairo'),
-        ),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              // المحتوى بقى قابل للسكرول عشان الشاشات الصغيرة (كان بيعمل
-              // BOTTOM OVERFLOWED لما مواعيد كتير تملى الـ Wrap).
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                                color: Color.fromARGB(
-                                    (0.2 * 255).round(), 0x1B, 0x7A, 0x7E))),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(widget.doctorName,
-                                      style: const TextStyle(
-                                          color: Color(0xFF113F42),
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          fontFamily: 'Cairo')),
-                                  const SizedBox(height: 2),
-                                  Text(widget.doctorSpecialty,
-                                      style: const TextStyle(
-                                          color: Color(0xFF7A8B94),
-                                          fontSize: 13,
-                                          fontFamily: 'Cairo')),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                      'الموعد الحالي: ${widget.currentDateTime}',
-                                      style: const TextStyle(
-                                          color: AppColors.primary,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          fontFamily: 'Cairo')),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Container(
-                              width: 52,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: const Color(0xFFEAF5F5),
-                                  border: Border.all(
-                                      color: AppColors.primary, width: 1.2)),
-                              child: Center(
-                                  child: Text(widget.doctorIcon,
-                                      style: const TextStyle(fontSize: 24))),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      const Text('اختر اليوم الجديد:',
-                          style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Cairo')),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.end,
-                        children: List.generate(availableDays.length, (index) {
-                          final isSelected = selectedDayIndex == index;
-                          final enabled = _dayAvailable(index);
-                          return GestureDetector(
-                            onTap: !enabled
-                                ? null
-                                : () => setState(() {
-                                      selectedDayIndex = index;
-                                      _pickFirstTime();
-                                    }),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 11),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: !enabled
-                                    ? const Color(0xFFE5ECEC)
-                                    : (isSelected
-                                        ? AppColors.primary
-                                        : Colors.white),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                    color: Color.fromARGB(
-                                        (0.4 * 255).round(), 0x1B, 0x7A, 0x7E)),
-                              ),
-                              child: Text(_dayLabel(index),
-                                  style: TextStyle(
-                                      color: !enabled
-                                          ? const Color(0xFF90A4A4)
-                                          : (isSelected
-                                              ? Colors.white
-                                              : AppColors.primary),
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: 'Cairo')),
-                            ),
-                          );
-                        }),
-                      ),
-                      const SizedBox(height: 24),
-                      const Text('اختر الموعد المتاح:',
-                          style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Cairo')),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        alignment: WrapAlignment.end,
-                        children: List.generate(availableTimes.length, (index) {
-                          final isSelected = selectedTimeIndex == index;
-                          final enabled = _timeAvailable(index);
-                          return GestureDetector(
-                            onTap: !enabled
-                                ? null
-                                : () =>
-                                    setState(() => selectedTimeIndex = index),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 18, vertical: 10),
-                              decoration: BoxDecoration(
-                                color: !enabled
-                                    ? const Color(0xFFE5ECEC)
-                                    : (isSelected
-                                        ? AppColors.primary
-                                        : Colors.white),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                    color: Color.fromARGB(
-                                        (0.4 * 255).round(), 0x1B, 0x7A, 0x7E)),
-                              ),
-                              child: Text(availableTimes[index].toString(),
-                                  style: TextStyle(
-                                      decoration: enabled
-                                          ? null
-                                          : TextDecoration.lineThrough,
-                                      color: !enabled
-                                          ? const Color(0xFF90A4A4)
-                                          : (isSelected
-                                              ? Colors.white
-                                              : AppColors.primary),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: 'Cairo')),
-                            ),
-                          );
-                        }),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: selectedTimeIndex < 0
-                      ? null
-                      : () {
-                          final newFormattedDate =
-                              '${_dayValue(selectedDayIndex)} - ${availableTimes[selectedTimeIndex]}';
-                          Navigator.pop(context, newFormattedDate);
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    elevation: 0,
-                  ),
-                  child: const Text('تأكيد تعديل الموعد',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Cairo')),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
