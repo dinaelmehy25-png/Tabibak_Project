@@ -1,6 +1,7 @@
 import 'package:tabibak/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tabibak/features/patient/models/booking_%20result_model_demo/booking_doctor.dart';
 import '../models/booking_ result_model_demo/booking_appointment_model.dart';
 import '../cubit/bookin_cuibt_state/booking_cubit.dart';
@@ -42,87 +43,112 @@ class BookAppointmentScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: const Color(0xFFF4F8F8),
         appBar: _buildCustomAppBar(context),
-        body: BlocBuilder<BookingCubit, BookingState>(
-          builder: (context, state) {
-            if (state is BookingLoaded) {
-              return SafeArea(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            _buildDoctorMiniCard(
-                                doctor ?? BookingDoctor.fallback),
-                            const SizedBox(height: 20),
-                            const Align(
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                'اختر اليوم المناسب',
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  color: AppColors.primary,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Cairo',
+        body: ValueListenableBuilder(
+          // لحظي: لما الدكتور أو المساعدة يفتح/يقفل العيادة الحالة بتتزامن في
+          // box الطوابير على كل الأجهزة، فالبانر والأزرار بتتحدث فورًا.
+          valueListenable: HiveService.box(HiveService.queue).listenable(),
+          builder: (context, _, __) => BlocBuilder<BookingCubit, BookingState>(
+            builder: (context, state) {
+              if (state is BookingLoaded) {
+                // العيادة مقفولة مؤقتًا = مفيش حجز جديد ولا انضمام للانتظار
+                final clinicOpen = BookingAppointmentModel.isClinicOpen(
+                    (doctor ?? BookingDoctor.fallback).id);
+                return SafeArea(
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              _buildDoctorMiniCard(
+                                  doctor ?? BookingDoctor.fallback),
+                              const SizedBox(height: 20),
+                              const Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  'اختر اليوم المناسب',
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    color: AppColors.primary,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'Cairo',
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            _buildDaysHorizontalList(
-                                context, state, state.selectedDate),
-                            const SizedBox(height: 20),
-                            _buildSectionHeaderWithDate(state.selectedDate),
-                            const SizedBox(height: 12),
-                            // يتحدث لحظيًا لما حجز مؤقت يتزامن من جهاز تاني
-                            StreamBuilder<dynamic>(
-                              stream: HiveService.box(HiveService.appointments)
-                                  .watch(key: 'slot_holds'),
-                              builder: (context, _) => _buildTimeSlotsGrid(
-                                  context,
-                                  state,
-                                  state.selectedDate,
-                                  state.selectedTime),
-                            ),
-                            const SizedBox(height: 12),
-                            _buildLegend(),
-                            const SizedBox(height: 20),
-                            _buildSmartWaitlistBanner(context, state),
-                            const SizedBox(height: 24),
-                            const Align(
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                'نوع الكشف',
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  color: AppColors.primary,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Cairo',
+                              const SizedBox(height: 12),
+                              _buildDaysHorizontalList(
+                                  context, state, state.selectedDate),
+                              const SizedBox(height: 20),
+                              _buildSectionHeaderWithDate(state.selectedDate),
+                              const SizedBox(height: 12),
+                              // يتحدث لحظيًا لما حجز مؤقت يتزامن من جهاز تاني
+                              StreamBuilder<dynamic>(
+                                stream:
+                                    HiveService.box(HiveService.appointments)
+                                        .watch(key: 'slot_holds'),
+                                builder: (context, _) => _buildTimeSlotsGrid(
+                                    context,
+                                    state,
+                                    state.selectedDate,
+                                    state.selectedTime),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildLegend(),
+                              if (!clinicOpen) ...[
+                                const SizedBox(height: 16),
+                                _buildClinicClosedBanner(),
+                              ],
+                              const SizedBox(height: 20),
+                              _buildSmartWaitlistBanner(context, state),
+                              const SizedBox(height: 24),
+                              const Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  'نوع الكشف',
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    color: AppColors.primary,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'Cairo',
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            _buildConsultationTypeSelector(
-                                context, state, state.consultationType),
-                            const SizedBox(height: 20),
-                          ],
+                              const SizedBox(height: 12),
+                              _buildConsultationTypeSelector(
+                                  context, state, state.consultationType),
+                              const SizedBox(height: 20),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    _buildBottomStickyBar(context, state),
-                  ],
-                ),
+                      _buildBottomStickyBar(context, state),
+                    ],
+                  ),
+                );
+              }
+              return const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
               );
-            }
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            );
-          },
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// رسالة موحدة لما الحجز يتحاول والعيادة مقفولة.
+  void _showClinicClosedSnack(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'العيادة مقفولة مؤقتًا، الحجز هيفتح لما الدكتور يفتحها تاني',
+          style: TextStyle(fontFamily: 'Cairo'),
         ),
       ),
     );
@@ -574,7 +600,58 @@ class BookAppointmentScreen extends StatelessWidget {
     );
   }
 
+  /// بانر واضح إن العيادة مقفولة مؤقتًا (الحالة متزامنة من دوكيومنت الطابور).
+  Widget _buildClinicClosedBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4E5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFFD8A8), width: 1),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'العيادة مقفولة مؤقتًا',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: Color(0xFFB26A00),
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+              ),
+              Icon(Icons.lock_clock, color: Color(0xFFB26A00), size: 20),
+            ],
+          ),
+          SizedBox(height: 6),
+          Text(
+            'الدكتور قافل الحجز مؤقتًا، فمش متاح حجز جديد ولا انضمام لقائمة الانتظار دلوقتي. مواعيدك المؤكدة زي ما هي، وقائمة الانتظار الحالية مش بتتأثر.',
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: Color(0xFF8A6A3B),
+              fontSize: 12,
+              height: 1.6,
+              fontFamily: 'Cairo',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSmartWaitlistBanner(BuildContext context, BookingLoaded state) {
+    // العيادة مقفولة: زرار الانضمام بيتقفل (البانر اللي فوق بيوضّح السبب)
+    final clinicOpen = BookingAppointmentModel.isClinicOpen(
+        (doctor ?? BookingDoctor.fallback).id);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       decoration: BoxDecoration(
@@ -628,20 +705,22 @@ class BookAppointmentScreen extends StatelessWidget {
                 ),
                 elevation: 0,
               ),
-              onPressed: () async {
-                await BookingAppointmentModel.joinSmartWaitlist(state,
-                    doctor: doctor);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'تم الانضمام لقائمة الانتظار الذكية وحفظها في مواعيدي',
-                        style: TextStyle(fontFamily: 'Cairo'),
-                      ),
-                    ),
-                  );
-                }
-              },
+              onPressed: !clinicOpen
+                  ? null
+                  : () async {
+                      await BookingAppointmentModel.joinSmartWaitlist(state,
+                          doctor: doctor);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'تم الانضمام لقائمة الانتظار الذكية وحفظها في مواعيدي',
+                              style: TextStyle(fontFamily: 'Cairo'),
+                            ),
+                          ),
+                        );
+                      }
+                    },
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: const [
@@ -790,6 +869,9 @@ class BookAppointmentScreen extends StatelessWidget {
   }
 
   Widget _buildBottomStickyBar(BuildContext context, BookingLoaded state) {
+    // العيادة مقفولة: زرار التأكيد بيتقفل (نفس حالة البانر اللي فوق)
+    final clinicOpen = BookingAppointmentModel.isClinicOpen(
+        (doctor ?? BookingDoctor.fallback).id);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: const BoxDecoration(
@@ -867,15 +949,19 @@ class BookAppointmentScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12)),
                 elevation: 0,
               ),
-              onPressed: state.selectedTime == null
+              onPressed: (state.selectedTime == null || !clinicOpen)
                   ? null
                   : () async {
                       // الدفع في العيادة: طلب كاش يوصل للمساعد، ومفيش دفع أونلاين
                       if (state.consultationType == 'clinic_pay_at_clinic') {
-                        await BookingAppointmentModel.submitClinicCashRequest(
-                            state,
-                            doctor: doctor);
+                        final String cashId = await BookingAppointmentModel
+                            .submitClinicCashRequest(state, doctor: doctor);
                         if (!context.mounted) return;
+                        // العيادة اتقفلت في نفس اللحظة: مفيش طلب اتبعت
+                        if (cashId.isEmpty) {
+                          _showClinicClosedSnack(context);
+                          return;
+                        }
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text(
@@ -891,6 +977,11 @@ class BookAppointmentScreen extends StatelessWidget {
                           .persistBookingDraftAndAppointment(state,
                               doctor: doctor);
                       if (!context.mounted) return;
+                      // العيادة اتقفلت في نفس اللحظة: مفيش دفع ولا موعد
+                      if (appointmentId.isEmpty) {
+                        _showClinicClosedSnack(context);
+                        return;
+                      }
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -907,18 +998,20 @@ class BookAppointmentScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    state.selectedTime == null
-                        ? 'اختر موعداً للمتابعة'
-                        : (state.consultationType == 'clinic_pay_at_clinic'
-                            ? 'تأكيد الحجز'
-                            : 'تأكيد الحجز والإحالة للدفع'),
+                    !clinicOpen
+                        ? 'العيادة مقفولة مؤقتًا'
+                        : state.selectedTime == null
+                            ? 'اختر موعداً للمتابعة'
+                            : (state.consultationType == 'clinic_pay_at_clinic'
+                                ? 'تأكيد الحجز'
+                                : 'تأكيد الحجز والإحالة للدفع'),
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Cairo'),
                   ),
-                  if (state.selectedTime != null) ...[
+                  if (clinicOpen && state.selectedTime != null) ...[
                     const SizedBox(width: 6),
                     const Icon(Icons.rocket_launch,
                         color: Colors.white, size: 16),

@@ -135,6 +135,33 @@ class SlotHoldModel {
         removed: ClinicSyncService.removedBetween(before, list));
   }
 
+  /// مدة قفل المعاد بعد ما الحجز يخلص. ١٤ يوم بتغطي نافذة الأيام السبعة
+  /// اللي شاشة الحجز بتعرضها، وبعدها القفل بيقع لوحده.
+  static const int bookedDays = 14;
+
+  /// المعاد بقى محجوز فعليًا (دفع تم، أو طلب حجز اتبعت للعيادة): بنحوّل
+  /// القفل المؤقت لقفل ثابت (booked) بيتزامن على كل الأجهزة، عشان محدش
+  /// يشوف المعاد متاح تاني بعد ما اتحجز.
+  static Future<void> bookSlot({
+    required String appointmentId,
+    required String doctorName,
+    required String date,
+    required String time,
+    required String patientName,
+    String? patientId,
+    Map<String, dynamic> extra = const {},
+  }) =>
+      holdSlot(
+        appointmentId: appointmentId,
+        doctorName: doctorName,
+        date: date,
+        time: time,
+        patientName: patientName,
+        patientId: patientId,
+        minutes: bookedDays * 24 * 60,
+        extra: {'booked': true, ...extra},
+      );
+
   /// هل المعاد ده محجوز؟ (موعد مؤكد لحد، أو حجز مؤقت ساري لحد تاني)
   static bool isSlotTaken({
     required String doctorName,
