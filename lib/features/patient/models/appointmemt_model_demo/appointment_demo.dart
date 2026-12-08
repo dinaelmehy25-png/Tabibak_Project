@@ -14,26 +14,6 @@ class AppointmentDemo {
   static const int defaultCurrentServingNumber = 10;
   static const int defaultTotalTickets = 16;
 
-  static const List availableDates = [
-    'السبت 14 نوفمبر',
-    'الأحد 15 نوفمبر',
-    'الاثنين 16 نوفمبر',
-    'الثلاثاء 17 نوفمبر',
-    'الأربعاء 18 نوفمبر',
-  ];
-
-  static const List availableTimes = [
-    '10:00 ص',
-    '11:30 ص',
-    '01:00 م',
-    '03:30 م',
-    '05:00 م',
-    '07:00 م',
-  ];
-
-  static const List rescheduleDays = availableDates;
-  static const List rescheduleTimes = availableTimes;
-
   static const List cancellationReasons = [
     'ظرف طارئ مفاجئ',
     'تغيير موعد العمل أو الدراسة',

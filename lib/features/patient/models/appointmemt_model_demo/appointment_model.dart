@@ -24,8 +24,6 @@ class AppointmentModel {
   final AppointmentStatus status;
   final String? queueNumber;
   final String? cancellationReason;
-  final int rescheduleCount;
-  final String? lastRescheduledAt;
   final String? referenceNumber;
   final String? paymentCode;
   final String? paymentMethod;
@@ -43,8 +41,6 @@ class AppointmentModel {
     required this.status,
     this.queueNumber,
     this.cancellationReason,
-    this.rescheduleCount = 0,
-    this.lastRescheduledAt,
     this.referenceNumber,
     this.paymentCode,
     this.paymentMethod,
@@ -67,8 +63,6 @@ class AppointmentModel {
     dynamic status = AppointmentStatus.upcoming,
     String? queueNumber,
     String? cancellationReason,
-    int rescheduleCount = 0,
-    String? lastRescheduledAt,
     String? referenceNumber,
     String? paymentCode,
     String? paymentMethod,
@@ -86,8 +80,6 @@ class AppointmentModel {
       status: status is AppointmentStatus ? status : _parseStatus(status),
       queueNumber: queueNumber,
       cancellationReason: cancellationReason,
-      rescheduleCount: rescheduleCount,
-      lastRescheduledAt: lastRescheduledAt,
       referenceNumber: referenceNumber,
       paymentCode: paymentCode,
       paymentMethod: paymentMethod,
@@ -116,8 +108,6 @@ class AppointmentModel {
     dynamic status,
     String? queueNumber,
     String? cancellationReason,
-    int? rescheduleCount,
-    String? lastRescheduledAt,
     String? referenceNumber,
     String? paymentCode,
     String? paymentMethod,
@@ -142,8 +132,6 @@ class AppointmentModel {
       status: resolvedStatus,
       queueNumber: queueNumber ?? this.queueNumber,
       cancellationReason: cancellationReason ?? this.cancellationReason,
-      rescheduleCount: rescheduleCount ?? this.rescheduleCount,
-      lastRescheduledAt: lastRescheduledAt ?? this.lastRescheduledAt,
       referenceNumber: referenceNumber ?? this.referenceNumber,
       paymentCode: paymentCode ?? this.paymentCode,
       paymentMethod: paymentMethod ?? this.paymentMethod,
@@ -267,8 +255,6 @@ class AppointmentModel {
       'status': status.name,
       'queueNumber': queueNumber,
       'cancellationReason': cancellationReason,
-      'rescheduleCount': rescheduleCount,
-      'lastRescheduledAt': lastRescheduledAt,
       'referenceNumber': referenceNumber,
       'paymentCode': paymentCode,
       'paymentMethod': paymentMethod,
@@ -284,11 +270,6 @@ class AppointmentModel {
     final double parsedPrice = rawPrice is num
         ? rawPrice.toDouble()
         : double.tryParse(rawPrice?.toString() ?? '') ?? 250.0;
-
-    final rawReschedule = map['rescheduleCount'];
-    final int parsedReschedule = rawReschedule is int
-        ? rawReschedule
-        : int.tryParse(rawReschedule?.toString() ?? '') ?? 0;
 
     final resolvedDate =
         (map['dateLabel']?.toString().trim().isNotEmpty == true)
@@ -338,8 +319,6 @@ class AppointmentModel {
       status: status,
       queueNumber: map['queueNumber']?.toString(),
       cancellationReason: map['cancellationReason']?.toString(),
-      rescheduleCount: parsedReschedule,
-      lastRescheduledAt: map['lastRescheduledAt']?.toString(),
       referenceNumber: map['referenceNumber']?.toString(),
       paymentCode: map['paymentCode']?.toString(),
       paymentMethod: map['paymentMethod']?.toString(),
