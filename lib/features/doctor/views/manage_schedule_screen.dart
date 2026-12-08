@@ -312,8 +312,6 @@ class _ScheduleViewState extends State<_ScheduleView> {
                       ? AppColors.error
                       : AppColors.textSecondary),
             ),
-            const SizedBox(height: 14),
-            _emergencyCard(s),
           ],
         ),
       ),
@@ -343,50 +341,6 @@ class _ScheduleViewState extends State<_ScheduleView> {
           ),
         ),
       );
-
-  Widget _emergencyCard(ScheduleModel s) {
-    final closed = s.emergencyClosed;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: closed ? AppColors.error.withValues(alpha: .08) : AppColors.background,
-        border: Border.all(color: closed ? AppColors.error : AppColors.fieldBorder),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'إغلاق حجز اليوم فورًا',
-                  style: AppTextStyles.body.copyWith(
-                    color: closed ? AppColors.error : AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  closed
-                      ? 'الحجز مغلق الآن. أوقفي المفتاح لإعادة فتحه.'
-                      : 'يوقف الحجوزات الأونلاين الجديدة مؤقتًا.',
-                  style: AppTextStyles.caption
-                      .copyWith(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: closed,
-            activeThumbColor: Colors.white,
-            activeTrackColor: AppColors.error,
-            onChanged: _cubit.setEmergencyClosed,
-          ),
-        ],
-      ),
-    );
-  }
 
   // ── Weekly schedule ─────────────────────────────────────────────────────
   Widget _weeklySchedule(ScheduleModel s) {

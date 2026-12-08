@@ -1,7 +1,11 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pdfx/pdfx.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -15,7 +19,6 @@ import '../../../core/widgets/status_badge.dart';
 import '../cubit/doctor_view_records_logic/doctor_view_records_cubit.dart';
 import '../models/doctor_view_records/medical_document_model.dart';
 import '../models/doctor_view_records/patient_brief_model.dart';
-import 'e_prescription_screen.dart';
 
 /// شاشة السجل الطبي للمريض (جهة الطبيب).
 /// فتحها: `Get.to(() => MedicalRecordsScreen(patientId: id))`
@@ -110,7 +113,7 @@ class _Content extends StatelessWidget {
                       ],
                     ),
                   ),
-                  _bottomBar(context, cubit),
+                  _bottomBar(cubit),
                 ],
               ),
             ),
@@ -301,13 +304,20 @@ class _Content extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  SizedBox(
-                    height: (doc.kind == DocKind.xray && doc.imageUrl == null)
-                        ? 220
-                        : 300,
-                    child: (doc.kind == DocKind.xray && doc.imageUrl == null)
-                        ? const _XrayPreview()
-                        : _DocViewer(document: doc, patient: patient),
+                  // ملف PDF: الضغط على المعاينة بيفتح الملف نفسه في العارض
+                  // المكبر (الصور زي ما هي، مفيش أي onTap عليها).
+                  GestureDetector(
+                    onTap: _isPdfDocument(doc)
+                        ? () => cubit.openViewer(doc)
+                        : null,
+                    child: SizedBox(
+                      height: (doc.kind == DocKind.xray && doc.imageUrl == null)
+                          ? 220
+                          : 300,
+                      child: (doc.kind == DocKind.xray && doc.imageUrl == null)
+                          ? const _XrayPreview()
+                          : _DocViewer(document: doc, patient: patient),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   CustomButton(
@@ -324,7 +334,8 @@ class _Content extends StatelessWidget {
     );
   }
 
-  Widget _bottomBar(BuildContext context, DoctorViewRecordsCubit cubit) =>
+  /// شريط سفلي فيه زرار حفظ ملاحظات/معلومات المريض بس (مفيش أي تنقّل).
+  Widget _bottomBar(DoctorViewRecordsCubit cubit) =>
       Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -341,20 +352,12 @@ class _Content extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
             child: CustomButton(
-              label: 'العودة لإكمال الروشتة والحفظ',
-              icon: Icons.edit_note_rounded,
-              onPressed: () async {
-                await cubit.saveNotes();
-                if (!context.mounted) return;
-                // يفتح شاشة الروشتة الإلكترونية بدل الرجوع، ويستبدل شاشة السجل
-                // عشان زر الرجوع بعدها يرجّع لشاشة الجلسة.
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (_) => ElectronicPrescriptionScreen(
-                        patientId: state.patient!.id),
-                  ),
-                );
-              },
+              label: 'حفظ',
+              icon: Icons.save_outlined,
+              // الحفظ بس: بيحفظ الملاحظات في Hive ويبعتها للسجل المشترك
+              // (saveNotes بتطلع رسالة «تم حفظ الملاحظات» أو «تعذّر الحفظ»
+              // والـ BlocListener في الشاشة بيعرضها). مفيش أي انتقال لشاشة تانية.
+              onPressed: () => cubit.saveNotes(),
             ),
           ),
         ),
@@ -437,6 +440,9 @@ class _FullViewer extends StatefulWidget {
 class _FullViewerState extends State<_FullViewer> {
   double rotation = 0; // UI-only state (degrees)
 
+  /// ملف PDF حقيقي؟ ساعتها بنعرض الملف نفسه بـ pdfx بدل صورة أول صفحة.
+  bool get _isPdf => _isPdfDocument(widget.document);
+
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.all(14),
@@ -465,40 +471,50 @@ class _FullViewerState extends State<_FullViewer> {
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: Container(
-                color: const Color(0xFFE5EEEF),
-                width: double.infinity,
-                child: InteractiveViewer(
-                  minScale: .5,
-                  maxScale: 3,
-                  child: Center(
-                    child: Transform.rotate(
-                      angle: rotation * math.pi / 180,
-                      child: SizedBox(
-                        width: 300,
-                        height:
-                            widget.document.kind == DocKind.xray ? 340 : 410,
-                        child: _Paper(
-                            document: widget.document,
-                            patient: widget.patient),
+              child: _isPdf
+                  // ملف PDF: العارض الحقيقي (كل الصفحات + تكبير + تنزيل)
+                  ? _PdfDocumentView(
+                      key: ValueKey(widget.document.id),
+                      url: widget.document.fileUrl!,
+                      fileName: _pdfFileName(widget.document),
+                    )
+                  : Container(
+                      color: const Color(0xFFE5EEEF),
+                      width: double.infinity,
+                      child: InteractiveViewer(
+                        minScale: .5,
+                        maxScale: 3,
+                        child: Center(
+                          child: Transform.rotate(
+                            angle: rotation * math.pi / 180,
+                            child: SizedBox(
+                              width: 300,
+                              height: widget.document.kind == DocKind.xray
+                                  ? 340
+                                  : 410,
+                              child: _Paper(
+                                  document: widget.document,
+                                  patient: widget.patient),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ),
             ),
             const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                    onPressed: () => setState(() => rotation -= 90),
-                    icon: const Icon(Icons.rotate_left, color: Colors.white)),
-                IconButton(
-                    onPressed: () => setState(() => rotation += 90),
-                    icon: const Icon(Icons.rotate_right, color: Colors.white)),
-              ],
-            ),
+            // زراير الدوران للصور بس؛ الـ PDF بيتكبّر ويتنقّل بين الصفحات بنفسه
+            if (!_isPdf)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                      onPressed: () => setState(() => rotation -= 90),
+                      icon: const Icon(Icons.rotate_left, color: Colors.white)),
+                  IconButton(
+                      onPressed: () => setState(() => rotation += 90),
+                      icon: const Icon(Icons.rotate_right, color: Colors.white)),
+                ],
+              ),
           ],
         ),
       );
@@ -674,6 +690,234 @@ class _PaperText extends StatelessWidget {
                 color: color,
                 fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
       );
+}
+
+// ───────────────────────── PDF viewer (pdfx) ─────────────────────────
+
+/// هل المستند ملف PDF حقيقي (مش صورة)؟ بنشوف `isPdf` من الموديل وكمان امتداد
+/// الرابط، لأن روابط التخزين ساعات بتيجي بباراميترات بعد `.pdf` (?alt=media…).
+bool _isPdfDocument(MedicalDocumentModel doc) {
+  final u = doc.fileUrl;
+  if (u == null || u.isEmpty) return false;
+  if (doc.isPdf) return true;
+  final clean = u.split('?').first.split('#').first.trim().toLowerCase();
+  return clean.endsWith('.pdf');
+}
+
+/// اسم الملف اللي هيظهر في نافذة الحفظ على الجهاز.
+String _pdfFileName(MedicalDocumentModel doc) {
+  var name = '';
+  try {
+    final segments = Uri.parse(doc.fileUrl ?? '').pathSegments;
+    name = segments.isEmpty ? '' : Uri.decodeComponent(segments.last);
+  } catch (_) {
+    name = '';
+  }
+  if (name.toLowerCase().endsWith('.pdf') && name.length > 4) return name;
+  final t = doc.title.trim();
+  return t.isEmpty ? 'ملف-طبي.pdf' : '$t.pdf';
+}
+
+/// عارض PDF حقيقي بـ pdfx: بينزّل الملف من الرابط ويفتحه كامل — كل الصفحات
+/// بالسكرول، تكبير بالإصبعين، وزرار «تنزيل» بيحفظ نسخة على الجهاز.
+class _PdfDocumentView extends StatefulWidget {
+  const _PdfDocumentView({
+    super.key,
+    required this.url,
+    required this.fileName,
+  });
+
+  final String url;
+  final String fileName;
+
+  @override
+  State<_PdfDocumentView> createState() => _PdfDocumentViewState();
+}
+
+class _PdfDocumentViewState extends State<_PdfDocumentView> {
+  final Dio _dio = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 20),
+    receiveTimeout: const Duration(seconds: 60),
+  ));
+
+  Uint8List? _bytes;
+  PdfControllerPinch? _controller;
+  String? _error;
+  double _progress = 0;
+  int _page = 1;
+  int _pages = 0;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  /// تنزيل الملف مرة واحدة، وبعد كده بنفتحه كـ PDF من البايتات.
+  Future<void> _load() async {
+    setState(() {
+      _error = null;
+      _progress = 0;
+    });
+    try {
+      final res = await _dio.get<List<int>>(
+        widget.url,
+        options: Options(responseType: ResponseType.bytes),
+        onReceiveProgress: (received, total) {
+          if (!mounted || total <= 0) return;
+          setState(() => _progress = received / total);
+        },
+      );
+      final data = res.data;
+      if (data == null || data.isEmpty) throw StateError('empty pdf');
+      final bytes = Uint8List.fromList(data);
+      if (!mounted) return;
+      setState(() {
+        _bytes = bytes;
+        _controller = PdfControllerPinch(document: PdfDocument.openData(bytes));
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'تعذّر تحميل ملف الـ PDF');
+    }
+  }
+
+  /// تنزيل نسخة من الملف على جهاز الدكتور (نافذة حفظ النظام).
+  Future<void> _save() async {
+    final bytes = _bytes;
+    if (bytes == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'حفظ ملف الـ PDF',
+        fileName: widget.fileName,
+        bytes: bytes,
+      );
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+          path == null ? 'تم إلغاء الحفظ' : 'تم حفظ الملف على الجهاز',
+          textAlign: TextAlign.center,
+        ),
+        behavior: SnackBarBehavior.floating,
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تعذّر حفظ الملف', textAlign: TextAlign.center),
+        behavior: SnackBarBehavior.floating,
+      ));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySecondary
+                      .copyWith(color: Colors.white)),
+              const SizedBox(height: 10),
+              TextButton.icon(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh, color: Colors.white),
+                label: const Text('إعادة المحاولة',
+                    style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (controller == null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(color: Colors.white),
+            const SizedBox(height: 12),
+            Text(
+              _progress > 0
+                  ? 'جاري تحميل الملف… ${(_progress * 100).round()}%'
+                  : 'جاري تحميل الملف…',
+              style: AppTextStyles.caption.copyWith(color: Colors.white70),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(
+      children: [
+        Row(
+          children: [
+            if (_pages > 0)
+              Text('صفحة $_page من $_pages',
+                  style: AppTextStyles.caption.copyWith(color: Colors.white70)),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: _saving ? null : _save,
+              icon: Icon(Icons.download_rounded,
+                  size: 18, color: _saving ? Colors.white38 : Colors.white),
+              label: Text(
+                _saving ? 'جاري الحفظ…' : 'تنزيل',
+                style: TextStyle(
+                    color: _saving ? Colors.white38 : Colors.white,
+                    fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: PdfViewPinch(
+            controller: controller,
+            onDocumentLoaded: (doc) {
+              if (!mounted) return;
+              setState(() => _pages = doc.pagesCount);
+            },
+            onPageChanged: (page) {
+              if (!mounted) return;
+              setState(() => _page = page);
+            },
+            backgroundDecoration: const BoxDecoration(color: Color(0xFF11161A)),
+            builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
+              options: const DefaultBuilderOptions(),
+              documentLoaderBuilder: (_) => const Center(
+                  child: CircularProgressIndicator(color: Colors.white)),
+              pageLoaderBuilder: (_) => const Center(
+                  child: CircularProgressIndicator(color: Colors.white)),
+              errorBuilder: (_, __) => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'تعذّر عرض ملف الـ PDF',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _XrayPreview extends StatelessWidget {

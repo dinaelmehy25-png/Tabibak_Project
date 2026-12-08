@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 abstract final class DoctorProfileOptions {
   static const specialties = <String>[
     'أمراض الباطنية والسكر',
+    'أمراض القلب والأوعية الدموية',
     'جراحة العظام والمفاصل',
     'طب الأطفال',
     'طب وجراحة الأسنان',
