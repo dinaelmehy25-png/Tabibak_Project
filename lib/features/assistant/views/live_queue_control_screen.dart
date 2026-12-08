@@ -18,13 +18,9 @@ import '../cubit/assistant_queue_logic/assistant_queue_cubit.dart';
 import '../models/queue_control_model.dart';
 
 /// إدارة الطابور التفاعلي: كل الحالة والإجراءات في AssistantQueueCubit (Hive)،
-/// والشاشة هنا عرض بس. بيانات العرض التجريبية (المواعيد، بيانات المريض الحالي)
-/// لسه ثوابت هنا لحد ما الـ backend يوفرها.
+/// والشاشة هنا عرض بس — مفيش بيانات تجريبية هنا.
 class LiveQueueControlScreen extends StatelessWidget {
   const LiveQueueControlScreen({super.key});
-
-  // بيانات تجريبية للمريض الحالي (رقم التذكرة ← السن/النوع/نوع الكشف)
-  static const _meta = {10: '42 سنة - ذكر | كشف جديد'};
 
   @override
   Widget build(BuildContext context) {
@@ -64,8 +60,8 @@ class LiveQueueControlScreen extends StatelessWidget {
     // الوقت المستغرق مع المريض الحالي (من وقت دخوله)
     final elapsed = cur == null ? 0 : s.now.difference(cur.startedAt ?? s.now).inSeconds;
 
-    // وصف المريض الحالي: التجريبي المعروف وإلا نوع الكشف من التذكرة
-    final curMeta = cur == null ? '' : _meta[cur.number] ?? '— | ${cur.visitType}';
+    // وصف المريض الحالي: نوع الكشف من التذكرة (مفيش سن/نوع في بيانات الطابور)
+    final curMeta = cur == null ? '' : cur.visitType;
 
     // قايمة تابات "تم الكشف" و"غائب" (نفس الشكل)
     List<Widget> tiles(List<QueueEntryModel> list, String emptyTitle) => [
