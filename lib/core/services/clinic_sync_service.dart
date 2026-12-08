@@ -343,9 +343,19 @@ class ClinicSyncService {
             // requestedDate اللي الشاشات بتقراه
             {...m, 'requestedDate': m['requestedDate'] ?? m['date']},
       ];
-      // نفس حماية المواعيد: ممنمسحش كاش الحساب لو السيرفر لسه فاضي له.
+      // الحذف لازم يوصل للكاش: لو آخر طلب اتحذف (قبول موعد أو خروج من
+      // القايمة) السيرفر بيرجع فاضي، والشرط القديم (myQueues.isNotEmpty)
+      // كان بيسيب الصف القديم في الكاش للأبد والكارت يفضل ظاهر. الحماية
+      // الوحيدة الباقية: أول ربط للحساب قبل ما يبقى ليه طلب على السيرفر،
+      // وبعد أول مرة نشوف فيها طلب للسيرفر (العلم مخزّن في نفس الـ box)
+      // الفاضي معناه «اتشال».
+      final seenKey = 'waitlist_seen:$patientKey';
+      final seenBefore = box.get(seenKey, defaultValue: false) == true;
       if (myQueues.isNotEmpty) {
+        if (!seenBefore) box.put(seenKey, true);
         _putIfChanged(box, 'my_active_queues', myQueues);
+      } else if (seenBefore) {
+        _putIfChanged(box, 'my_active_queues', const []);
       }
     }, onError: (Object e) => debugPrint('SYNC waitlist: $e')));
 

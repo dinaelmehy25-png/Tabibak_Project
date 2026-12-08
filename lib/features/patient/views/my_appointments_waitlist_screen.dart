@@ -334,9 +334,9 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                                 fontWeight: FontWeight.bold,
                                 fontFamily: 'Cairo')),
                         const SizedBox(height: 2),
-                        Text(
-                            MyAppointmentsModel.safeStr(
-                                item['specialty'], 'استشاري النساء والتوليد'),
+                        // التخصص من الموديل زي ما هو: فاضي لو مش معروف
+                        // بدل نص ثابت يظهر لكل الدكاترة
+                        Text(MyAppointmentsModel.safeStr(item['specialty'], ''),
                             style: const TextStyle(
                                 color: Color(0xFF7A8B94),
                                 fontSize: 13,
