@@ -138,10 +138,7 @@ class ClinicSyncService {
   /// بيسمع عليها عشان شاشة الطابور التفاعلي تعرض الأيام الجاية.
   static List<String> _next7Days() => [
         for (var i = 0; i < 7; i++)
-          DateTime.now()
-              .add(Duration(days: i))
-              .toIso8601String()
-              .substring(0, 10),
+          DateTime.now().add(Duration(days: i)).toIso8601String().substring(0, 10),
       ];
 
   /// مفتاح الدكتور لدوكيومنت الطابور من id الدكتور المنشور
@@ -314,12 +311,18 @@ class ClinicSyncService {
 
     // قائمة الانتظار الذكية: المساعد يشوف الكل، المريض يشوف بتاعه
     _subs.add(_col(_waitlistPath).snapshots().listen((snap) {
-      final all = [for (final d in snap.docs) d.data()]
-        ..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
+      // بنحتفظ بـ id الدوكيومنت مع كل عنصر: الحذف من السيرفر بيتم بالـ id
+      // (removedBetween + _upsertCollection)، ولما الكاش المحلي كان بيتكتب
+      // من غير id كان «الخروج من القائمة» بيبعت removed فاضي، فدوكيومنت
+      // الطلب بيفضل على Firestore والمساعد يفضل شايفه.
+      final all = [
+        for (final d in snap.docs) {'id': d.id, ...d.data()}
+      ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
       final box = HiveService.box(HiveService.appointments);
       _putIfChanged(box, 'smart_waitlist', [
         for (final m in all)
           {
+            'id': m['id'],
             'patientName': m['patientName'],
             'doctorName': m['doctorName'],
             'patientId': m['patientId'],
@@ -459,8 +462,9 @@ class ClinicSyncService {
                 HiveService.getPatientProfile()?.fullName.trim() ?? '',
             if (bookedPatientId.isNotEmpty) 'patientId': bookedPatientId,
             'createdAt': DateTime.now().toIso8601String(),
-            'expiresAt':
-                DateTime.now().add(const Duration(days: 14)).toIso8601String(),
+            'expiresAt': DateTime.now()
+                .add(const Duration(days: 14))
+                .toIso8601String(),
             'booked': true,
           });
           changed = true;
@@ -569,7 +573,10 @@ class ClinicSyncService {
           .toList();
       if (kept.length == raw.length) return;
       await box.put('smart_waitlist', kept);
-      await pushWaitlist(kept, removed: removedBetween(raw, kept));
+      // بنبعت الحذف بس من غير ما نرفع [kept]: الليستة المحلية فيها طلبات
+      // مرضى تانيين، ورفعها كلها بيكتب عليها patientKey بتاعي (extra في
+      // _upsertCollection) فطلباتهم كانت هتظهر في قايمتي.
+      await pushWaitlist(const [], removed: removedBetween(raw, kept));
     } catch (e) {
       debugPrint('SYNC removeMyWaitlistEntry: $e');
     }
@@ -683,9 +690,7 @@ class ClinicSyncService {
       {String? forPatientKey}) async {
     if (!_ready) return;
     try {
-      await _db!
-          .doc('$_patientRecordsPath/${forPatientKey ?? patientKey}')
-          .set({
+      await _db!.doc('$_patientRecordsPath/${forPatientKey ?? patientKey}').set({
         'notes': notes,
         'updatedAt': DateTime.now().toIso8601String(),
       }, SetOptions(merge: true));
@@ -776,7 +781,8 @@ class ClinicSyncService {
           'started_at': null,
           // حساب المريض (uid) لو متاح: الروشتة ونتيجة الكشف والسجل الطبي
           // بيتقفلوا عليه، فميوصلوش لمريض تاني.
-          if (patientId != null && patientId.isNotEmpty) 'patientId': patientId,
+          if (patientId != null && patientId.isNotEmpty)
+            'patientId': patientId,
           if (appointmentMinutes != null)
             'appointment_minutes': appointmentMinutes,
         };
