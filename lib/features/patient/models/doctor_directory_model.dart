@@ -53,6 +53,46 @@ class DoctorModel extends Equatable {
       .map((w) => String.fromCharCode(w.runes.first))
       .join();
 
+  /// اسم التخصص مكتوب بطريقتين في التطبيق: المريض بيشوف كاتيجوري
+  /// قصيرة في الرئيسية («رمد»)، والدكتور بيختار اسم كامل في بروفايله
+  /// («طب وجراحة العيون»). الجدول ده بيربط الاتنين ومفتاح
+  /// التخصص بيطلع واحد من الاتجاهين.
+  static const specialtyGroups = <String, List<String>>{
+    'باطنة': ['باطن'],
+    'عظام': ['عظام'],
+    'أطفال': ['أطفال'],
+    'أسنان': ['أسنان'],
+    'رمد': ['رمد', 'عيون'],
+    'مخ وأعصاب': ['مخ', 'أعصاب'],
+    'نساء وتوليد': ['نساء', 'توليد'],
+    'قلب': ['قلب', 'أوعية'],
+    'جلدية': ['جلد'],
+    'أنف وأذن': ['أنف', 'أذن'],
+    'مسالك': ['مسالك'],
+    'نفسية': ['نفسي'],
+  };
+
+  /// مفتاح موحّد للتخصص: «رمد» و«طب وجراحة العيون» بيرجّعوا نفس
+  /// المفتاح. أي اسم مش موجود في الجدول بيرجع زي ما هو، فالدكاترة
+  /// المسجلين بأسماء قديمة أو حرة بيفضلوا شغالين.
+  static String specialtyKey(String value) {
+    final text = value.trim();
+    if (text.isEmpty) return '';
+    for (final entry in specialtyGroups.entries) {
+      for (final alias in entry.value) {
+        if (text.contains(alias)) return entry.key;
+      }
+    }
+    return text;
+  }
+
+  /// هل تخصص الدكتور [specialty] يخص التخصص المختار [filter]؟
+  /// بيتقارن بالمفتاح الموحّد، وبرضه بالمطابقة الجزئية القديمة
+  /// عشان أي اسم غريب يفضل يشتغل.
+  static bool specialtyMatches(String specialty, String filter) =>
+      specialtyKey(specialty) == specialtyKey(filter) ||
+      specialty.contains(filter);
+
   @override
   List<Object?> get props =>
       [id, name, specialty, governorate, area, rating, price];

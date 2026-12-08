@@ -29,8 +29,10 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
     try {
       List<MedicalRecordModel>? records = HiveService.getMedicalRecords();
       if (records == null) {
-        // أول تشغيل: سجل فاضي (من غير مستندات تجريبية)
-        records = <MedicalRecordModel>[];
+        // أول تشغيل أو بعد مسح داتا المريض عند تغيّر الحساب: نرجّع مستندات
+        // المريض اللي السيرفر بعتها (المزامنة بتكتبها في نفس البوكس) بدل ما
+        // نبدأ فاضي.
+        records = _recordsFromServer();
         await HiveService.saveMedicalRecords(records);
       } else {
         // تنضيف المستندات التجريبية اللي اتزرعت في النسخ القديمة
@@ -105,7 +107,8 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
     emit(state.copyWith(
         records: state.records.where((r) => r.id != id).toList()));
     await HiveService.deleteMedicalRecord(id);
-    pushToFirestore();
+    // لو المريض مسح آخر مستند لازم الفاضي يوصل للسيرفر.
+    pushToFirestore(skipIfEmpty: false);
   }
 
   /// Both return a message to show (success or error), or null if the
@@ -150,16 +153,39 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
     }
   }
 
+  /// مستندات المريض زي ما السيرفر بعتها، والمزامنة بتكتبها في نفس البوكس
+  /// تحت المفتاح patient_docs_remote:<patientKey>.
+  static List _serverDocs() {
+    final raw = HiveService.box(HiveService.medicalRecords)
+        .get('patient_docs_remote:${ClinicSyncService.patientKey}');
+    return raw is List ? raw : const [];
+  }
+
+  static List<MedicalRecordModel> _recordsFromServer() => [
+        for (final item in _serverDocs())
+          if (item is Map)
+            MedicalRecordModel.fromMap(Map<String, dynamic>.from(item)),
+      ];
+
   /// نشر سجل المريض (بياناته المختصرة + صورته + مستنداته) على Firestore
   /// عشان الدكتور يشوفه من شاشة سجلات المرضى. فشل الشبكة صامت — النسخة
   /// المحلية في Hive هي الأساس. بتتنادى بعد أي تغيير في المستندات، وكمان
   /// من بروفايل المريض لما الصورة تتغير.
-  static void pushToFirestore() {
-    unawaited(_pushToFirestore());
+  /// [skipIfEmpty]: الأصل إنه مايبعتش قائمة فاضية — الكتابة merge فالقائمة
+  /// الفاضية بتمسح مستندات المريض من عند الدكتور (بيحصل بعد مسح
+  /// داتا المريض عند الخروج قبل ما المزامنة ترجّع المستندات).
+  /// الاستثناء الوحيد: المريض يمسح آخر مستند — ساعتها لازم نبعت الفاضي.
+  static void pushToFirestore({bool skipIfEmpty = true}) {
+    unawaited(_pushToFirestore(skipIfEmpty: skipIfEmpty));
   }
 
-  static Future<void> _pushToFirestore() async {
+  static Future<void> _pushToFirestore({bool skipIfEmpty = true}) async {
     try {
+      final localRecords =
+          HiveService.getMedicalRecords() ?? const <MedicalRecordModel>[];
+      // حماية: منبعتش docs فاضية للسيرفر لو القائمة المحلية فاضية
+      // (الكتابة merge فالفاضي بيمسح مستنداته من عند الدكتور).
+      if (skipIfEmpty && localRecords.isEmpty) return;
       final profile = HiveService.getPatientProfile();
       var age = 0;
       if (profile != null) {
@@ -187,8 +213,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
         },
         // الدكتور يشوف بس المستندات اللي المريض شاركها (sharedWith)
         docs: [
-          for (final r in HiveService.getMedicalRecords() ??
-              const <MedicalRecordModel>[])
+          for (final r in localRecords)
             if ((r.sharedWith ?? '').trim().isNotEmpty) r.toMap(),
         ],
       );
