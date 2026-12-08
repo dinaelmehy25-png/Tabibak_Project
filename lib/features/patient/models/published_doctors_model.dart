@@ -1,8 +1,10 @@
 import 'package:tabibak/core/services/profile_photo_helper.dart';
+import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 
 import 'booking_ result_model_demo/booking_demo.dart';
 import 'doctor_directory_model.dart';
+import 'slot_hold_model.dart';
 
 /// الدكاترة المنشورين من Firestore (بروفايل + جدول مواعيد).
 /// بيتزامنوا لحظيًا في Hive عن طريق ClinicSyncService (مفتاح published_doctors).
@@ -148,18 +150,76 @@ class PublishedDoctorsModel {
     return _iso(now);
   }
 
+  /// المعاد ده وقته عدّى خلاص؟ بيتحسب بس لو اليوم المعروض هو النهارده؛
+  /// أي يوم جاي لسه قدامه وقت. نفس صيغة slotTimes («04:30 م») بتتحوّل
+  /// لدقايق من نص الليل بنفس البارس اللي الطوابير بتستخدمه.
+  static bool isPastSlot(String fullDate, String timeLabel) {
+    if (fullDate.trim() != fullDateOf(DateTime.now())) return false;
+    final slot = ClinicSyncService.minutesOfTimeLabel(timeLabel);
+    if (slot == null) return false;
+    final now = DateTime.now();
+    return slot <= now.hour * 60 + now.minute;
+  }
+
+  /// فيه معاد لسه مجاش في اليوم ده؟ (عشان الشاشة ما تفتحش على يوم كل
+  /// مواعيده عدّت)
+  static bool _hasFutureSlot(
+      String fullDate, String doctorId, String doctorName) {
+    for (final t in timesFor(doctorId, doctorName)) {
+      if (!isPastSlot(fullDate, t.toString())) return true;
+    }
+    return false;
+  }
+
+  /// الدكتور شغال في اليوم ده؟ (يوم قافله الدكتور بنفسه = false)
+  static bool worksOnDate(String doctorId, String doctorName, String fullDate) {
+    final doc = scheduleOf(doctorId, doctorName);
+    // مفيش جدول منشور: منقفلش حاجة على الدكتور
+    if (doc == null) return true;
+    final weekday = _weekdays.indexOf(fullDate.split(' ').first) + 1;
+    if (weekday <= 0) return true;
+    return _worksOn(doc, weekday);
+  }
+
+  /// فيه معاد في اليوم ده لسه ينفع يتحجز؟ (نفس قاعدة جريد المواعيد:
+  /// وقته لسه مجاش ومش محجوز مؤقتًا). false = اليوم مليان أو وقته عدّى.
+  static bool hasBookableSlot(
+      String doctorId, String doctorName, String fullDate) {
+    if (!worksOnDate(doctorId, doctorName, fullDate)) return false;
+    for (final t in timesFor(doctorId, doctorName)) {
+      final time = t.toString();
+      if (isPastSlot(fullDate, time)) continue;
+      if (SlotHoldModel.isSlotTaken(
+          doctorName: doctorName, date: fullDate, time: time)) {
+        continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /// عدد مواعيد اليوم اللي لسه قدامها وقت (النهارده بس بيتأثر بالساعة).
+  static int _remainingSlots(String fullDate, List<String> times) {
+    var n = 0;
+    for (final t in times) {
+      if (!isPastSlot(fullDate, t)) n++;
+    }
+    return n;
+  }
+
   /// أيام أسبوع الحجز: من جدول الدكتور المنشور (7 أيام من النهارده)،
   /// وإلا أيام الديمو. نفس شكل ماب الديمو عشان الشاشة متتغيرش.
   static List<dynamic> daysFor(String doctorId, String doctorName) {
     final doc = scheduleOf(doctorId, doctorName);
     if (doc == null) return BookingDemo.days;
-    final slots = _slotTimes(doc).length;
+    final times = _slotTimes(doc);
     final now = DateTime.now();
     return [
       for (var i = 0; i < 7; i++)
         _dayMap(now.add(Duration(days: i)), i,
             works: _worksOn(doc, now.add(Duration(days: i)).weekday),
-            slots: slots),
+            slots:
+                _remainingSlots(fullDateOf(now.add(Duration(days: i))), times)),
     ];
   }
 
@@ -206,8 +266,10 @@ class PublishedDoctorsModel {
     if (doc == null) return null;
     final days = daysFor(doctorId, doctorName);
     for (final d in days) {
-      if (((d as Map)['availableCount'] as int) > 0) {
-        return d['fullDate'] as String;
+      final fullDate = (d as Map)['fullDate'] as String;
+      if (((d)['availableCount'] as int) > 0 &&
+          _hasFutureSlot(fullDate, doctorId, doctorName)) {
+        return fullDate;
       }
     }
     return days.isNotEmpty ? (days.first as Map)['fullDate'] as String : null;

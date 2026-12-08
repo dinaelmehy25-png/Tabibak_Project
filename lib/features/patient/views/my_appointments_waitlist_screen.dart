@@ -186,8 +186,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
               statusColor: item['statusColor'] is Color
                   ? item['statusColor'] as Color
                   : const Color(0xFF27AE60),
-              dateTimeText: MyAppointmentsModel.safeStr(
-                  item['dateTimeText'], 'السبت 12 أكتوبر - 04:30 م'),
+              dateTimeText: MyAppointmentsModel.dateTimeOf(item),
               hasQueue: item['hasQueue'] == true,
               queueText: MyAppointmentsModel.safeStr(
                   item['queueText'], 'دورك الحالي: رقم 4'),
@@ -265,8 +264,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                   item['doctorName'], 'د. أحمد حسام'),
               specialty: MyAppointmentsModel.safeStr(
                   item['specialty'], 'استشاري الباطنية'),
-              dateTimeText: MyAppointmentsModel.safeStr(
-                  item['dateTimeText'], 'السبت 12 أكتوبر - 04:30 م'),
+              dateTimeText: MyAppointmentsModel.dateTimeOf(item),
               doctorIcon:
                   MyAppointmentsModel.safeStr(item['doctorIcon'], '👨‍⚕️'),
               statusText:
@@ -378,8 +376,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                            MyAppointmentsModel.safeStr(item['requestedDate'],
-                                'اليوم - السبت 12 أكتوبر'),
+                            MyAppointmentsModel.safeStr(
+                                item['requestedDate'] ?? item['date'], '—'),
                             style: const TextStyle(
                                 color: Color(0xFF113F42),
                                 fontSize: 13,
@@ -478,13 +476,16 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     try {
       final doctorName = MyAppointmentsModel.safeStr(item['doctorName'], '');
       final date = MyAppointmentsModel.safeStr(
-          item['requestedDate'], 'اليوم - السبت 12 أكتوبر');
+          item['requestedDate'] ?? item['date'], '');
       final times = PublishedDoctorsModel.timesFor('', doctorName);
-      final count =
-          PublishedDoctorsModel.availableCountFor('', doctorName, date);
+      final count = date.isEmpty
+          ? 0
+          : PublishedDoctorsModel.availableCountFor('', doctorName, date);
       String? time;
       for (var i = 0; i < times.length && i < count; i++) {
         final t = times[i].toString();
+        // المعاد اللي وقته عدّى النهارده مينفعش يتحجز
+        if (PublishedDoctorsModel.isPastSlot(date, t)) continue;
         if (!SlotHoldModel.isSlotTaken(
             doctorName: doctorName, date: date, time: t)) {
           time = t;

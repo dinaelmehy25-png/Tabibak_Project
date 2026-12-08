@@ -113,6 +113,11 @@ class BookingAppointmentModel {
     final d = doctor ?? BookingDoctor.fallback;
     // العيادة مقفولة مؤقتًا: مفيش موعد معلق ولا قفل معاد
     if (!isClinicOpen(d.id)) return '';
+    // معاد وقته عدّى النهارده: مفيش حجز ولا قفل معاد
+    if (PublishedDoctorsModel.isPastSlot(
+        state.selectedDate, state.selectedTime ?? defaultTimeLabel)) {
+      return '';
+    }
     final existingId = _findPendingId(
       doctorName: d.name,
       dateText: state.selectedDate,
@@ -165,6 +170,10 @@ class BookingAppointmentModel {
     // العيادة مقفولة مؤقتًا: مفيش طلب حجز كاش للمساعدة
     if (!isClinicOpen(d.id)) return '';
     final timeStr = state.selectedTime ?? defaultTimeLabel;
+    // معاد وقته عدّى النهارده: مفيش طلب كاش للمساعدة
+    if (PublishedDoctorsModel.isPastSlot(state.selectedDate, timeStr)) {
+      return '';
+    }
 
     final existingId = _findPendingId(
       doctorName: d.name,
@@ -269,6 +278,10 @@ class BookingAppointmentModel {
     // العيادة مقفولة مؤقتًا: مفيش انضمام لقائمة الانتظار (الشاشة بتقفل
     // الزرار كمان، وده حاجز أمان لأي نداء تاني)
     if (!isClinicOpen(d.id)) return;
+    // اليوم قافله الدكتور بنفسه: مفيش انضمام لقائمة الانتظار
+    if (!PublishedDoctorsModel.worksOnDate(d.id, d.name, state.selectedDate)) {
+      return;
+    }
     final profileName = HiveService.getPatientProfile()?.fullName.trim();
     // الـ uid بتاع المريض المسجل (لو عامل لوجين): بيتخزن مع الطلب عشان
     // عروض «موعد متاح» تتوجّه بالحساب مش بالاسم (اسمين متشابهين متحتارش)

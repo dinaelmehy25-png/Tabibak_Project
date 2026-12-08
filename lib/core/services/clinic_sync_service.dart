@@ -138,7 +138,10 @@ class ClinicSyncService {
   /// بيسمع عليها عشان شاشة الطابور التفاعلي تعرض الأيام الجاية.
   static List<String> _next7Days() => [
         for (var i = 0; i < 7; i++)
-          DateTime.now().add(Duration(days: i)).toIso8601String().substring(0, 10),
+          DateTime.now()
+              .add(Duration(days: i))
+              .toIso8601String()
+              .substring(0, 10),
       ];
 
   /// مفتاح الدكتور لدوكيومنت الطابور من id الدكتور المنشور
@@ -328,13 +331,17 @@ class ClinicSyncService {
             'patientId': m['patientId'],
             'doctorId': m['doctorId'],
             'date': m['requestedDate'] ?? m['date'],
+            'requestedDate': m['requestedDate'] ?? m['date'],
             'consultationType': m['consultationType'],
             'joinedAt': m['joinedAt'],
           },
       ]);
       final myQueues = [
         for (final m in all)
-          if (m['patientKey'] == patientKey) m,
+          if (m['patientKey'] == patientKey)
+            // التاريخ بيتخزن في الدوكيومنت باسم date؛ بنحطه كمان باسم
+            // requestedDate اللي الشاشات بتقراه
+            {...m, 'requestedDate': m['requestedDate'] ?? m['date']},
       ];
       // نفس حماية المواعيد: ممنمسحش كاش الحساب لو السيرفر لسه فاضي له.
       if (myQueues.isNotEmpty) {
@@ -462,9 +469,8 @@ class ClinicSyncService {
                 HiveService.getPatientProfile()?.fullName.trim() ?? '',
             if (bookedPatientId.isNotEmpty) 'patientId': bookedPatientId,
             'createdAt': DateTime.now().toIso8601String(),
-            'expiresAt': DateTime.now()
-                .add(const Duration(days: 14))
-                .toIso8601String(),
+            'expiresAt':
+                DateTime.now().add(const Duration(days: 14)).toIso8601String(),
             'booked': true,
           });
           changed = true;
@@ -690,7 +696,9 @@ class ClinicSyncService {
       {String? forPatientKey}) async {
     if (!_ready) return;
     try {
-      await _db!.doc('$_patientRecordsPath/${forPatientKey ?? patientKey}').set({
+      await _db!
+          .doc('$_patientRecordsPath/${forPatientKey ?? patientKey}')
+          .set({
         'notes': notes,
         'updatedAt': DateTime.now().toIso8601String(),
       }, SetOptions(merge: true));
@@ -781,8 +789,7 @@ class ClinicSyncService {
           'started_at': null,
           // حساب المريض (uid) لو متاح: الروشتة ونتيجة الكشف والسجل الطبي
           // بيتقفلوا عليه، فميوصلوش لمريض تاني.
-          if (patientId != null && patientId.isNotEmpty)
-            'patientId': patientId,
+          if (patientId != null && patientId.isNotEmpty) 'patientId': patientId,
           if (appointmentMinutes != null)
             'appointment_minutes': appointmentMinutes,
         };
