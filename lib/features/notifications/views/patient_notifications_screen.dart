@@ -409,34 +409,67 @@ class PatientAlertsScreen extends StatelessWidget {
             ),
             if (n.actionLabel != null && !n.isDone) ...[
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: ElevatedButton(
-                  onPressed: () {
-                    cubit.performAction(n.id);
-                    // «موعد متاح» من قائمة الانتظار: افتح الحجز على نفس المعاد
-                    if (n.kind == NotificationKind.slotAvailable) {
-                      _openOfferedSlot(n);
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1B7A7E),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          cubit.performAction(n.id);
+                          // «موعد متاح» من قائمة الانتظار: افتح الحجز على نفس المعاد
+                          if (n.kind == NotificationKind.slotAvailable) {
+                            _openOfferedSlot(n);
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1B7A7E),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          n.actionLabel!,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  child: Text(
-                    n.actionLabel!,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Cairo',
+                  // «رفض» على عرض الموعد: يلغي العرض ويحرر المعاد ويعرضه على
+                  // اللي بعده في القائمة فورًا، من غير ما نستنى مهلة العرض.
+                  if (n.kind == NotificationKind.slotAvailable) ...[
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 92,
+                      height: 44,
+                      child: OutlinedButton(
+                        onPressed: () => cubit.declineOffer(n.id),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFFC02B2B)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: EdgeInsets.zero,
+                        ),
+                        child: const Text(
+                          'رفض',
+                          style: TextStyle(
+                            color: Color(0xFFC02B2B),
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  ],
+                ],
               ),
             ],
           ],

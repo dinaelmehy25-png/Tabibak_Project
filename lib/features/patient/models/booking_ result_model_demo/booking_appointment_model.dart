@@ -16,6 +16,25 @@ class BookingAppointmentModel {
   static const String defaultTimeLabel = '05:00 م';
   static const String fallbackDateLabel = 'الخميس 22 أكتوبر';
 
+  /// هل عيادة الدكتور ده مفتوحة للحجز الجديد؟
+  ///
+  /// الحالة بيكتبها الدكتور/المساعدة في دوكيومنت طابور اليوم
+  /// (clinics/<clinicId>/queue_days/<date>_<doctorKey> تحت clinic_open)،
+  /// وليستنر ClinicSyncService بينزّل الدوكيومنت كله على كل الأجهزة في
+  /// box الطوابير بمفتاح today:<doctorKey>. مفيش دوكيومنت لليوم = مفيش
+  /// قيود (نفس قاعدة المساعدة: مفيش طابور يعني العيادة مفتوحة).
+  static bool isClinicOpen(String? doctorId) {
+    try {
+      final key = ClinicSyncService.queueDoctorKey(doctorId);
+      final raw = HiveService.box(HiveService.queue)
+          .get(ClinicSyncService.queueCacheKey(key));
+      if (raw is! Map) return true;
+      return raw['clinic_open'] as bool? ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
   /// حماية من الضغط المزدوج على زرار التأكيد (حجز واحد في نفس الوقت).
   static Future<String>? _inFlight;
 
@@ -92,6 +111,8 @@ class BookingAppointmentModel {
     BookingDoctor? doctor,
   }) async {
     final d = doctor ?? BookingDoctor.fallback;
+    // العيادة مقفولة مؤقتًا: مفيش موعد معلق ولا قفل معاد
+    if (!isClinicOpen(d.id)) return '';
     final existingId = _findPendingId(
       doctorName: d.name,
       dateText: state.selectedDate,
@@ -141,6 +162,8 @@ class BookingAppointmentModel {
     BookingDoctor? doctor,
   }) async {
     final d = doctor ?? BookingDoctor.fallback;
+    // العيادة مقفولة مؤقتًا: مفيش طلب حجز كاش للمساعدة
+    if (!isClinicOpen(d.id)) return '';
     final timeStr = state.selectedTime ?? defaultTimeLabel;
 
     final existingId = _findPendingId(
@@ -221,8 +244,9 @@ class BookingAppointmentModel {
       );
     }
 
-    // قفل المعاد مؤقتًا (15 دقيقة) على كل الأجهزة لحد ما العيادة تأكد
-    await SlotHoldModel.holdSlot(
+    // طلب الحجز اتبعت: المعاد يفضل مقفول على كل الأجهزة لحد ما العيادة
+    // تقبل أو ترفض (الرفض بيرجّعه متاح تاني).
+    await SlotHoldModel.bookSlot(
       appointmentId: appointmentId,
       doctorName: d.name,
       date: state.selectedDate,
@@ -230,7 +254,6 @@ class BookingAppointmentModel {
       patientName: (profileName != null && profileName.isNotEmpty)
           ? profileName
           : 'مريض',
-      minutes: SlotHoldModel.clinicHoldMinutes,
     );
 
     return appointmentId;
@@ -243,6 +266,9 @@ class BookingAppointmentModel {
     BookingDoctor? doctor,
   }) async {
     final d = doctor ?? BookingDoctor.fallback;
+    // العيادة مقفولة مؤقتًا: مفيش انضمام لقائمة الانتظار (الشاشة بتقفل
+    // الزرار كمان، وده حاجز أمان لأي نداء تاني)
+    if (!isClinicOpen(d.id)) return;
     final profileName = HiveService.getPatientProfile()?.fullName.trim();
     // الـ uid بتاع المريض المسجل (لو عامل لوجين): بيتخزن مع الطلب عشان
     // عروض «موعد متاح» تتوجّه بالحساب مش بالاسم (اسمين متشابهين متحتارش)

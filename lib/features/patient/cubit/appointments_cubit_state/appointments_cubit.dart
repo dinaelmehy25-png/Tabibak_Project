@@ -153,8 +153,19 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
 
     await HiveService.saveUpcomingAppointments(updated);
     await ClinicSyncService.pushAppointments(updated);
-    // الموعد اتأكد: شيل الحجز المؤقت (المعاد بقى محجوز نهائي بالموعد نفسه)
-    await SlotHoldModel.releaseHold(appointmentId);
+    // الموعد اتأكد: المعاد يفضل مقفول على كل الأجهزة (مش يتحرر) عشان محدش
+    // تاني يشوفه متاح بعد ما اتحجز.
+    await SlotHoldModel.bookSlot(
+      appointmentId: appointmentId,
+      doctorName: target['doctorName']?.toString() ?? '',
+      date: target['dateText']?.toString() ??
+          (target['dateTimeText']?.toString() ?? '').split(' - ').first,
+      time: target['timeText']?.toString() ?? '',
+      patientName: (profileName != null && profileName.isNotEmpty)
+          ? profileName
+          : 'مريض',
+      patientId: target['patientId']?.toString(),
+    );
     // ولو كان فيه طلب في قائمة الانتظار الذكية لنفس الدكتور في نفس اليوم
     // يتشال — المريض بقى عنده موعد مؤكد فميفضلش «منتظر».
     await ClinicSyncService.removeMyWaitlistEntry(

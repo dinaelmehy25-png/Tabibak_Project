@@ -441,7 +441,28 @@ class ClinicSyncService {
             'totalQueueText': 'من $number',
             'progressValue': (number - 1) / number,
           };
+          // المعاد بقى محجوز: القفل المؤقت بيتحوّل لقفل ثابت بدل ما يتشال،
+          // عشان محدش تاني يشوف المعاد متاح بعد التأكيد.
           holds.removeWhere((h) => h['appointmentId']?.toString() == apptId);
+          final bookedPatientId =
+              (appt['patientId']?.toString().trim() ?? '').isNotEmpty
+                  ? appt['patientId'].toString().trim()
+                  : patientKey;
+          holds.add({
+            'id': 'hold_$apptId',
+            'appointmentId': apptId,
+            'doctorName': appt['doctorName']?.toString() ?? '',
+            'date': appt['dateText']?.toString() ??
+                (appt['dateTimeText']?.toString() ?? '').split(' - ').first,
+            'time': appt['timeText']?.toString() ?? '',
+            'patientName':
+                HiveService.getPatientProfile()?.fullName.trim() ?? '',
+            if (bookedPatientId.isNotEmpty) 'patientId': bookedPatientId,
+            'createdAt': DateTime.now().toIso8601String(),
+            'expiresAt':
+                DateTime.now().add(const Duration(days: 14)).toIso8601String(),
+            'booked': true,
+          });
           changed = true;
           // تأكيد حجز كاش من المساعد: شيل طلب قائمة الانتظار لنفس
           // الدكتور في نفس اليوم لو كان موجود (المريض بقى مؤكد).

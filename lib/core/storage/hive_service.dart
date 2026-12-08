@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../features/patient/models/medical_record_model.dart';
@@ -69,8 +70,12 @@ class HiveService {
   static UserRole? get role =>
       UserRole.parse(box(session).get(_roleKey) as String?);
 
-  static Future<void> saveRole(UserRole role) =>
-      box(session).put(_roleKey, role.name);
+  static Future<void> saveRole(UserRole role) async {
+    // أي دخول جديد: لو الحساب مختلف عن آخر حساب على الجهاز، بنمسح داتا
+    // المريض القديمة الأول (الخروج مش مضمون يحصل لو التطبيق اتقفل فجأة).
+    await markSignedIn();
+    await box(session).put(_roleKey, role.name);
+  }
 
   // ── Remember me ─────────────────────────────────────────
 
@@ -136,13 +141,42 @@ class HiveService {
       await box(name).clear();
     }
 
+    await clearPatientData();
+  }
+
+  // ── حساب المريض على الجهاز ──────────────────────────────
+
+  static const _uidKey = 'uid';
+
+  /// كل حاجة خاصة بالمريض على الجهاز: مواعيده، إشعاراته، روشتاته، سجله
+  /// الطبي، ومفضلته. بتتمسح عند الخروج وعند تغيّر الحساب،
+  /// عشان مريض تاني على نفس الجهاز مايشوفش داتا اللي قبله.
+  /// الملف الشخصي (patientProfile) مش بيتلمس هنا: مفيش نسخة منه على السيرفر
+  /// (المدينة، فصيلة الدم، الأمراض المزمنة…) فمسحه بيضيّع بيانات المريض،
+  /// والتسريب مغطّى في PatientProfileCubit.syncWithCurrentUser بمقارنة الإيميل.
+  static Future<void> clearPatientData() async {
     await box(appointments).clear();
     await box(notifications).clear();
+    await box(prescriptions).clear();
+    await box(medicalRecords).clear();
+    await box(favoriteDoctors).clear();
+  }
+
+  /// بيتنادى بعد أي تسجيل دخول/تسجيل جديد: لو الـ uid مختلف عن آخر واحد
+  /// استخدم الجهاز، بنمسح داتا المريض القديمة قبل ما الجديد يبدأ.
+  static Future<void> markSignedIn() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (uid.isEmpty) return;
+    final last = box(session).get(_uidKey) as String?;
+    if (last != null && last.isNotEmpty && last != uid) {
+      await clearPatientData();
+    }
+    await box(session).put(_uidKey, uid);
   }
 
   // ── Patient ─────────────────────────────────────────────
-  // Logout does NOT delete the patient data below
-  // (except the appointments and notifications boxes, cleared above).
+  // داتا المريض بتتمسح عند الخروج (clearPatientData فوق)، فمريض تاني على
+  // نفس الجهاز بيبدأ نضيف.
 
   // Patient profile → box: patientProfile, key: 'profile'
   static const _profileKey = 'profile';

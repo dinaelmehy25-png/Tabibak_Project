@@ -159,6 +159,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       // + فتح تطبيق المريض)، والعرض الجديد بيتزامن بينهم عن طريق Firestore
       final justOffered = all.any((n) =>
           n.kind == NotificationKind.slotAvailable &&
+          !n.isDone &&
           n.data['doctorName'] == doctorName &&
           n.data['date'] == date &&
           n.data['time'] == time &&
@@ -307,6 +308,47 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     } catch (_) {}
   }
 
+  /// المريض رفض العرض: القفل يتحرر فورًا والعرض ينتقل للي بعده في القائمة
+  /// على طول، من غير ما نستنى مهلة العرض (10 دقايق).
+  static Future<void> declineSlotOffer(
+    String offerId, {
+    String doctorName = '',
+    String date = '',
+    String time = '',
+    String patientName = '',
+  }) async {
+    try {
+      // القفل الساري بيحمل بيانات المعاد وسجل السلسلة (مين اتقدمتلهم قبله)
+      final hold = SlotHoldModel.activeHolds().firstWhere(
+          (h) => h['appointmentId']?.toString() == offerId,
+          orElse: () => const <String, dynamic>{});
+      final doc = doctorName.isNotEmpty
+          ? doctorName
+          : hold['doctorName']?.toString() ?? '';
+      final day = date.isNotEmpty ? date : hold['date']?.toString() ?? '';
+      final slot = time.isNotEmpty ? time : hold['time']?.toString() ?? '';
+      final who = patientName.isNotEmpty
+          ? patientName.trim()
+          : hold['patientName']?.toString().trim() ?? '';
+      final chain = <String>{
+        if (who.isNotEmpty) who,
+        if (hold['offeredBefore'] is List)
+          for (final p in hold['offeredBefore'] as List)
+            p?.toString().trim() ?? '',
+      };
+      // تحرير القفل الأول: العرض الجديد محتاج المعاد يبقى مفتوح
+      await SlotHoldModel.releaseHold(offerId);
+      if (doc.isEmpty || day.isEmpty || slot.isEmpty) return;
+      await offerSlotToNextWaiter(
+        doctorName: doc,
+        date: day,
+        time: slot,
+        skipPatient: who,
+        skipNames: chain,
+      );
+    } catch (_) {}
+  }
+
   /// فحص العروض المنتهية: أي عرض خلّص وقته من غير تأكيد يتحرر وينتقل
   /// للي بعده في القائمة. وقت الانتهاء متخزن في الإشعار نفسه وبيتزامن على
   /// Firestore، فأي جهاز مفتوح يقدر يحرّك السلسلة: هوم المساعد بتندهه كل
@@ -442,6 +484,36 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       }
     }
     _say(item.doneMessage ?? 'تم تنفيذ الإجراء');
+  }
+
+  /// زرار «رفض» على عرض الموعد: الكارت يتحول لنسخة «تم الرفض»، والقفل
+  /// يتحرر فورًا والعرض يروح للي بعده في القائمة على طول.
+  Future<void> declineOffer(String id) async {
+    final matches = state.items.where((n) => n.id == id && !n.isDone);
+    if (matches.isEmpty) return;
+    final item = matches.first;
+    await _update([
+      for (final n in state.items)
+        n.id == id
+            ? n.copyWith(
+                isRead: true,
+                urgent: false,
+                isDone: true,
+                doneAt: DateTime.now(),
+                doneTitle: 'تم رفض العرض',
+                doneBody:
+                    'المعاد اتحرر واتعرض على اللي بعده في قائمة الانتظار.',
+                doneMessage: 'تم رفض العرض وتحويله للي بعده')
+            : n,
+    ]);
+    await declineSlotOffer(
+      id,
+      doctorName: item.data['doctorName']?.toString() ?? '',
+      date: item.data['date']?.toString() ?? '',
+      time: item.data['time']?.toString() ?? '',
+      patientName: item.data['patientName']?.toString() ?? '',
+    );
+    _say('تم رفض العرض وتحويله للي بعده');
   }
 
   // ── helpers ─────────────────────────────────────────────────────────────

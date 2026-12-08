@@ -423,20 +423,18 @@ class MyAppointmentsModel {
   Future<void> leaveQueue(Map queueItem) async {
     activeQueues.removeWhere((item) => item['id'] == queueItem['id']);
     await persistAll();
-    // شيل نفس الطلب من قايمة الانتظار الذكية المتزامنة (الدكتور/المساعد)
+    // شيل نفس الطلب من قايمة الانتظار الذكية المتزامنة (الدكتور/المساعد):
+    // removeMyWaitlistEntry بتشيل طلبي أنا بس (بالـ uid، والاسم للطلبات
+    // القديمة) وبتبعت الحذف للسيرفر عن طريق removed. قبل كده كنا بنشيل
+    // الطلب من الكاش المحلي بس وبنرفع الباقي من غير removed، فدوكيومنت
+    // الطلب كان بيفضل على Firestore والمساعد يفضل شايف الاسم في القائمة
+    // الذكية. وكنا كمان بنشيل كل الطلبات اللي بنفس الدكتور واليوم، مش
+    // طلبي أنا بس.
     try {
-      final box = HiveService.box(HiveService.appointments);
-      final raw =
-          List.from(box.get('smart_waitlist', defaultValue: const []) as List);
-      final kept = raw
-          .where((e) => !(e is Map &&
-              e['doctorName'] == queueItem['doctorName'] &&
-              e['date'] == queueItem['requestedDate']))
-          .toList();
-      if (kept.length != raw.length) {
-        await box.put('smart_waitlist', kept);
-        await ClinicSyncService.pushWaitlist(kept);
-      }
+      await ClinicSyncService.removeMyWaitlistEntry(
+        doctorName: safeStr(queueItem['doctorName'], ''),
+        date: safeStr(queueItem['requestedDate'], ''),
+      );
     } catch (_) {}
   }
 }

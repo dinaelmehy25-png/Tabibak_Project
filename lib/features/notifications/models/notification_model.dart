@@ -118,6 +118,9 @@ class NotificationModel extends Equatable {
     bool? urgent,
     bool? isDone,
     DateTime? doneAt,
+    String? doneTitle,
+    String? doneBody,
+    String? doneMessage,
   }) =>
       NotificationModel(
         id: id,
@@ -130,10 +133,10 @@ class NotificationModel extends Equatable {
         urgent: urgent ?? this.urgent,
         badge: badge,
         actionLabel: actionLabel,
-        doneTitle: doneTitle,
-        doneBody: doneBody,
+        doneTitle: doneTitle ?? this.doneTitle,
+        doneBody: doneBody ?? this.doneBody,
         doneBadge: doneBadge,
-        doneMessage: doneMessage,
+        doneMessage: doneMessage ?? this.doneMessage,
         isDone: isDone ?? this.isDone,
         doneAt: doneAt ?? this.doneAt,
         data: data,
@@ -158,7 +161,8 @@ class NotificationModel extends Equatable {
         '${at.month.toString().padLeft(2, '0')}/${at.year}';
   }
 
-  static String _plural(int n, String one, String two, String few, String many) {
+  static String _plural(
+      int n, String one, String two, String few, String many) {
     if (n == 1) return one;
     if (n == 2) return two;
     return n <= 10 ? '$n $few' : '$n $many';
@@ -221,7 +225,8 @@ class NotificationModel extends Equatable {
 
   /// [m] must be a `Map<String, dynamic>`. Hive returns `Map<dynamic, dynamic>`,
   /// so convert first: `Map<String, dynamic>.from(raw as Map)`.
-  factory NotificationModel.fromMap(Map<String, dynamic> m) => NotificationModel(
+  factory NotificationModel.fromMap(Map<String, dynamic> m) =>
+      NotificationModel(
         id: m['id'] as String,
         kind: NotificationKind.fromName(m['kind'] as String?),
         title: m['title'] as String,
@@ -237,9 +242,9 @@ class NotificationModel extends Equatable {
         doneBadge: m['doneBadge'] as String?,
         doneMessage: m['doneMessage'] as String?,
         isDone: (m['isDone'] as bool?) ?? false,
-        doneAt: m['doneAt'] == null ? null : DateTime.parse(m['doneAt'] as String),
-        data: (m['data'] as Map?)
-                ?.map((k, v) => MapEntry(k.toString(), v)) ??
+        doneAt:
+            m['doneAt'] == null ? null : DateTime.parse(m['doneAt'] as String),
+        data: (m['data'] as Map?)?.map((k, v) => MapEntry(k.toString(), v)) ??
             const {},
       );
 
