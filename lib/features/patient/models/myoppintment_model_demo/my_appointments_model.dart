@@ -55,10 +55,11 @@ class MyAppointmentsModel {
         final colorValue = m['statusColorValue'] as int?;
         final isQueue = m['hasQueue'] == true;
         final statusText = safeStr(m['statusText'], 'مؤكد');
-        final primaryButtonText = safeStr(
-          m['primaryButtonText'],
-          isQueue ? 'تتبع الطابور اللحظي' : 'أكمل الدفع',
-        );
+        // الموعد اللي دخل الطابور زراره «تتبع الطابور اللحظي» مهما كان
+        // المخزّن (صفوف قديمة اتأكدت قبل ما confirmPaid يحدّث النص)
+        final primaryButtonText = isQueue
+            ? 'تتبع الطابور اللحظي'
+            : safeStr(m['primaryButtonText'], 'أكمل الدفع');
 
         return {
           ...m,
