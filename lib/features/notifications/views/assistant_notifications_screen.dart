@@ -1,4 +1,4 @@
-  import 'package:flutter/material.dart';
+   import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -55,8 +55,9 @@ class AssistantNotificationsScreen extends StatelessWidget {
 
   Widget _loaded(BuildContext context, NotificationsState s) {
     final cubit = context.read<NotificationsCubit>();
-    final unread = s.unreadCount();
-    final shown = s.visible;
+    // كروت الديمو القديمة (ids بتبدأ بـ demo-) متتحسبش ومتتعرضش
+    final unread = s.items.where((n) => !n.isRead && !_isDemoCard(n)).length;
+    final shown = s.visible.where((n) => !_isDemoCard(n)).toList();
     final bold = AppTextStyles.body.copyWith(
         fontWeight: FontWeight.w700, color: AppColors.textPrimary);
     final normal = AppTextStyles.body.copyWith(
@@ -84,7 +85,7 @@ class AssistantNotificationsScreen extends StatelessWidget {
                     _TabPill(
                         s: s,
                         group: NotificationGroup.appointments,
-                        label: 'إلغاء المواعيد',
+                        label: 'المواعيد',
                         cubit: cubit),
                     _TabPill(
                         s: s,
@@ -126,6 +127,10 @@ class AssistantNotificationsScreen extends StatelessWidget {
     );
   }
 }
+
+/// كارت ديمو قديم اتزرع في تنبيهات المساعدة؟ (اتمنع زرعه خلاص، وده بس
+/// بيخفيه من العرض من غير ما يتمسح أي داتا متسجلة)
+bool _isDemoCard(NotificationModel n) => n.id.startsWith('demo-');
 
 /// الهيدر: شريط teal بحواف سفلية دايرية، رجوع، العنوان، عدّاد الجديد وتحديد الكل.
 class _Header extends StatelessWidget {
@@ -206,7 +211,12 @@ class _TabPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = s.tab == group;
-    final n = s.unreadCount(group);
+    final n = s.items
+        .where((x) =>
+            !x.isRead &&
+            !_isDemoCard(x) &&
+            (group == null || x.kind.group == group))
+        .length;
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 8),
       child: GestureDetector(

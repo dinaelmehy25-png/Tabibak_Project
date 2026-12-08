@@ -1,8 +1,6 @@
-import 'package:intl/intl.dart';
+ import 'package:intl/intl.dart';
 
 import '../../../core/storage/hive_service.dart';
-import '../../notifications/cubit/notifications_cubit.dart';
-import '../../notifications/models/notification_demo.dart';
 import 'assistant_home_model.dart';
 import 'queue_control_model.dart';
 
@@ -24,21 +22,15 @@ class AssistantHomeDemo {
   ];
 
   /// بيملا أي حاجة فاضية بداتا تجريبية.
+  /// تنبيهات الديمو اتشالت من هنا: كروت وهمية في تنبيهات المساعدة كانت
+  /// بتختلط بالتنبيهات الحقيقية.
   static Future<void> seedIfEmpty(String owner) async {
     await _seedQueue();
-    await _seedNotifications(owner);
     await _seedWaitlist();
   }
 
   static Future<void> _seedQueue() async {
     if (QueueControlModel.load() == null) await QueueControlModel.sample().save();
-  }
-
-  static Future<void> _seedNotifications(String owner) async {
-    if (NotificationsCubit.read(owner).isNotEmpty) return;
-    for (final n in NotificationDemo.forOwner(owner)) {
-      await NotificationsCubit.addTo(owner, n);
-    }
   }
 
   static Future<void> _seedWaitlist() async {
