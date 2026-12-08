@@ -143,6 +143,8 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
                 'statusText': 'مؤكد',
                 'statusColorValue': _confirmedColor,
                 'hasQueue': true,
+                // زرار الكارت بقى «تتبع الطابور اللحظي» مش «أكمل الدفع»
+                'primaryButtonText': 'تتبع الطابور اللحظي',
                 'queueNumber': number,
                 'queueText': 'دورك الحالي: رقم $number',
                 'totalQueueText': 'من $number',
