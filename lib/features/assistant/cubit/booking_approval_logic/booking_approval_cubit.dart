@@ -115,8 +115,11 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
   /// [data] بيحمل appointmentId (وqueueNumber عند القبول) — جهاز المريض
   /// بيأكد/يلغي الموعد منه ويحرر قفل المعاد.
   Future<void> _notifyPatient(BookingApprovalModel r,
-          {required bool accepted, int? queueNumber, String? reason}) =>
-      NotificationsCubit.addTo(
+      {required bool accepted, int? queueNumber, String? reason}) async {
+    // القبول أو الرفض: كارت «طلب حجز جديد» في تنبيهات المساعدة بيتشال،
+    // وإلا يفضل «بانتظار التأكيد» للأبد بعد ما الطلب اتحسم.
+    await _removeBookingCard(r);
+    await NotificationsCubit.addTo(
         // قناة المريض صاحب الطلب بالظبط (patientKey = 'patient:<uid>').
         // الطلبات القديمة من غير patientKey ← القناة المشتركة القديمة.
         (r.patientKey != null && r.patientKey!.isNotEmpty)
@@ -144,6 +147,18 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
           },
         ),
       );
+  }
+
+  /// يشيل كارت «طلب حجز جديد» من قناة عيادة الدكتور (نفس القناة اللي
+  /// booking_appointment_model كتب عليها الكارت بالـ id ده).
+  Future<void> _removeBookingCard(BookingApprovalModel r) async {
+    final apptId = r.appointmentId?.trim() ?? '';
+    if (apptId.isEmpty) return;
+    final key = _queueKeyFor(r);
+    if (key == 'clinic') return;
+    await NotificationsCubit.removeById(
+        'doctor:$key', 'booking-request-$apptId');
+  }
 
   /// uid المريض صاحب الطلب من patientKey ('patient:<uid>') — بيتخزن على
   /// التذكرة عشان الروشتة ونتيجة الكشف والسجل يتقفلوا على حسابه.
