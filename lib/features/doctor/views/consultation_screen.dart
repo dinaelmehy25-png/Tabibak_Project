@@ -234,7 +234,7 @@ class _MedicalSessionView extends StatelessWidget {
                       spacing: 6,
                       children: [
                         if (patient.age != null)
-                          _PatientTag(label: AppLocalizations.of(context)!.yearsOld2(patient.age)),
+                          _PatientTag(label: AppLocalizations.of(context)!.yearsOld2(patient.age!)),
                         if (patient.gender != null &&
                             patient.gender!.isNotEmpty)
                           _PatientTag(label: LocaleCubit.dv(patient.gender!)),
