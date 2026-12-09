@@ -12,6 +12,8 @@ import '../cubit/patient_home_logic/patient_home_cubit.dart';
 import '../cubit/patient_home_logic/patient_home_state.dart';
 import '../models/doctor_directory_model.dart';
 import 'patient_navigation.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 /// Text style from the shared font (AppTextStyles.fontAr).
 TextStyle _text(double size,
@@ -45,7 +47,7 @@ class _PatientHomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         body: AppBackground(
           child: SafeArea(
@@ -82,11 +84,12 @@ class _ErrorView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(message ?? 'حدث خطأ', style: _text(15, color: AppColors.error)),
+          Text(message ?? AppLocalizations.of(context)!.anErrorOccurred,
+              style: _text(15, color: AppColors.error)),
           const SizedBox(height: 12),
           ElevatedButton(
             onPressed: () => context.read<PatientHomeCubit>().loadHome(),
-            child: const Text('إعادة المحاولة'),
+            child: Text(AppLocalizations.of(context)!.retry),
           ),
         ],
       ),
@@ -123,7 +126,7 @@ class _HomeContent extends StatelessWidget {
         const _Banners(),
         const SizedBox(height: 24),
         _SectionTitle(
-          title: 'التخصصات الطبية',
+          title: AppLocalizations.of(context)!.medicalSpecialties,
           onSeeAll: PatientNavigation.openDoctorsDirectory,
         ),
         const SizedBox(height: 12),
@@ -140,7 +143,7 @@ class _HomeContent extends StatelessWidget {
               for (final s in state.specialties)
                 _SpecialtyTile(
                   emoji: s.icon,
-                  name: s.name,
+                  name: LocaleCubit.dv(s.name),
                   // الضغط على تخصص بيفتح دليل الأطباء مفلتر بالتخصص ده.
                   onTap: () =>
                       PatientNavigation.openDoctorsDirectory(specialty: s.name),
@@ -150,7 +153,7 @@ class _HomeContent extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         _SectionTitle(
-          title: 'أعلى الأطباء تقييماً',
+          title: AppLocalizations.of(context)!.topRatedDoctors,
           onSeeAll: PatientNavigation.openDoctorsDirectory,
         ),
         const SizedBox(height: 12),
@@ -158,7 +161,7 @@ class _HomeContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(24),
             child: Center(
-              child: Text('لا يوجد أطباء مطابقين',
+              child: Text(AppLocalizations.of(context)!.noMatchingDoctors,
                   style: _text(15, color: AppColors.textSecondary)),
             ),
           )
@@ -247,10 +250,12 @@ class _Header extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  firstName.isEmpty ? 'أهلاً بك 👋' : 'أهلاً بك، $firstName 👋',
+                  firstName.isEmpty
+                      ? AppLocalizations.of(context)!.welcome
+                      : AppLocalizations.of(context)!.welcome2(firstName),
                   style: _text(17, bold: true),
                 ),
-                Text('كيف تشعر اليوم؟',
+                Text(AppLocalizations.of(context)!.howAreYouFeelingToday,
                     style: _text(14, color: AppColors.textSecondary)),
               ],
             ),
@@ -258,9 +263,9 @@ class _Header extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              const RoundIconButton(
+              RoundIconButton(
                 icon: Icons.notifications_none,
-                tooltip: 'الإشعارات',
+                tooltip: AppLocalizations.of(context)!.notifications,
                 onPressed: PatientNavigation.openAlerts,
               ),
               if (unread > 0)
@@ -312,7 +317,8 @@ class _SearchRow extends StatelessWidget {
                     textInputAction: TextInputAction.search,
                     style: _text(15),
                     decoration: InputDecoration(
-                      hintText: 'ابحث عن طبيب، تخصص، أو عيادة...',
+                      hintText: AppLocalizations.of(context)!
+                          .searchForADoctorSpecialty,
                       hintStyle: _text(14, color: AppColors.textDisabled),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
@@ -334,11 +340,11 @@ class _SearchRow extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: PatientNavigation.openDoctorsDirectory,
-            child: const SizedBox(
+            child: SizedBox(
               width: 56,
               height: 56,
               child: Tooltip(
-                message: 'تصفية',
+                message: AppLocalizations.of(context)!.filter,
                 child: Icon(Icons.tune, color: Colors.white),
               ),
             ),
@@ -362,26 +368,26 @@ class _BannerData {
 }
 
 // Same slides as the design (marketing text is placeholder content).
-const _banners = [
-  _BannerData(
-    'احجز كشفك أونلاين بسهولة 🩺',
-    'أكثر من ٥٠٠٠ طبيب في كل أنحاء مصر',
-    null,
-    [AppColors.primary, AppColors.secondary, AppColors.accent],
-  ),
-  _BannerData(
-    'احجز كشفك بسهولة 🩺',
-    'اختار دكتورك وموعدك من التطبيق في دقايق',
-    null,
-    [AppColors.tealMid, AppColors.primary, AppColors.secondary],
-  ),
-  _BannerData(
-    'متابعة صحتك أسهل 🧪',
-    'احفظ تحاليلك وأشعتك في سجلك الطبي',
-    null,
-    [AppColors.secondary, AppColors.primary, AppColors.tealLight],
-  ),
-];
+List<_BannerData> _banners(AppLocalizations l) => [
+      _BannerData(
+        l.bookYourVisitOnlineEasily,
+        l.moreThan5000DoctorsAcross,
+        null,
+        [AppColors.primary, AppColors.secondary, AppColors.accent],
+      ),
+      _BannerData(
+        l.bookYourVisitEasily,
+        l.chooseYourDoctorAndTime,
+        null,
+        [AppColors.tealMid, AppColors.primary, AppColors.secondary],
+      ),
+      _BannerData(
+        l.trackingYourHealthIsEasier,
+        l.keepYourTestsAndScans,
+        null,
+        [AppColors.secondary, AppColors.primary, AppColors.tealLight],
+      ),
+    ];
 
 class _Banners extends StatefulWidget {
   const _Banners();
@@ -408,11 +414,12 @@ class _BannersState extends State<_Banners> {
           height: 170,
           child: PageView.builder(
             controller: _controller,
-            itemCount: _banners.length,
+            itemCount: _banners(AppLocalizations.of(context)!).length,
             onPageChanged: (i) => setState(() => _page = i),
             itemBuilder: (_, i) => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _BannerCard(data: _banners[i]),
+              child:
+                  _BannerCard(data: _banners(AppLocalizations.of(context)!)[i]),
             ),
           ),
         ),
@@ -420,7 +427,9 @@ class _BannersState extends State<_Banners> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            for (var i = 0; i < _banners.length; i++)
+            for (var i = 0;
+                i < _banners(AppLocalizations.of(context)!).length;
+                i++)
               GestureDetector(
                 onTap: () => _controller.animateToPage(
                   i,
@@ -512,7 +521,7 @@ class _BannerCard extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 20, vertical: 7),
-                      child: Text('احجز الآن',
+                      child: Text(AppLocalizations.of(context)!.bookNow,
                           style:
                               _text(14, bold: true, color: AppColors.primary)),
                     ),
@@ -552,7 +561,7 @@ class _SectionTitle extends StatelessWidget {
           Expanded(child: Text(title, style: _text(19, bold: true))),
           InkWell(
             onTap: onSeeAll,
-            child: Text('عرض الكل ‹',
+            child: Text(AppLocalizations.of(context)!.viewAll,
                 style: _text(14, bold: true, color: AppColors.primary)),
           ),
         ],
@@ -663,7 +672,7 @@ class _DoctorCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(doctor.name, style: _text(16, bold: true)),
-                        Text(doctor.title,
+                        Text(LocaleCubit.dv(doctor.title),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: _text(13,
@@ -680,7 +689,8 @@ class _DoctorCard extends StatelessWidget {
                 children: [
                   _InfoChip(
                     icon: Icons.location_on_outlined,
-                    text: '${doctor.area}، ${doctor.governorate}',
+                    text: AppLocalizations.of(context)!
+                        .str(doctor.area, doctor.governorate),
                   ),
                 ],
               ),
@@ -693,9 +703,9 @@ class _DoctorCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('سعر الكشف',
+                        Text(AppLocalizations.of(context)!.consultationFee,
                             style: _text(11, color: AppColors.textSecondary)),
-                        Text('${doctor.price} ج.م',
+                        Text(AppLocalizations.of(context)!.egp(doctor.price),
                             style: _text(18,
                                 bold: true, color: AppColors.secondary)),
                       ],
@@ -707,7 +717,8 @@ class _DoctorCard extends StatelessWidget {
                       minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 28),
                     ),
-                    child: const Text('احجز موعد'),
+                    child:
+                        Text(AppLocalizations.of(context)!.bookAnAppointment),
                   ),
                 ],
               ),

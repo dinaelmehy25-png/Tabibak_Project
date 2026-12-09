@@ -6,6 +6,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/published_doctors_model.dart';
 import 'doctor_directory_state.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 class DoctorsDirectoryCubit extends Cubit<DoctorsDirectoryState> {
   DoctorsDirectoryCubit() : super(const DoctorsDirectoryState());
@@ -25,7 +26,8 @@ class DoctorsDirectoryCubit extends Cubit<DoctorsDirectoryState> {
     } catch (_) {
       if (isClosed) return;
       emit(state.copyWith(
-          status: DirectoryStatus.error, errorMessage: 'تعذر تحميل الأطباء'));
+          status: DirectoryStatus.error,
+          errorMessage: LocaleCubit.strings.couldNotLoadDoctors));
     }
   }
 

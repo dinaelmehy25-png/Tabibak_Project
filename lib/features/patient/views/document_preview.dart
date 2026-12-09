@@ -10,6 +10,7 @@ import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/section_card.dart';
 import '../models/medical_record_model.dart';
+import '../../../l10n/app_localizations.dart';
 
 class DocumentPreviewScreen extends StatelessWidget {
   const DocumentPreviewScreen({super.key, required this.record});
@@ -38,10 +39,11 @@ class DocumentPreviewScreen extends StatelessWidget {
                             child: Image.file(
                               File(path),
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Padding(
+                              errorBuilder: (_, __, ___) => Padding(
                                 padding: EdgeInsets.all(24),
                                 child: Text(
-                                  'تعذر عرض الملف',
+                                  AppLocalizations.of(context)!
+                                      .couldNotDisplayTheFile,
                                   style: AppTextStyles.bodySecondary,
                                 ),
                               ),
@@ -56,9 +58,11 @@ class DocumentPreviewScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     if (isSample)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(bottom: 12),
-                        child: Text('معاينة توضيحية للمستند',
+                        child: Text(
+                            AppLocalizations.of(context)!
+                                .illustrativeDocumentPreview,
                             style: AppTextStyles.caption),
                       ),
                     ElevatedButton(
@@ -66,7 +70,7 @@ class DocumentPreviewScreen extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         minimumSize: const Size.fromHeight(48),
                       ),
-                      child: const Text('إغلاق'),
+                      child: Text(AppLocalizations.of(context)!.close),
                     ),
                   ],
                 ),
@@ -178,10 +182,11 @@ class _PdfBodyState extends State<_PdfBody> {
             const Center(child: CircularProgressIndicator()),
         pageLoaderBuilder: (_) =>
             const Center(child: CircularProgressIndicator()),
-        errorBuilder: (_, __) => const Center(
+        errorBuilder: (_, __) => Center(
           child: Padding(
             padding: EdgeInsets.all(24),
-            child: Text('تعذر عرض الملف', style: AppTextStyles.bodySecondary),
+            child: Text(AppLocalizations.of(context)!.couldNotDisplayTheFile,
+                style: AppTextStyles.bodySecondary),
           ),
         ),
       ),

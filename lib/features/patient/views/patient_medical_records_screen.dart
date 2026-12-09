@@ -20,6 +20,7 @@ import '../cubit/medical_record_logic/medical_record_state.dart'
     show MedicalRecordsState, MedicalRecordsStatus, RecordSort;
 import 'patient_navigation.dart';
 import '../../notifications/views/patient_notifications_screen.dart'
+import '../../../l10n/app_localizations.dart';
     show PatientPrescriptionView;
 
 /// السجل الطبي والتحاليل
@@ -57,11 +58,11 @@ class _RecordsViewState extends State<_RecordsView> {
         child: Column(
           children: [
             AppTopBar(
-              title: 'السجل الطبي والتحاليل',
+              title: AppLocalizations.of(context)!.medicalRecordAndTests,
               actions: [
                 RoundIconButton(
                   icon: _searching ? Icons.close : Icons.search,
-                  tooltip: 'بحث',
+                  tooltip: AppLocalizations.of(context)!.search,
                   onPressed: _toggleSearch,
                 ),
               ],
@@ -85,7 +86,7 @@ class _RecordsViewState extends State<_RecordsView> {
     }
     if (state.status == MedicalRecordsStatus.error) {
       return ErrorState(
-        message: state.errorMessage ?? 'حدث خطأ غير متوقع',
+        message: state.errorMessage ?? AppLocalizations.of(context)!.anUnexpectedErrorOccurred,
         onRetry: cubit.load,
       );
     }
@@ -98,7 +99,7 @@ class _RecordsViewState extends State<_RecordsView> {
           TextField(
             autofocus: true,
             onChanged: cubit.search,
-            decoration: const InputDecoration(hintText: 'ابحث عن مستند...'),
+            decoration: InputDecoration(hintText: AppLocalizations.of(context)!.searchForADocument),
           ),
           const SizedBox(height: 12),
         ],
@@ -113,7 +114,7 @@ class _RecordsViewState extends State<_RecordsView> {
         Row(
           children: [
             Expanded(
-              child: Text('المستندات المحفوظة (${records.length})',
+              child: Text(AppLocalizations.of(context)!.savedDocuments(records.length),
                   style: AppTextStyles.h2.copyWith(fontSize: 18)),
             ),
             _SortMenu(sort: state.sort, onSelected: cubit.setSort),
@@ -121,10 +122,10 @@ class _RecordsViewState extends State<_RecordsView> {
         ),
         const SizedBox(height: 12),
         if (records.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 32),
             child: Center(
-                child: Text('لا توجد مستندات',
+                child: Text(AppLocalizations.of(context)!.noDocuments,
                     style: AppTextStyles.bodySecondary)),
           )
         else
@@ -155,22 +156,22 @@ class _RecordsViewState extends State<_RecordsView> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف المستند؟'),
-        content: Text('سيتم حذف «${r.title}» نهائياً من سجلك الطبي.'),
+        title: Text(AppLocalizations.of(context)!.deleteTheDocument),
+        content: Text(AppLocalizations.of(context)!.willBePermanentlyDeletedFrom(r.title)),
         actions: [
           TextButton(
               onPressed: () => Get.back(result: false),
-              child: const Text('إلغاء')),
+              child: Text(AppLocalizations.of(context)!.cancel)),
           TextButton(
               onPressed: () => Get.back(result: true),
               child:
-                  const Text('حذف', style: TextStyle(color: AppColors.error))),
+                  Text(AppLocalizations.of(context)!.delete, style: TextStyle(color: AppColors.error))),
         ],
       ),
     );
     if (ok == true && context.mounted) {
       context.read<MedicalRecordsCubit>().delete(r.id);
-      AppToast.show(context, 'تم حذف المستند');
+      AppToast.show(context, AppLocalizations.of(context)!.documentDeleted);
     }
   }
 
@@ -188,7 +189,7 @@ class _RecordsViewState extends State<_RecordsView> {
       return;
     }
     if (!File(path).existsSync()) {
-      AppToast.show(context, 'الملف لم يعد موجوداً على الجهاز');
+      AppToast.show(context, AppLocalizations.of(context)!.theFileNoLongerExists);
       return;
     }
     // PDF بيتعرض جوه DocumentPreviewScreen بـ pdfx، والصور زي ما هي
@@ -204,7 +205,7 @@ class _RecordsViewState extends State<_RecordsView> {
       cubit.share(r.id, doctor);
       AppToast.show(
         context,
-        doctor == null ? 'تم إيقاف المشاركة' : 'تمت مشاركة المستند مع $doctor',
+        doctor == null ? AppLocalizations.of(context)!.sharingStopped : AppLocalizations.of(context)!.documentSharedWith(doctor),
       );
     }
 
@@ -221,16 +222,16 @@ class _RecordsViewState extends State<_RecordsView> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('مشاركة المستند',
+              Text(AppLocalizations.of(context)!.shareDocument,
                   style: AppTextStyles.h2.copyWith(fontSize: 22)),
               const SizedBox(height: 4),
-              const Text('اختر الطبيب المصرح له بالاطلاع على الملف.',
+              Text(AppLocalizations.of(context)!.chooseTheDoctorAllowedTo,
                   style: AppTextStyles.bodySecondary),
               const SizedBox(height: 16),
               if (MedicalRecordsCubit.shareDoctors.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 8),
-                  child: Text('مفيش دكاترة متاحين للمشاركة دلوقتي.',
+                  child: Text(AppLocalizations.of(context)!.noDoctorsAreAvailableTo,
                       style: AppTextStyles.bodySecondary),
                 )
               else
@@ -243,8 +244,8 @@ class _RecordsViewState extends State<_RecordsView> {
               Center(
                 child: TextButton(
                   onPressed: () => pick(null),
-                  child: const Text(
-                    'إيقاف المشاركة',
+                  child: Text(
+                    AppLocalizations.of(context)!.stopSharing,
                     style: TextStyle(
                         fontFamily: AppTextStyles.fontAr,
                         fontSize: 16,
@@ -378,12 +379,12 @@ class _UploadCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
                 uploading
-                    ? 'جارٍ رفع الملف...'
-                    : 'اضغط هنا لرفع تحليل أو أشعة جديدة',
+                    ? AppLocalizations.of(context)!.uploadingTheFile
+                    : AppLocalizations.of(context)!.tapHereToUploadA,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.h3.copyWith(fontSize: 18)),
             const SizedBox(height: 4),
-            const Text('يدعم ملفات PDF, PNG, JPG بحجم أقصى 5 ميجابايت',
+            Text(AppLocalizations.of(context)!.supportsPdfPngJpgFiles,
                 textAlign: TextAlign.center, style: AppTextStyles.caption),
             const SizedBox(height: 16),
             Wrap(
@@ -397,7 +398,7 @@ class _UploadCard extends StatelessWidget {
                       minimumSize: buttonSize,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       textStyle: buttonText),
-                  child: const Text('📷 التقاط صورة بالكاميرا'),
+                  child: Text(AppLocalizations.of(context)!.takeAPhotoWithThe),
                 ),
                 OutlinedButton(
                   onPressed: uploading ? null : onDevice,
@@ -406,7 +407,7 @@ class _UploadCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       backgroundColor: Colors.white,
                       textStyle: buttonText),
-                  child: const Text('📁 اختيار ملف من الجهاز'),
+                  child: Text(AppLocalizations.of(context)!.chooseAFileFromThe),
                 ),
               ],
             ),
@@ -534,7 +535,7 @@ class _RecordCard extends StatelessWidget {
                         fontSize: 16,
                         fontWeight: FontWeight.w700),
                   ),
-                  child: const Text('معاينة المستند 👁️'),
+                  child: Text(AppLocalizations.of(context)!.previewDocument),
                 ),
               ),
               IconButton(
@@ -594,7 +595,7 @@ class _ShareChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTheme.radius),
       ),
       child: Text(
-        shared ? 'تمت المشاركة مع $sharedWith' : 'لم تتم المشاركة بعد',
+        shared ? AppLocalizations.of(context)!.sharedWith(sharedWith) : AppLocalizations.of(context)!.notSharedYet,
         style: AppTextStyles.badge.copyWith(
             fontSize: 12,
             color: shared ? AppColors.primary : AppColors.textSecondary),
@@ -662,7 +663,7 @@ class _PrivacyNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -672,7 +673,7 @@ class _PrivacyNote extends StatelessWidget {
         SizedBox(width: 8),
         Expanded(
           child: Text(
-            'جميع ملفاتك الطبية مشفرة ومحمية بالكامل، ولا يمكن لأحد الاطلاع عليها سوى الأطباء المصرح لهم أثناء الكشف',
+            AppLocalizations.of(context)!.allYourMedicalFilesAre,
             style: AppTextStyles.caption,
           ),
         ),

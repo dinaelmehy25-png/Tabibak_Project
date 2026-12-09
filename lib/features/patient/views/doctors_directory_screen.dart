@@ -16,6 +16,8 @@ import '../models/doctor_directory_model.dart';
 import '../cubit/doctor_directory_logic/doctor_directory_cubit.dart';
 import '../cubit/doctor_directory_logic/doctor_directory_state.dart';
 import 'patient_navigation.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 /// Text style from the shared font (AppTextStyles.fontAr).
 TextStyle _text(double size,
@@ -134,27 +136,27 @@ class _DirectoryViewState extends State<_DirectoryView> {
   }
 
   void _pickGovernorate(DoctorsDirectoryState s) => _pick<String?>(
-        title: 'المحافظة',
+        title: AppLocalizations.of(context)!.governorate,
         options: [
-          (value: null, label: 'كل المحافظات'),
-          for (final g in s.governorates) (value: g, label: g),
+          (value: null, label: AppLocalizations.of(context)!.allGovernorates),
+          for (final g in s.governorates) (value: g, label: LocaleCubit.dv(g)),
         ],
         selected: s.governorate,
         onPick: _cubit.setGovernorate,
       );
 
   void _pickSpecialty(DoctorsDirectoryState s) => _pick<String?>(
-        title: 'التخصص',
+        title: AppLocalizations.of(context)!.specialty,
         options: [
-          (value: null, label: 'كل التخصصات'),
-          for (final x in s.specialties) (value: x, label: x),
+          (value: null, label: AppLocalizations.of(context)!.allSpecialties),
+          for (final x in s.specialties) (value: x, label: LocaleCubit.dv(x)),
         ],
         selected: s.specialty,
         onPick: _cubit.setSpecialty,
       );
 
   void _pickPrice(DoctorsDirectoryState s) => _pick<DirectoryPrice>(
-        title: 'سعر الكشف',
+        title: AppLocalizations.of(context)!.consultationFee,
         options: [
           for (final p in DirectoryPrice.values) (value: p, label: p.label),
         ],
@@ -182,7 +184,9 @@ class _DirectoryViewState extends State<_DirectoryView> {
                           const RoundBackButton(),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: Text('دليل الأطباء والعيادات',
+                            child: Text(
+                                AppLocalizations.of(context)!
+                                    .doctorsAndClinicsDirectory,
                                 style: _text(22,
                                     bold: true, color: AppColors.primary)),
                           ),
@@ -234,7 +238,8 @@ class _DirectoryViewState extends State<_DirectoryView> {
     if (s.status == DirectoryStatus.error) {
       return SliverFillRemaining(
         child: ErrorState(
-            message: s.errorMessage ?? 'حدث خطأ غير متوقع',
+            message: s.errorMessage ??
+                AppLocalizations.of(context)!.anUnexpectedErrorOccurred,
             onRetry: _cubit.load),
       );
     }
@@ -249,7 +254,9 @@ class _DirectoryViewState extends State<_DirectoryView> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text('تم العثور على ${doctors.length} طبيب',
+                  child: Text(
+                      AppLocalizations.of(context)!
+                          .foundDoctors(doctors.length),
                       style: _text(16, bold: true)),
                 ),
               ],
@@ -307,7 +314,8 @@ class _SearchBox extends StatelessWidget {
               cursorColor: AppColors.primary,
               style: _text(16),
               decoration: InputDecoration.collapsed(
-                hintText: 'ابحث باسم الطبيب، المستشفى، أو المنطقة...',
+                hintText:
+                    AppLocalizations.of(context)!.searchByDoctorHospitalOr,
                 hintStyle: _text(16, color: AppColors.textDisabled),
               ),
             ),
@@ -363,17 +371,17 @@ class _FilterBar extends StatelessWidget {
         final chips = <Widget>[
           _FilterChip(
               emoji: '📍',
-              label: 'المحافظة',
+              label: AppLocalizations.of(context)!.governorate,
               active: s.governorate != null,
               onTap: () => onGovernorate(s)),
           _FilterChip(
               emoji: '🩺',
-              label: 'التخصص',
+              label: AppLocalizations.of(context)!.specialty,
               active: s.specialty != null,
               onTap: () => onSpecialty(s)),
           _FilterChip(
               emoji: '💰',
-              label: 'سعر الكشف',
+              label: AppLocalizations.of(context)!.consultationFee,
               active: s.price != DirectoryPrice.all,
               onTap: () => onPrice(s)),
         ];
@@ -520,7 +528,7 @@ class _DoctorCard extends StatelessWidget {
                   children: [
                     Text(d.name, style: _text(20, bold: true, height: 1.4)),
                     const SizedBox(height: 4),
-                    Text(d.title,
+                    Text(LocaleCubit.dv(d.title),
                         style: _text(14,
                             color: AppColors.textSecondary, height: 1.5)),
                   ],
@@ -541,7 +549,9 @@ class _DoctorCard extends StatelessWidget {
                     const Icon(Icons.schedule,
                         size: 18, color: AppColors.textPrimary),
                     const SizedBox(width: 4),
-                    Text('وقت الانتظار المتوقع: ${d.waitMinutes} دقيقة',
+                    Text(
+                        AppLocalizations.of(context)!
+                            .expectedWaitMinutes(d.waitMinutes),
                         style: _text(14, color: AppColors.textSecondary)),
                   ],
                 ),
@@ -553,14 +563,15 @@ class _DoctorCard extends StatelessWidget {
             TextSpan(
               style: _text(14, color: AppColors.textSecondary),
               children: [
-                TextSpan(text: '📍 ${d.location} '),
+                TextSpan(text: '📍 ${LocaleCubit.dv(d.location)} '),
                 if (km != null && km < 5)
                   TextSpan(
-                      text: '(قريب منك)',
+                      text: AppLocalizations.of(context)!.nearYou,
                       style: _text(14, bold: true, color: AppColors.primary)),
                 if (km != null && km >= 5)
                   TextSpan(
-                      text: '(${km.toStringAsFixed(km % 1 == 0 ? 0 : 1)} كم)'),
+                      text: AppLocalizations.of(context)!
+                          .km(km.toStringAsFixed(km % 1 == 0 ? 0 : 1))),
               ],
             ),
           ),
@@ -572,7 +583,7 @@ class _DoctorCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.secondary),
             ),
-            child: Text('الكشف: ${d.price} ج.م',
+            child: Text(AppLocalizations.of(context)!.feeEgp(d.price),
                 style: _text(17, bold: true, color: AppColors.secondary)),
           ),
           const SizedBox(height: 16),
@@ -580,7 +591,7 @@ class _DoctorCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _CardButton(
-                    label: 'التفاصيل',
+                    label: AppLocalizations.of(context)!.details,
                     icon: Icons.person_outline,
                     outlined: true,
                     onPressed: onDetails),
@@ -588,7 +599,7 @@ class _DoctorCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _CardButton(
-                    label: 'احجز الآن',
+                    label: AppLocalizations.of(context)!.bookNow,
                     icon: Icons.calendar_today_outlined,
                     onPressed: onBook),
               ),
@@ -721,7 +732,7 @@ class _NoResults extends StatelessWidget {
           children: [
             const Text('🔍', style: TextStyle(fontSize: 36)),
             const SizedBox(height: 8),
-            Text('لا توجد نتائج مطابقة، جرّب تعديل الفلاتر',
+            Text(AppLocalizations.of(context)!.noMatchingResultsTryChanging,
                 textAlign: TextAlign.center,
                 style: _text(14, color: AppColors.textSecondary)),
           ],

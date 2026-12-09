@@ -17,6 +17,7 @@ import 'my_appointments_waitlist_screen.dart';
 import 'patient_home_screen.dart';
 import 'patient_medical_records_screen.dart';
 import 'patient_profile_screen.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Page navigation inside the Patient section, using GetX.
 /// Kept in one place so every screen opens pages the same way.
@@ -98,25 +99,29 @@ class PatientBottomNav extends StatelessWidget {
   final int currentIndex;
 
   // `route` is only stored by RoleBottomNav; pages are opened with GetX.
-  static const _items = [
-    NavItem(
-        label: 'الرئيسية', icon: Icons.home_outlined, route: '/patient/home'),
-    NavItem(
-        label: 'مواعيدي',
-        icon: Icons.calendar_month_outlined,
-        route: '/patient/appointments'),
-    NavItem(
-        label: 'السجل الطبي',
-        icon: Icons.description_outlined,
-        route: '/patient/records'),
-    NavItem(
-        label: 'الحساب', icon: Icons.person_outline, route: '/patient/profile'),
-  ];
+  static List<NavItem> _items(BuildContext context) => [
+        NavItem(
+            label: AppLocalizations.of(context)!.home,
+            icon: Icons.home_outlined,
+            route: '/patient/home'),
+        NavItem(
+            label: AppLocalizations.of(context)!.myAppointments,
+            icon: Icons.calendar_month_outlined,
+            route: '/patient/appointments'),
+        NavItem(
+            label: AppLocalizations.of(context)!.medicalRecord,
+            icon: Icons.description_outlined,
+            route: '/patient/records'),
+        NavItem(
+            label: AppLocalizations.of(context)!.account,
+            icon: Icons.person_outline,
+            route: '/patient/profile'),
+      ];
 
   @override
   Widget build(BuildContext context) {
     return RoleBottomNav(
-      items: _items,
+      items: _items(context),
       currentIndex: currentIndex,
       onSelected: (index) {
         if (index == currentIndex) return; // already here

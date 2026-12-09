@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../models/doctor_model.dart';
 import '../../models/published_doctors_model.dart';
 import 'doctor_profile_state.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 class DoctorProfileCubit extends Cubit<DoctorProfileState> {
   DoctorProfileCubit() : super(const DoctorProfileState());
@@ -13,7 +14,7 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
     if (PublishedDoctorsModel.directoryDoctorById(doctorId) == null) {
       emit(state.copyWith(
         status: DoctorProfileStatus.error,
-        message: 'الدكتور ده مش متاح دلوقتي',
+        message: LocaleCubit.strings.thisDoctorIsNotAvailable,
       ));
       return;
     }
