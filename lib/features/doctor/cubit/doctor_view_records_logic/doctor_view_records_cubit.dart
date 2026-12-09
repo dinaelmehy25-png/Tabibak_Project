@@ -8,6 +8,7 @@ import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/doctor_view_records/medical_document_model.dart';
 import '../../models/doctor_view_records/patient_brief_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 part 'doctor_view_records_state.dart';
 
 /// Logic of the patient medical record screen (doctor side).
@@ -98,7 +99,7 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
         clearOpenId: openId == null,
       ));
     } catch (_) {
-      _say('تعذّر تحميل السجل الطبي', status: RecordsStatus.failure);
+      _say(LocaleCubit.strings.couldNotLoadTheMedical, status: RecordsStatus.failure);
     }
   }
 
@@ -173,9 +174,9 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
             .map((e) => e.key)
             .toSet(),
       ));
-      _say('تم حفظ الملاحظات');
+      _say(LocaleCubit.strings.notesSaved);
     } catch (_) {
-      _say('تعذّر حفظ الملاحظات');
+      _say(LocaleCubit.strings.couldNotSaveTheNotes);
     }
   }
 

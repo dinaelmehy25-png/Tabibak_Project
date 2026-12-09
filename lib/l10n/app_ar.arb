@@ -182,5 +182,1415 @@
   "enterValidPrice": "أدخل سعراً صحيحاً",
   "enterValidNumber": "أدخل رقمًا صحيحًا",
   "enterLicense": "من فضلك أدخل رقم الترخيص",
-  "enterValidLicense": "أدخل رقم ترخيص صحيح"
+  "enterValidLicense": "أدخل رقم ترخيص صحيح",
+  "chooseASuitableDay": "اختر اليوم المناسب",
+  "visitType": "نوع الكشف",
+  "theClinicIsTemporarilyClosed": "العيادة مقفولة مؤقتًا، الحجز هيفتح لما الدكتور يفتحها تاني",
+  "bookANewAppointment": "حجز موعد جديد",
+  "noAppointmentsAvailableToBook": "مفيش مواعيد متاحة للحجز",
+  "theDoctorHasNotPublished": "الدكتور لسه منشرش جدول مواعيده. جرّب تاني بعدين.",
+  "availableTimes": "المواعيد المتاحة",
+  "noTimesAvailableOnThis": "مفيش مواعيد متاحة في اليوم ده",
+  "pickAnotherDayOrCheck": "اختار يوم تاني أو راجع جدول الدكتور.",
+  "available": "متاح",
+  "selected": "محدد",
+  "booked": "محجوز",
+  "clinicTemporarilyClosed": "العيادة مقفولة مؤقتًا",
+  "theDoctorHasTemporarilyClosed": "الدكتور قافل الحجز مؤقتًا، فمش متاح حجز جديد ولا انضمام لقائمة الانتظار دلوقتي. مواعيدك المؤكدة زي ما هي، وقائمة الانتظار الحالية مش بتتأثر.",
+  "isTheTimeYouWant": "الموعد المطلوب مكتمل؟ انضم لقائمة الانتظار الذكية",
+  "weWillSendYouAn": "سنرسل لك إشعاراً فورياً بمجرد إلغاء أي مريض لحجزه، لتأكيد دخولك تلقائياً.",
+  "youJoinedTheSmartWaitlist": "تم الانضمام لقائمة الانتظار الذكية وحفظها في مواعيدي",
+  "joinTheSmartWaitlist": "الانضمام لقائمة الانتظار الذكية",
+  "clinicVisit": "كشف في العيادة",
+  "payOnline": "الدفع أونلاين",
+  "payAtTheClinic": "الدفع في العيادة",
+  "selectedTime": "الموعد المحدد",
+  "notSelectedYet": "لم يتم التحديد بعد",
+  "total": "الإجمالي",
+  "egp": "{p1} ج.م",
+  "@egp": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "theBookingRequestWasSent": "تم إرسال طلب الحجز للعيادة، وهيوصلك إشعار بالتأكيد",
+  "thisTimeHasPassedChoose": "المعاد ده عدّى، اختر موعداً تاني",
+  "chooseATimeToContinue": "اختر موعداً للمتابعة",
+  "confirmBooking": "تأكيد الحجز",
+  "confirmBookingAndGoTo": "تأكيد الحجز والإحالة للدفع",
+  "viewMyAppointments": "عرض مواعيدي",
+  "anErrorOccurred": "حدث خطأ",
+  "doctorProfile": "الملف الشخصي للطبيب",
+  "consultationFee": "سعر الكشف",
+  "arriveBeforeTheAppointment": "الحضور قبل الموعد",
+  "s15Minutes": "15 دقيقة",
+  "experience": "الخبرة",
+  "years": "+{p1} سنة",
+  "@years": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "patients": "المرضى",
+  "patients2": "+{p1} مريض",
+  "@patients2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "aboutTheDoctor": "عن الطبيب",
+  "addressAndClinic": "العنوان والعيادة",
+  "doctorBio": "نبذة عن الطبيب",
+  "servicesOffered": "الخدمات المقدمة",
+  "clinicAddress": "عنوان العيادة",
+  "workingHours": "مواعيد العمل",
+  "visit": " / كشف",
+  "bookAVisitNow": "📅 احجز كشف الآن",
+  "governorate": "المحافظة",
+  "allGovernorates": "كل المحافظات",
+  "allSpecialties": "كل التخصصات",
+  "doctorsAndClinicsDirectory": "دليل الأطباء والعيادات",
+  "anUnexpectedErrorOccurred": "حدث خطأ غير متوقع",
+  "foundDoctors": "تم العثور على {p1} طبيب",
+  "@foundDoctors": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchByDoctorHospitalOr": "ابحث باسم الطبيب، المستشفى، أو المنطقة...",
+  "expectedWaitMinutes": "وقت الانتظار المتوقع: {p1} دقيقة",
+  "@expectedWaitMinutes": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "nearYou": "(قريب منك)",
+  "km": "({p1} كم)",
+  "@km": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "feeEgp": "الكشف: {p1} ج.م",
+  "@feeEgp": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "details": "التفاصيل",
+  "bookNow": "احجز الآن",
+  "noMatchingResultsTryChanging": "لا توجد نتائج مطابقة، جرّب تعديل الفلاتر",
+  "couldNotDisplayTheFile": "تعذر عرض الملف",
+  "illustrativeDocumentPreview": "معاينة توضيحية للمستند",
+  "close": "إغلاق",
+  "liveUpdate": "تحديث مباشر",
+  "yourNumber": "رقم دورك",
+  "nowServing": "الدور الحالي بالداخل: {p1}",
+  "@nowServing": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitingRoomOrder": "ترتيب الحالات بصالة الانتظار",
+  "upcomingAppointments": "المواعيد القادمة",
+  "activeWaitlist": "قائمة الانتظار النشطة",
+  "pastCancelledAppointments": "المواعيد السابقة / الملغاة",
+  "upcomingAppointments2": "المواعيد القادمة ({p1})",
+  "@upcomingAppointments2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "activeWaitlist2": "قائمة الانتظار النشطة ({p1})",
+  "@activeWaitlist2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "pastCancelledAppointments2": "المواعيد السابقة / الملغاة ({p1})",
+  "@pastCancelledAppointments2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noUpcomingAppointments": "لا توجد مواعيد قادمة",
+  "bookYourFirstVisitWith": "احجز كشفك الأول مع أفضل الأطباء بالقرب منك.",
+  "noActiveWaitlists": "لا توجد قوائم انتظار نشطة",
+  "whenADoctorSTimes": "عند امتلاء مواعيد طبيب، انضم لقائمة الانتظار وسنخبرك فور توفر موعد.",
+  "weWillNotifyYouAs": "سنرسل لك إشعاراً فور توفر موعد، ولديك 10 دقائق لتأكيد الحجز قبل انتقاله للمريض التالي.",
+  "noPastOrCancelledAppointments": "لا توجد مواعيد سابقة أو ملغاة",
+  "allYourPastAndCancelled": "ستظهر هنا جميع مواعيدك السابقة والملغاة.",
+  "requestedDate": "التاريخ المطلوب",
+  "status": "الحالة",
+  "bookAndPayNow": "احجز وادفع الآن",
+  "leaveTheWaitlist": "الخروج من قائمة الانتظار",
+  "noTimeIsAvailableRight": "لا يوجد موعد متاح حاليًا، هنفضل نبلغك أول ما يتاح",
+  "leaveTheWaitlist2": "الخروج من قائمة الانتظار؟",
+  "youWillLoseYourCurrent": "ستفقد ترتيبك الحالي في القائمة.",
+  "back": "رجوع",
+  "confirm": "تأكيد",
+  "myAppointmentsAndWaitlist": "مواعيدي وقائمة الانتظار",
+  "cancelAppointment": "إلغاء الموعد",
+  "doYouWantToCancel": "هل تريد إلغاء موعدك مع {p1}؟",
+  "@doYouWantToCancel": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "medicalSpecialties": "التخصصات الطبية",
+  "topRatedDoctors": "أعلى الأطباء تقييماً",
+  "noMatchingDoctors": "لا يوجد أطباء مطابقين",
+  "welcome": "أهلاً بك 👋",
+  "welcome2": "أهلاً بك، {p1} 👋",
+  "@welcome2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "howAreYouFeelingToday": "كيف تشعر اليوم؟",
+  "notifications": "الإشعارات",
+  "searchForADoctorSpecialty": "ابحث عن طبيب، تخصص، أو عيادة...",
+  "filter": "تصفية",
+  "bookYourVisitOnlineEasily": "احجز كشفك أونلاين بسهولة 🩺",
+  "moreThan5000DoctorsAcross": "أكثر من ٥٠٠٠ طبيب في كل أنحاء مصر",
+  "bookYourVisitEasily": "احجز كشفك بسهولة 🩺",
+  "chooseYourDoctorAndTime": "اختار دكتورك وموعدك من التطبيق في دقايق",
+  "trackingYourHealthIsEasier": "متابعة صحتك أسهل 🧪",
+  "keepYourTestsAndScans": "احفظ تحاليلك وأشعتك في سجلك الطبي",
+  "viewAll": "عرض الكل ‹",
+  "str": "{p1}، {p2}",
+  "@str": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "bookAnAppointment": "احجز موعد",
+  "medicalRecordAndTests": "السجل الطبي والتحاليل",
+  "search": "بحث",
+  "searchForADocument": "ابحث عن مستند...",
+  "savedDocuments": "المستندات المحفوظة ({p1})",
+  "@savedDocuments": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noDocuments": "لا توجد مستندات",
+  "deleteTheDocument": "حذف المستند؟",
+  "willBePermanentlyDeletedFrom": "سيتم حذف «{p1}» نهائياً من سجلك الطبي.",
+  "@willBePermanentlyDeletedFrom": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "cancel": "إلغاء",
+  "delete": "حذف",
+  "documentDeleted": "تم حذف المستند",
+  "theFileNoLongerExists": "الملف لم يعد موجوداً على الجهاز",
+  "sharingStopped": "تم إيقاف المشاركة",
+  "documentSharedWith": "تمت مشاركة المستند مع {p1}",
+  "@documentSharedWith": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "shareDocument": "مشاركة المستند",
+  "chooseTheDoctorAllowedTo": "اختر الطبيب المصرح له بالاطلاع على الملف.",
+  "noDoctorsAreAvailableTo": "مفيش دكاترة متاحين للمشاركة دلوقتي.",
+  "stopSharing": "إيقاف المشاركة",
+  "uploadingTheFile": "جارٍ رفع الملف...",
+  "tapHereToUploadA": "اضغط هنا لرفع تحليل أو أشعة جديدة",
+  "supportsPdfPngJpgFiles": "يدعم ملفات PDF, PNG, JPG بحجم أقصى 5 ميجابايت",
+  "takeAPhotoWithThe": "📷 التقاط صورة بالكاميرا",
+  "chooseAFileFromThe": "📁 اختيار ملف من الجهاز",
+  "previewDocument": "معاينة المستند 👁️",
+  "sharedWith": "تمت المشاركة مع {p1}",
+  "@sharedWith": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "notSharedYet": "لم تتم المشاركة بعد",
+  "allYourMedicalFilesAre": "جميع ملفاتك الطبية مشفرة ومحمية بالكامل، ولا يمكن لأحد الاطلاع عليها سوى الأطباء المصرح لهم أثناء الكشف",
+  "home": "الرئيسية",
+  "myAppointments": "مواعيدي",
+  "medicalRecord": "السجل الطبي",
+  "account": "الحساب",
+  "yearsOld": "{p1} {p2} {p3} ({p4} سنة)",
+  "@yearsOld": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      },
+      "p4": {
+        "type": "Object"
+      }
+    }
+  },
+  "signedOut": "تم تسجيل الخروج",
+  "anErrorOccurredWhileLoading": "حدث خطأ أثناء تحميل البيانات",
+  "saveOrCancelTheCurrent": "احفظ أو ألغِ التعديل الحالي أولاً",
+  "changesSaved": "تم حفظ التغييرات ✓",
+  "profile": "الملف الشخصي",
+  "personalInformation": "البيانات الشخصية",
+  "medicalInformation": "المعلومات الطبية",
+  "settings": "الإعدادات",
+  "tabibakVersion100": "طبيبك · الإصدار 1.0.0",
+  "editProfilePhoto": "تعديل صورة الملف الشخصي",
+  "takeAPhotoWithThe2": "التقاط صورة بالكاميرا",
+  "chooseFromGallery": "اختيار من المعرض",
+  "deletePhoto": "حذف الصورة",
+  "photoDeleted": "تم حذف الصورة",
+  "editing": "جاري التعديل",
+  "edit": "تعديل",
+  "fullName": "الاسم الكامل",
+  "mobileNumber": "رقم الموبايل",
+  "cannotBeEdited": "(غير قابل للتعديل)",
+  "dateOfBirth": "تاريخ الميلاد",
+  "governorateCity": "المحافظة / المدينة",
+  "bloodType": "فصيلة الدم",
+  "cm": "{p1} سم",
+  "@cm": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "height": "الطول",
+  "kg": "{p1} كجم",
+  "@kg": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "weight": "الوزن",
+  "chronicConditions": "الأمراض المزمنة",
+  "noChronicConditions": "لا توجد أمراض مزمنة",
+  "signOut": "تسجيل الخروج؟",
+  "youWillNeedToSign": "هتحتاج تسجّل الدخول تاني عشان تشوف مواعيدك وسجلك الطبي.",
+  "signOut2": "تسجيل الخروج",
+  "language": "اللغة",
+  "saveChanges": "حفظ التغييرات",
+  "done": "تم",
+  "heightFrom50To250": "الطول من 50 إلى 250 سم",
+  "weightFrom2To300": "الوزن من 2 إلى 300 كجم",
+  "thisConditionIsAlreadyAdded": "المرض موجود بالفعل",
+  "completeBloodTypeHeightAnd": "كمّل فصيلة الدم والطول والوزن",
+  "chooseBloodType": "اختار فصيلة الدم",
+  "cm2": "سم",
+  "kg2": "كجم",
+  "addAChronicCondition": "أضف مرض مزمن",
+  "exampleDiabetes": "مثال: سكر",
+  "add": "إضافة",
+  "save": "حفظ",
+  "s256BitEncrypted": "bit-256 مشفر",
+  "completeSecurePaymentViaPaymob": "إتمام الدفع الآمن عبر Paymob",
+  "cancelThePayment": "إلغاء عملية الدفع؟",
+  "yourTimeWillBeHeld": "سيتم الاحتفاظ بموعدك لمدة 10 دقائق فقط قبل إتاحته لمريض آخر.",
+  "continuePayment": "متابعة الدفع",
+  "yesCancel": "نعم، إلغاء",
+  "at": "{p1} - الساعة {p2}",
+  "@at": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "consultationFee2": "رسم الكشف",
+  "electronicServiceFee": "رسوم الخدمة الإلكترونية",
+  "totalDue": "الإجمالي المطلوب",
+  "debitCreditCards": "بطاقات الخصم / الائتمان",
+  "eWallets": "المحافظ الإلكترونية",
+  "allFinancialTransactionsAreFully": "جميع المعاملات المالية تتم بأمان تام عبر بوابة Paymob المعتمدة من البنك المركزى المصري",
+  "thisIsADemoDesign": "هذا نموذج تصميمي تجريبي — لا تُدخل بيانات بطاقة حقيقية.",
+  "pleaseCheckTheEntriesIn": "يرجى التأكد من صحة المدخلات في الحقول المحددة",
+  "payEgpNow": "ادفع {p1} ج.م الآن",
+  "@payEgpNow": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "cancelAndReturnToAppointments": "✕ إلغاء العملية والعودة للمواعيد",
+  "embeddedPaymentFormPaymob": "نموذج دفع مضمّن (Paymob)",
+  "cardholderName": "اسم صاحب البطاقة",
+  "cardholderNameIsRequired": "اسم صاحب البطاقة مطلوب",
+  "cardNumber": "رقم البطاقة",
+  "cardNumberIsRequired": "رقم البطاقة مطلوب",
+  "cardNumberMustBe16": "رقم البطاقة يجب أن يكون 16 رقماً",
+  "expiryDateMmYy": "تاريخ الانتهاء (MM/YY)",
+  "invalidDate": "تاريخ غير صالح",
+  "securityCodeCvv": "رمز الأمان CVV",
+  "invalidCode": "رمز غير صحيح",
+  "saveCardDetailsForLater": "حفظ بيانات البطاقة للتسهيل لاحقاً",
+  "vodafoneCashWalletNumber010": "رقم محفظة فودافون كاش (010)",
+  "instapayAddressOrNumberIpa": "عنوان أو رقم إنستا باي (IPA)",
+  "orangeCashWalletNumber012": "رقم محفظة أورانج كاش (012)",
+  "etisalatCashWalletNumber011": "رقم محفظة اتصالات كاش (011)",
+  "vodafoneCash": "فودافون كاش",
+  "instapay": "إنستا باي",
+  "orangeCash": "أورانج كاش",
+  "etisalatCash": "اتصالات كاش",
+  "mobileWalletNumber": "رقم محفظة الهاتف المحمول",
+  "pleaseEnterTheRequiredDetails": "يرجى إدخال البيانات المطلوبة",
+  "pleaseEnterAValidVodafone": "يرجى إدخال رقم فودافون صحيح يبدأ بـ 010 ومكون من 11 رقم",
+  "pleaseEnterAValidOrange": "يرجى إدخال رقم أورانج صحيح يبدأ بـ 012 ومكون من 11 رقم",
+  "pleaseEnterAValidEtisalat": "يرجى إدخال رقم اتصالات صحيح يبدأ بـ 011 ومكون من 11 رقم",
+  "pleaseEnterAValidInstapay": "يرجى إدخال عنوان إنستا باي أو رقم هاتف صحيح",
+  "youWillGetAMessage": "ستصلك رسالة على المحفظة لتأكيد العملية بالرقم السري.",
+  "paymentSuccessful": "تم الدفع بنجاح",
+  "yourBookingWithOnIs": "تم تأكيد حجزك مع {p1} يوم {p2} - {p3}.",
+  "@yourBookingWithOnIs": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      }
+    }
+  },
+  "securePaymobPaymentGateway": "بوابة دفع Paymob الآمنة",
+  "completingTheTransactionViaPaymob": "جارِ إتمام المعاملة عبر Paymob...",
+  "reviewTheBookingDetailsBefore": "راجع بيانات الحجز قبل تأكيد الدفع التجريبي",
+  "doctor": "الطبيب",
+  "appointment": "الموعد",
+  "confirmDemoPayment": "تأكيد الدفع التجريبي",
+  "thisIsADemoDesign2": "هذا نموذج تصميمي تجريبي — لن يتم خصم أموال حقيقية.",
+  "yourAppointmentWithWasCancelled": "تم إلغاء موعدك مع {p1} ونقله للمواعيد السابقة/الملغاة",
+  "@yourAppointmentWithWasCancelled": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "youLeftTheWaitlistOf": "تم الخروج من قائمة انتظار {p1}",
+  "@youLeftTheWaitlistOf": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "liveQueueTracking": "تتبع الطابور اللحظي",
+  "thisDoctorIsNotAvailable": "الدكتور ده مش متاح دلوقتي",
+  "anErrorOccurredWhileLoading2": "حدث خطأ أثناء تحميل الصفحة",
+  "couldNotLoadDoctors": "تعذر تحميل الأطباء",
+  "couldNotLoadTheProfile": "تعذر تحميل الملف الشخصي",
+  "photoUpdated": "تم تحديث الصورة",
+  "couldNotPickThePhoto": "تعذر اختيار الصورة",
+  "youCannotCancelAnAppointment": "مش ممكن تلغي الموعد قبل معاده بأقل من ساعتين",
+  "couldNotLoadTheSession": "تعذّر تحميل بيانات الجلسة",
+  "medicinesAddedToTheCurrent": "تمت إضافة الأدوية للروشتة الحالية",
+  "couldNotLoadTheDashboard": "تعذّر تحميل لوحة التحكم",
+  "theClinicIsNowOpen": "تم فتح العيادة للحجوزات",
+  "newBookingsAreNowClosed": "تم إغلاق الحجوزات الجديدة",
+  "couldNotLoadTheMedical": "تعذّر تحميل السجل الطبي",
+  "notesSaved": "تم حفظ الملاحظات",
+  "couldNotSaveTheNotes": "تعذّر حفظ الملاحظات",
+  "couldNotLoadThePrescription": "تعذّر تحميل الروشتة",
+  "addAtLeastOneMedicine": "أضف دواءً واحداً على الأقل",
+  "prescriptionSavedAndSentTo": "تم حفظ وإرسال الروشتة للمريض {p1}",
+  "@prescriptionSavedAndSentTo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotSaveThePrescription": "تعذّر حفظ الروشتة",
+  "couldNotLoadTheData": "تعذّر تحميل البيانات",
+  "noChangesToSave": "لا توجد تغييرات للحفظ",
+  "changesSaved2": "تم حفظ التعديلات",
+  "couldNotSaveTheChanges": "تعذّر حفظ التعديلات",
+  "changesCancelled": "تم إلغاء التغييرات",
+  "couldNotLoadTheSchedule": "تعذّر تحميل الجدول",
+  "hoursAppliedToAllOpen": "تم تطبيق ساعات {p1} على كل الأيام المفتوحة.",
+  "@hoursAppliedToAllOpen": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisDateIsAlreadyAdded": "التاريخ ده مضاف بالفعل.",
+  "dayOffAdded": "تمت إضافة الإجازة.",
+  "defaultSettingsRestored": "تمت إعادة الإعدادات الافتراضية.",
+  "checkTheHighlightedFieldsBefore": "راجعي الحقول المحددة قبل الحفظ.",
+  "workScheduleSavedAndUpdated": "تم حفظ وتحديث جدول العمل.",
+  "couldNotSaveTheSchedule": "تعذّر حفظ الجدول",
+  "couldNotLoadTheMedicine": "تعذّر تحميل قاعدة بيانات الأدوية",
+  "noPatientIsInThe": "لا يوجد مريض داخل الكشف حاليًا",
+  "thePatientWillAppearHere": "هيظهر المريض هنا أول ما المساعد يدخّله الكشف.",
+  "refresh": "تحديث",
+  "lastPrescriptionIssuedToThe": "آخر روشتة صُرفت للمريض",
+  "currentConsultationSession": "جلسة الكشف الطبي الحالية",
+  "sessionTimeMinutes": "●  مدة الجلسة: {p1} دقيقة",
+  "@sessionTimeMinutes": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "yearsOld2": "{p1} سنة",
+  "@yearsOld2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "openMedicalRecordAndScans": "فتح السجل الطبي والأشعة",
+  "writeAnEPrescription": "كتابة روشتة إلكترونية",
+  "addMedicinesDosesAndRequired": "إضافة أدوية، جرعات، وتحاليل مطلوبة",
+  "createANewPrescription": "إنشاء روشتة جديدة",
+  "addedToThePrescription": "تمت الإضافة للروشتة",
+  "repeatThePreviousPrescription": "إعادة تكرار الروشتة السابقة",
+  "referForFollowUpRequest": "تحويل للمتابعة / طلب تحاليل",
+  "goToTestRequestsFollow": "الانتقال إلى طلب التحاليل / المتابعة",
+  "endSessionAndCallThe": "إنهاء الجلسة واستدعاء المريض التالي",
+  "endTheSessionOf": "إنهاء جلسة {p1}؟",
+  "@endTheSessionOf": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "theNotesWillBeSaved": "سيتم حفظ الملاحظات واستدعاء المريض التالي في الطابور.",
+  "confirmEnding": "تأكيد الإنهاء",
+  "callingTheNextPatientNumber": " جارٍ استدعاء المريض التالي: {p1} (رقم {p2})",
+  "@callingTheNextPatientNumber": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "sessionEnded": "تم إنهاء الجلسة",
+  "sessionTimeMinutes2": "مدة الجلسة {p1} دقيقة.{p2}",
+  "@sessionTimeMinutes2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "startTheNextPatientS": "بدء جلسة المريض التالي",
+  "showTheSessionAgain": "عرض الجلسة من جديد",
+  "todayAtAGlance": "نظرة سريعة على اليوم",
+  "todaySCases": "حالات اليوم",
+  "cases": "حالة",
+  "seenWaiting": "{p1} تم الكشف • {p2} في الانتظار",
+  "@seenWaiting": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "todaySCollection": "تحصيل اليوم",
+  "egp2": "ج.م",
+  "cashAndOnline": "كاش وأونلاين",
+  "thisWeekSCollection": "تحصيل الأسبوع",
+  "last7Days": "آخر 7 أيام",
+  "quickActions": "الإجراءات السريعة",
+  "startANewConsultation": "بدء كشف جديد",
+  "startWithTheNextCase": "ابدأ بالحالة التالية في الدور",
+  "inviteAnAssistant": "دعوة مساعد",
+  "sendAnInvitationToTheir": "ابعت دعوة على إيميله",
+  "medicineGuide": "دليل الأدوية",
+  "searchByNameOrIngredient": "بحث بالاسم أو المادة",
+  "todaySAppointments": "جدول مواعيد اليوم",
+  "clinicOpen": "العيادة مفتوحة 🟢",
+  "clinicClosed": "العيادة مغلقة 🔴",
+  "acceptingPatientsAndBookingsNow": "تستقبل المرضى والحجوزات الآن",
+  "newBookingsAreTemporarilyPaused": "الحجوزات الجديدة متوقفة مؤقتاً",
+  "clinicClosed2": "{p1}: العيادة مقفولة",
+  "@clinicClosed2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "fromTo": "{p1}: من {p2} حتى {p3}",
+  "@fromTo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      }
+    }
+  },
+  "workingHours2": "ساعات العمل",
+  "sent": "تم إرسال",
+  "enterTheAssistantSEmail": "اكتب إيميل المساعد. لما يسجل بنفس الإيميل كمساعد هيتربط بيك تلقائيًا.",
+  "sending": "جاري الإرسال...",
+  "sendInvitation": "إرسال الدعوة",
+  "pendingInvitations": "دعوات في الانتظار",
+  "cancelInvitation": "إلغاء الدعوة",
+  "linkedAssistants": "المساعدون المرتبطون",
+  "unlink": "فك الارتباط",
+  "schedule": "الجدول",
+  "myAccount": "حسابي",
+  "createAnEPrescription": "إنشاء روشتة إلكترونية",
+  "previewPrescription": "معاينة الروشتة",
+  "diagnosis": "التشخيص: ",
+  "selectedMedicines": "الأدوية المحددة ({p1})",
+  "@selectedMedicines": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "medicineCatalog": "كتالوج الأدوية",
+  "noMedicinesInThePrescription": "لا توجد أدوية في الروشتة",
+  "addAMedicineOrSearch": "أضف دواءً أو ابحث في كتالوج الأدوية.",
+  "addAnotherMedicine": "إضافة دواء آخر",
+  "medicineName": "اسم الدواء",
+  "deleteMedicine": "حذف الدواء",
+  "timesPerDay": "عدد المرات",
+  "treatmentDuration": "مدة العلاج",
+  "instructionsWithFood": "التعليمات مع الأكل",
+  "notes": "ملاحظات",
+  "requiredTestsAndScansOptional": "التحاليل والأشعة المطلوبة (اختياري)",
+  "selected2": "{p1} محدد",
+  "@selected2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "enterAnotherTestOrScan": "اكتب اسم تحليل أو أشعة أخرى",
+  "doctorSInstructions": "تعليمات الطبيب",
+  "writeAdviceAndInstructionsFor": "اكتب نصائح وتعليمات للمريض...",
+  "digitalSignature": "التوقيع الرقمي",
+  "theStampAndSignatureAppear": "يظهر الختم والتوقيع تلقائياً على الروشتة عند الحفظ والإرسال.",
+  "previewPrescriptionLayout": "معاينة شكل الروشتة",
+  "prescriptionSavedForPatient": "تم حفظ الروشتة للمريض {p1}",
+  "@prescriptionSavedForPatient": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "saveAndSendThePrescription": "حفظ وإرسال الروشتة للمريض",
+  "age2": "السن",
+  "date": "التاريخ",
+  "diagnosis2": "التشخيص",
+  "noMedicinesAddedYet": "لم تتم إضافة أدوية بعد.",
+  "note": "ملاحظة: {p1}",
+  "@note": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "requiredTestsAndScans": "المطلوب من تحاليل وأشعة",
+  "saved": "تم الحفظ",
+  "previewOnlyNotSavedYet": "معاينة فقط، لم تُحفظ بعد",
+  "okBackToEditing": "تمام، العودة للتعديل",
+  "pleaseCorrectTheHighlightedFields": "يرجى تصحيح الحقول المظللة",
+  "profilePhoto": "الصورة الشخصية",
+  "basicInformation": "البيانات الأساسية",
+  "fullName2": "الاسم بالكامل",
+  "phoneNumber": "رقم الهاتف",
+  "nationalId": "الرقم القومي",
+  "qualificationsAndDegree": "المؤهلات والدرجة العلمية",
+  "mainSpecialty": "التخصص الرئيسي",
+  "practiceLicenseNumber": "رقم ترخيص مزاولة المهنة",
+  "writeAboutYourExperienceCareer": "اكتب نبذة عن خبراتك ومسيرتك المهنية وأبرز إنجازاتك...",
+  "pricingAndAddress": "تسعير الخدمات والعنوان",
+  "consultationFollowUpPrice": "سعر الاستشارة / الإعادة",
+  "enterTheFollowUpPrice": "أدخل سعر الإعادة",
+  "editPersonalAndProfessionalInformation": "تعديل البيانات الشخصية والمهنية",
+  "saving": "جارٍ الحفظ...",
+  "save2": "حفظ 💾",
+  "changeProfilePhoto": "تغيير الصورة الشخصية",
+  "aFormalPhotoInMedical": "يفضل صورة رسمية بالزي الطبي بحجم أقصى 5 ميجابايت",
+  "subSpecialties": "التخصصات الفرعية",
+  "cancelChanges": "إلغاء التغييرات",
+  "saveChangesAndRepublish": "حفظ التعديلات وإعادة النشر",
+  "addASubSpecialty": "إضافة تخصص فرعي",
+  "specialtyName": "اسم التخصص",
+  "enterTheSpecialtyName": "اكتب اسم التخصص",
+  "chooseTheDayOffDate": "اختاري تاريخ الإجازة",
+  "select": "اختيار",
+  "appointmentAndWorkScheduleSettings": "إعدادات جدول المواعيد والعمل",
+  "notSaved": "غير محفوظ",
+  "enterANumberFrom1": "أدخلي رقمًا من 1 إلى 60.",
+  "theMaximumIsLargerThan": "الحد الأقصى أكبر من سعة أطول يوم ({p1} موعد).",
+  "@theMaximumIsLargerThan": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "bookingStopsAutomaticallyWhenThis": "يتوقف الحجز تلقائيًا عند الوصول لهذا العدد.",
+  "generalSessionSettings": "إعدادات الجلسة العامة",
+  "visitDuration": "مدة الكشف",
+  "maximumVisitsPatientsDay": "أقصى عدد كشوفات (مريض/يوم)",
+  "minutes": "{p1} دقيقة",
+  "@minutes": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "setClinicDaysAndHours": "تحديد أيام وساعات العيادة",
+  "daysHoursPerWeek": "{p1} أيام · {p2} ساعة أسبوعيًا",
+  "@daysHoursPerWeek": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "openForBooking": "مفتوح للحجز",
+  "weeklyDayOffClosed": "عطلة أسبوعية (مغلق)",
+  "dayOffClosed": "يوم إجازة (مغلق)",
+  "startOfWork": "بداية العمل",
+  "endOfWork": "نهاية العمل",
+  "theEndTimeMustBe": "وقت النهاية لازم يكون بعد وقت البداية.",
+  "fitsVisitAppointments": "يتسع لـ {p1} موعد كشف",
+  "@fitsVisitAppointments": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "applyToAllOpenDays": "تطبيق على كل الأيام المفتوحة",
+  "upcomingDaysOffAndExceptions": "الإجازات القادمة والاستثناءات",
+  "noUpcomingDaysOff": "لا توجد إجازات قادمة.",
+  "addANewDayOff": "إضافة إجازة جديدة",
+  "reasonForTheDayOff": "سبب الإجازة (اختياري)",
+  "examplePersonalLeave": "مثال: إجازة شخصية",
+  "dayOffDate": "تاريخ الإجازة",
+  "addDayOff": "إضافة الإجازة",
+  "resetToDefault": "إعادة الضبط للافتراضي",
+  "saving2": "جارٍ الحفظ…",
+  "checkFieldsBeforeSaving": "راجعي {p1} حقل قبل الحفظ",
+  "@checkFieldsBeforeSaving": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "saveAndUpdateTheWork": "حفظ وتحديث جدول العمل",
+  "informationAndPricesAreFor": "المعلومات والأسعار للاسترشاد فقط وقد تتغير. راجعي هيئة الدواء المصرية أو الصيدلي قبل الصرف.",
+  "startBySearchingForA": "ابدئي بالبحث عن دواء",
+  "typeTheMedicineNameIn": "اكتبي اسم الدواء بالعربي أو الإنجليزي أو المادة الفعالة، أو اختاري تصنيفًا.",
+  "noMedicinesMatchTheSearch": "لا توجد أدوية مطابقة للبحث",
+  "tryChangingTheSearchTerm": "جرّبي تغيير كلمة البحث أو اختيار تصنيف آخر.",
+  "showMore": "عرض المزيد",
+  "egyptianMedicineAndAlternativesGuide": "دليل الأدوية والبدائل المصرية",
+  "medicinesAddedToThePrescription": "📋 الأدوية المضافة للروشتة: {p1}",
+  "@medicinesAddedToThePrescription": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchByMedicineNameOr": "ابحث باسم الدواء أو المادة الفعالة...",
+  "medicinesSelected": "تم اختيار {p1} أدوية",
+  "@medicinesSelected": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "confirmPrescription": "تأكيد الروشتة",
+  "medicinesAddedToThePrescription2": "تمت إضافة {p1} أدوية للروشتة",
+  "@medicinesAddedToThePrescription2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "previewOfTheListThat": "معاينة القائمة التي ستُرسل إلى شاشة الروشتة الإلكترونية",
+  "addToPrescriptionAndGo": "إضافة للروشتة والعودة",
+  "backToTheGuide": "العودة إلى الدليل",
+  "activeIngredient": "المادة الفعالة: ",
+  "manufacturer": "الشركة: {p1}",
+  "@manufacturer": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "priceNotAvailable": "السعر غير متوفر",
+  "noAlternativesWithTheSame": "لا توجد بدائل بنفس المادة الفعالة",
+  "showAlternativesWithTheSame": "عرض البدائل بنفس المادة الفعالة ({p1})",
+  "@showAlternativesWithTheSame": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeFromThePrescription": "إزالة من الروشتة",
+  "addToTheCurrentPrescription": "إضافة للروشتة الحالية",
+  "egyptianAlternativesAndEquivalents": "البدائل والمثائل المصرية",
+  "originalMedicine": "الدواء الأصلي",
+  "saveEgp": "توفير {p1} ج.م",
+  "@saveEgp": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "selected3": "تم الاختيار",
+  "selectAsAlternative": "اختيار كبديل",
+  "alternativesShareTheSameActive": "البدائل بنفس المادة الفعالة فقط؛ تأكدي من التركيز والشكل الدوائي. {p1}",
+  "@alternativesShareTheSameActive": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "patient": "المريض",
+  "dayOff": "إجازة",
+  "pm": "مساءً",
+  "am": "صباحًا",
+  "couldNotLoadTodayS": "تعذر تحميل بيانات اليوم",
+  "couldNotLoadTheQueue": "تعذر تحميل الطابور",
+  "theClinicIsClosed": "العيادة مغلقة",
+  "noPatientsWaiting": "لا يوجد مرضى بالانتظار",
+  "patientEnteredTheClinic": "دخل المريض #{p1} إلى العيادة",
+  "@patientEnteredTheClinic": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotLoadTheData2": "تعذر تحميل البيانات",
+  "dataSaved": "تم حفظ البيانات",
+  "couldNotSaveTheData": "تعذر حفظ البيانات، حاول مرة أخرى",
+  "photoChanged": "تم تغيير الصورة",
+  "dataVerifiedThePasswordChange": "تم التحقق من البيانات. تغيير كلمة المرور هيتفعّل لما نربطه بالسيرفر",
+  "theLiveQueueOnlyWorks": "الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي",
+  "finishTheCurrentVisitFirst": "أنهِ الكشف الحالي أولاً",
+  "noPatientInside": "لا يوجد مريض بالداخل",
+  "visitDoneAndPatientLeft": "تم الكشف والخروج — جاهز لإدخال المريض التالي",
+  "wasReturnedToTheQueue": "أُعيد {p1} إلى الطابور",
+  "@wasReturnedToTheQueue": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noNextPatient": "لا يوجد مريض تالي",
+  "noOtherPatientIsWaiting": "مفيش مريض تاني في الانتظار — مينفعش يترجّع",
+  "wasMovedToTheFront": "أُعيد {p1} لأول قايمة الانتظار",
+  "@wasMovedToTheFront": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "markedAsAbsent": "سُجّل كغائب",
+  "enterAValidEmail": "اكتب إيميل صحيح",
+  "invitationSentTheAssistantShould": "تم إرسال الدعوة. المساعد يسجل بنفس الإيميل.",
+  "youAreNotAllowedTo": "مش مسموح لك تبعت الدعوة دي (الإيميل ممكن يكون مدعو من دكتور تاني)",
+  "couldNotSendTheInvitation": "تعذر إرسال الدعوة، جرّب تاني",
+  "invitationCancelled": "تم إلغاء الدعوة",
+  "couldNotCancelTheInvitation": "تعذر إلغاء الدعوة",
+  "assistantUnlinked": "تم فك ارتباط المساعد",
+  "couldNotUnlink": "تعذر فك الارتباط",
+  "couldNotLoadTheBooking": "تعذر تحميل طلبات الحجز",
+  "couldNotConfirmYourAppointment": "تعذر تأكيد موعدك",
+  "theClinicIsClosedOpen": "العيادة مغلقة، افتحها الأول",
+  "dailyCapacityIsFullPatients": "السعة اليومية اكتملت ({p1} مريض)",
+  "@dailyCapacityIsFullPatients": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "patientIsAlreadyInThe": "المريض {p1} موجود في الطابور بالفعل",
+  "@patientIsAlreadyInThe": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotLoadTheRequests": "تعذر تحميل الطلبات",
+  "couldNotAddThePatient": "تعذر إضافة المريض للطابور، جرّب تاني",
+  "sAppointmentConfirmedAndA": "تم تأكيد موعد {p1} وإرسال إشعار له",
+  "@sAppointmentConfirmedAndA": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRequests": "لا توجد طلبات",
+  "couldNotAcceptTheRequests": "تعذر قبول الطلبات، جرّب تاني",
+  "requestsAcceptedAndTheirAppointments": "تم قبول {p1} طلبات وتأكيد مواعيدها",
+  "@requestsAcceptedAndTheirAppointments": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "requestsAcceptedAndFailedCapacity": "تم قبول {p1} طلبات، و{p2} طلب متعذر (سعة/تكرار/خطأ إرسال)",
+  "@requestsAcceptedAndFailedCapacity": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "apologySentTo": "أُرسل الاعتذار إلى {p1}",
+  "@apologySentTo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "filledInTheDataOf": "تم ملء بيانات {p1}",
+  "@filledInTheDataOf": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisPatientIsAlreadyIn": "المريض ده موجود في الطابور بالفعل",
+  "couldNotLoadTodayS2": "تعذر تحميل طابور اليوم، جرّب تاني",
+  "paidOnline": "مدفوع أونلاين 🟢",
+  "cashAtTheClinic": "كاش بالعيادة 🟡",
+  "welcome3": "أهلاً بك يا {p1} 👋",
+  "@welcome3": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "clinicIsOpen": "العيادة تعمل 🟢",
+  "theQueueIsOpenFor": "الطابور مفتوح لاستقبال المرضى",
+  "theQueueIsPaused": "الطابور متوقف مؤقتاً",
+  "todaySAttendance": "حضور اليوم",
+  "patients3": "{p1} / {p2} مريض",
+  "@patients3": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "enteredWaiting": "{p1} دخلوا | {p2} في الانتظار",
+  "@enteredWaiting": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "cashCollected": "تحصيل الكاش",
+  "finalAmountAtTheClinic": "المبلغ النهائي بالعيادة",
+  "smartWaitlist": "قائمة الانتظار الذكية",
+  "patients4": "{p1} مرضى",
+  "@patients4": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitingForOpenings": "بانتظار الشواغر",
+  "newManualBooking": "حجز يدوي جديد",
+  "manageTheQueue": "إدارة الطابور",
+  "currentPatientInside": "المريض الحالي بالداخل",
+  "ticketInsideNow": "Ticket #{p1} - بالداخل الآن 🩺",
+  "@ticketInsideNow": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "callTheNextPatient": "⏭️ استدعاء المريض التالي (#{p1})",
+  "@callTheNextPatient": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "showLess": "عرض أقل",
+  "showAll": "عرض الكل ➔",
+  "noPatientsWaiting2": "لا يوجد مرضى في الانتظار",
+  "checkInANewWalk": "➕ تسجيل دخول مريض جديد (Walk-in)",
+  "clinicVisitPaidOnline": "كشف في العيادة (دفع أونلاين)",
+  "clinicVisitPayAtThe": "كشف في العيادة (دفع في العيادة)",
+  "youWillBeLoggedOut": "هتخرج من حسابك على الجهاز ده.",
+  "couldNotLogOutPlease": "تعذر تسجيل الخروج، حاول مرة أخرى",
+  "assistant": "المساعد",
+  "city": "المدينة",
+  "linkedDoctor": "الطبيب المرتبط",
+  "notLinkedToADoctor": "غير مرتبط بدكتور",
+  "languageSaved": "تم حفظ اللغة",
+  "at2": "📅 الساعة {p1}",
+  "@at2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "at3": "📅 {p1} - الساعة {p2}",
+  "@at3": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "rejectSRequest": "رفض طلب {p1}",
+  "@rejectSRequest": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "writeTheReasonForRejection": "اكتب سبب الرفض (أو اختر سبب جاهز) ليصل الاعتذار للمريض.",
+  "confirmCashBookings": "تأكيد حجز الكاش",
+  "pendingRequests": "قيد الانتظار: {p1} طلبات",
+  "@pendingRequests": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "cashBookingsWaitingForYour": "حجوزات كاش بانتظار تأكيدك. الحجز الأونلاين بيتأكد تلقائياً بعد الدفع.",
+  "noPendingBookingRequestsRight": "لا توجد طلبات حجز معلقة حالياً!\\nجميع الحجوزات مؤكدة ✅",
+  "reloadTheDemoRequests": "إعادة تحميل الطلبات التجريبية",
+  "acceptAllInOneTap": "✅ قبول الكل بنقرة واحدة ({p1})",
+  "@acceptAllInOneTap": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRequestsInThisCategory": "لا توجد طلبات في هذا التصنيف.",
+  "bookedFromTheApp": "حجز من التطبيق 📱",
+  "viaTheWaitlist": "عبر قائمة الانتظار 🔔",
+  "egp3": "🩺 {p1} ({p2} ج.م)",
+  "@egp3": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitingForPaymentAtThe": "بانتظار الدفع بالعيادة 🟡",
+  "acceptAndConfirmTheAppointment": "✅ قبول وتأكيد الموعد",
+  "rejectTheRequest": "❌ رفض الطلب",
+  "notificationMessageToThePatient": "رسالة إشعار للمريض",
+  "writeACustomMessageTo": "اكتب رسالة مخصصة للمريض…",
+  "sendApology": "إرسال اعتذار 📨",
+  "liveQueueManagement": "إدارة الطابور التفاعلي",
+  "liveUpdate2": "تحديث مباشر 🟢",
+  "remainingPatients": "المتبقي: {p1} مرضى",
+  "@remainingPatients": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "previewOfAnUpcomingDay": "عرض ليوم قادم — إجراءات الطابور متاحة يوم الكشف بس",
+  "tapEnteredTheClinicNow": "اضغط «دخل العيادة الآن» لإدخال المريض التالي",
+  "currentPatientInsideTicket": "🩺 المريض الحالي بالداخل - Ticket #{p1}",
+  "@currentPatientInsideTicket": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "timeSpent": "⏱️ الوقت المستغرق:",
+  "visitDoneAndLeft": "✅ تم الكشف والخروج",
+  "waitOutsideBackToThe": "⏸️ انتظر خارجاً / إعادة للطابور",
+  "noOtherPatientsInThe": "لا يوجد مرضى آخرون في الطابور.",
+  "nextPatient": "المريض التالي #{p1}",
+  "@nextPatient": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "appointment2": "الموعد: {p1}",
+  "@appointment2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "enteredTheClinicNow": "🚪 دخل العيادة الآن",
+  "backToWaiting": "↩️ رجوع للانتظار",
+  "absentDidNotShowUp": "❌ غائب / لم يحضر",
+  "waiting": "⏳ في الانتظار ({p1})",
+  "@waiting": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "done2": "✅ تم الكشف ({p1})",
+  "@done2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "absentCancelled": "🚫 غائب/ملغى ({p1})",
+  "@absentCancelled": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "payAtTheClinic2": "الدفع في العيادة 🟡",
+  "appointmentPostponedBy10Minutes": "تم تأجيل الموعد 10 دقائق",
+  "appointmentMovedEarlier": "تم تقديم الموعد",
+  "postponeTheAppointmentBy10": "تأجيل الموعد 10 دقائق",
+  "moveTheAppointmentEarlier": "تقديم الموعد",
+  "markAsAbsent": "تسجيل كغائب",
+  "noPatientsHaveBeenSeen": "لا يوجد مرضى تم كشفهم بعد",
+  "noAbsentPatients": "لا يوجد مرضى غائبون",
+  "manualWalkInBooking": "تسجيل حجز يدوي (Walk-in)",
+  "searchByPatientName": "ابحث باسم المريض",
+  "noPatientRegisteredWithThis": "لا يوجد مريض مسجل بهذه البيانات",
+  "recallAPatientSLast": "🔍 استرجاع آخر بيانات مريض",
+  "basicPatientData": "بيانات المريض الأساسية",
+  "name": "الاسم",
+  "patientSFullName": "اسم المريض الثلاثي",
+  "ageInYears": "السن بالسنوات",
+  "male": "👨 ذكر",
+  "female": "👩 أنثى",
+  "visitType2": "نوع الحضور",
+  "newVisit": "🆕 كشف جديد",
+  "followUpConsultation": "🔄 إعادة / استشارة",
+  "showTestsScans": "🧪 عرض تحاليل / أشعة",
+  "visitPriceEgp": "سعر الزيارة (ج.م)",
+  "enterTheVisitPrice": "أدخل سعر الزيارة",
+  "patientSPositionInToday": "موقع المريض في طابور اليوم",
+  "expectedTicketNumber": "رقم التذكرة المتوقع",
+  "expectedEntryTime": "⏱️ الوقت المتوقع للدخول",
+  "emergencyEntryPriority": "حالة طارئة / أولوية دخول ⚠️",
+  "thePatientMovesUpIn": "يتقدم المريض في الطابور ويتحدث رقم التذكرة",
+  "cancelAndReset": "✖ إلغاء وإعادة تعيين",
+  "resetDone": "تم إعادة التعيين",
+  "confirmBookingAndIssueTicket": "✅ تأكيد الحجز وإصدار التذكرة (#{p1})",
+  "@confirmBookingAndIssueTicket": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "bookedAndTicketIssued": "تم الحجز وإصدار التذكرة",
+  "ticketNumber": "رقم التذكرة",
+  "expectedEntry": "الدخول المتوقع ~{p1}{p2}",
+  "@expectedEntry": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "bookAnotherPatient": "➕ حجز مريض آخر",
+  "now": "الآن",
+  "minutesAgo": "منذ {p1} دقيقة",
+  "@minutesAgo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "hoursAgo": "منذ {p1} ساعة",
+  "@hoursAgo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "yesterday": "أمس",
+  "daysAgo": "منذ {p1} يوم",
+  "@daysAgo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "fileSizeIsLargerThan": "حجم الملف أكبر من 5 ميجابايت",
+  "imageSizeIsLargerThan": "حجم الصورة أكبر من 5 ميجابايت",
+  "couldNotPickTheImage": "تعذّر اختيار الصورة",
+  "couldNotPickTheFile": "تعذّر اختيار الملف",
+  "couldNotLoadTheNotifications": "تعذّر تحميل التنبيهات",
+  "allNotificationsMarkedAsRead": "تم تحديد كل التنبيهات كمقروءة",
+  "actionDone": "تم تنفيذ الإجراء",
+  "offerDeclined": "تم رفض العرض",
+  "offerDeclinedAndPassedTo": "تم رفض العرض وتحويله للي بعده",
+  "thisAccountIsNotAuthorized": "هذا الحساب غير مصرّح له بدخول لوحة الأدمن.",
+  "couldNotSignInPlease": "تعذّر تسجيل الدخول. حاول مرة أخرى.",
+  "checkYourInternetConnectionAnd": "تحقق من الاتصال بالإنترنت وحاول مرة أخرى.",
+  "tooManyAttemptsWaitA": "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
+  "enterAValidEmailAddress": "اكتب بريدًا إلكترونيًا صحيحًا.",
+  "theEmailOrPasswordIs": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "couldNotVerifyAdminPermission": "تعذّر التحقق من صلاحية الأدمن. حاول مرة أخرى.",
+  "signOutDidNotComplete": "لم يكتمل تسجيل الخروج، والحساب ما زال مسجّلًا على هذا المتصفح. اضغط «إعادة محاولة تسجيل الخروج».",
+  "couldNotLoadTheRequests2": "تعذّر تحميل الطلبات. حاول مرة أخرى.",
+  "theDoctorWasApproved": "تمت الموافقة على الدكتور.",
+  "approvalFailedPleaseTryAgain": "لم تتم الموافقة. حاول مرة أخرى.",
+  "theRejectionReasonMustBe": "يجب أن يكون سبب الرفض أقل من 300 حرف.",
+  "theRequestWasRejectedAnd": "تم رفض الطلب وحفظ السبب.",
+  "rejectionFailedPleaseTryAgain": "لم يتم الرفض. حاول مرة أخرى.",
+  "theSuspensionReasonMustBe": "يجب أن يكون سبب الإيقاف أقل من 300 حرف.",
+  "theDoctorAccountWasSuspended": "تم إيقاف حساب الدكتور.",
+  "suspensionFailedPleaseTryAgain": "لم يتم الإيقاف. حاول مرة أخرى.",
+  "theDoctorWasReactivated": "تمت إعادة تفعيل الدكتور.",
+  "adminSignIn": "تسجيل دخول الأدمن",
+  "enterTheEmailAndPassword": "اكتب البريد وكلمة المرور",
+  "signIn": "دخول",
+  "retrySignOut": "إعادة محاولة تسجيل الخروج",
+  "registrationNumber": "رقم القيد",
+  "syndicateCard2": "كارنيه النقابة",
+  "suspensionReason": "سبب الإيقاف",
+  "rejectionReason": "سبب الرفض",
+  "suspensionReasonRequired": "سبب الإيقاف (مطلوب)",
+  "rejectionReasonRequired": "سبب الرفض (مطلوب)",
+  "writeTheReasonForSuspending": "اكتب سبب إيقاف الحساب، وسيظهر للدكتور",
+  "writeWhatTheDoctorNeeds": "اكتب ما يحتاج الدكتور إلى تصحيحه",
+  "pleaseWriteTheReasonFirst": "يُرجى كتابة السبب أولًا.",
+  "confirmSuspension": "تأكيد الإيقاف",
+  "confirmRejection": "تأكيد الرفض",
+  "suspendAccount": "إيقاف الحساب",
+  "reactivate": "إعادة التفعيل",
+  "reject": "رفض",
+  "approveAfterReview": "الموافقة بعد المراجعة",
+  "approve": "موافقة",
+  "notProvided": "غير مذكور",
+  "noCardImageToShow": "لا توجد صورة كارنيه لعرضها",
+  "couldNotShowTheCard": "تعذّر عرض صورة الكارنيه",
+  "loadingTheImage": "جارٍ تحميل الصورة...",
+  "tapToZoom": "اضغط للتكبير",
+  "couldNotShowTheImage": "تعذّر عرض الصورة",
+  "underReview": "قيد المراجعة",
+  "approved": "المقبولون",
+  "suspended": "الموقوفون",
+  "rejected": "المرفوضون",
+  "doctorRequests": "طلبات الأطباء",
+  "couldNotLoadTheRequests3": "تعذّر تحميل الطلبات.",
+  "searchByNameEmailOr": "ابحث بالاسم أو البريد الإلكتروني أو التخصص",
+  "clearSearch": "مسح البحث",
+  "filterBySpecialty": "تصفية حسب التخصص",
+  "clearFilter": "مسح التصفية",
+  "results": "{p1} نتيجة",
+  "@results": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRequestsUnderReview": "لا توجد طلبات قيد المراجعة.",
+  "noApprovedDoctorsYet": "لا يوجد أطباء مقبولون بعد.",
+  "noSuspendedDoctors": "لا يوجد أطباء موقوفون.",
+  "noRejectedRequests": "لا توجد طلبات مرفوضة.",
+  "noResultsMatchTheSearch": "لا توجد نتائج مطابقة للبحث.",
+  "specialtyNotProvided": "التخصص غير مذكور",
+  "approved2": "مقبول",
+  "rejected2": "مرفوض",
+  "suspended2": "موقوف",
+  "all": "الكل",
+  "appointments": "المواعيد",
+  "paymobPayments": "مدفوعات Paymob",
+  "arrivals": "الوصول",
+  "clinicAndAssistantNotifications": "تنبيهات العيادة والمساعد",
+  "youHaveNewNotifications": "لديك {p1} تنبيهات جديدة",
+  "@youHaveNewNotifications": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noNewNotifications": "لا توجد تنبيهات جديدة",
+  "markAllAsRead": "تحديد الكل كمقروء",
+  "noNotificationsHere": "لا توجد تنبيهات هنا",
+  "weWillTellYouAs": "سنخبرك فور وصول أي جديد.",
+  "doctorNotifications": "تنبيهات الطبيب",
+  "noNotificationsRightNow": "لا توجد تنبيهات حاليًا",
+  "alertsAndNotifications": "التنبيهات والإشعارات",
+  "unreadNotifications": "{p1} تنبيهات غير مقروءة",
+  "@unreadNotifications": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitlist": "قائمة الانتظار",
+  "ePrescription": "الروشتة الإلكترونية",
+  "thePrescriptionIsNotAvailable": "الروشتة لسه مش متاحة على جهازك. اتأكد إن النت شغال واضغط إعادة المحاولة.",
+  "noMedicinesWereAdded": "لم تتم إضافة أدوية.",
+  "ePrescription2": "روشتة إلكترونية",
+  "showPassword": "إظهار كلمة المرور",
+  "hidePassword": "إخفاء كلمة المرور",
+  "reviews": "⭐ {p1} ({p2} تقييم)",
+  "@reviews": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitMinutes": "🕒 انتظار {p1} دقيقة",
+  "@waitMinutes": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "done3": "تمت الخدمة ✅",
+  "insideNow": "بالداخل الآن 🩺",
+  "nextPatient2": "المريض التالي ⏳",
+  "absent": "غائب",
+  "waiting2": "في الانتظار",
+  "you": "أنت",
+  "sentOn": "تم الإرسال",
+  "prioritySuffix": " · أولوية ⚠️"
 }

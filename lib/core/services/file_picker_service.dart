@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/localization/locale_cubit.dart';
 
 class PickedFileResult {
   const PickedFileResult({this.file, this.error});
@@ -47,7 +48,7 @@ class FilePickerService {
 
   Future<PickedFileResult> _check(File f) async {
     if (await f.length() > maxBytes) {
-      return const PickedFileResult(error: 'حجم الملف أكبر من 5 ميجابايت');
+      return PickedFileResult(error: LocaleCubit.strings.fileSizeIsLargerThan);
     }
     return PickedFileResult(file: f);
   }
@@ -67,11 +68,11 @@ class FilePickerService {
       if (x == null) return const PickedBytesResult();
       final bytes = await x.readAsBytes();
       if (bytes.length > maxBytes) {
-        return const PickedBytesResult(error: 'حجم الصورة أكبر من 5 ميجابايت');
+        return PickedBytesResult(error: LocaleCubit.strings.imageSizeIsLargerThan);
       }
       return PickedBytesResult(bytes: bytes, name: x.name, size: bytes.length);
     } catch (_) {
-      return const PickedBytesResult(error: 'تعذّر اختيار الصورة');
+      return PickedBytesResult(error: LocaleCubit.strings.couldNotPickTheImage);
     }
   }
 
@@ -86,11 +87,11 @@ class FilePickerService {
       final f = r?.files.single;
       if (f == null) return const PickedBytesResult();
       if (f.size > maxBytes) {
-        return const PickedBytesResult(error: 'حجم الملف أكبر من 5 ميجابايت');
+        return PickedBytesResult(error: LocaleCubit.strings.fileSizeIsLargerThan);
       }
       return PickedBytesResult(name: f.name, size: f.size);
     } catch (_) {
-      return const PickedBytesResult(error: 'تعذّر اختيار الملف');
+      return PickedBytesResult(error: LocaleCubit.strings.couldNotPickTheFile);
     }
   }
 }

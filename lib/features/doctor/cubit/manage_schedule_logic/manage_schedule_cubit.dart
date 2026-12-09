@@ -8,6 +8,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/doctor_publish_model.dart';
 import '../../models/manage_schedule/schedule_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 part 'manage_schedule_state.dart';
 
@@ -41,7 +42,7 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
       emit(state.copyWith(
           status: ScheduleStatus.ready, saved: schedule, draft: schedule));
     } catch (_) {
-      _say('تعذّر تحميل الجدول', status: ScheduleStatus.failure);
+      _say(LocaleCubit.strings.couldNotLoadTheSchedule, status: ScheduleStatus.failure);
     }
   }
 
@@ -88,7 +89,7 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
           for (final d in s.days)
             d.open ? d.copyWith(start: source.start, end: source.end) : d,
         ]));
-    _say('تم تطبيق ساعات ${source.name} على كل الأيام المفتوحة.');
+    _say(LocaleCubit.strings.hoursAppliedToAllOpen(source.name));
   }
 
   /// Returns false when the date already exists.
@@ -96,7 +97,7 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
     final draft = state.draft;
     if (draft == null) return false;
     if (draft.vacations.any((v) => v.sameDay(date))) {
-      _say('التاريخ ده مضاف بالفعل.');
+      _say(LocaleCubit.strings.thisDateIsAlreadyAdded);
       return false;
     }
     final clean = title.trim();
@@ -110,7 +111,7 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
     emit(state.copyWith(
         draft: draft.copyWith(
             vacations: list, nextVacationId: draft.nextVacationId + 1)));
-    _say('تمت إضافة الإجازة.');
+    _say('إجازة'Added);
     return true;
   }
 
@@ -124,7 +125,7 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
     emit(state.copyWith(
         draft: ScheduleModel.defaults(
             vacations: draft.vacations, nextVacationId: draft.nextVacationId)));
-    _say('تمت إعادة الإعدادات الافتراضية.');
+    _say(LocaleCubit.strings.defaultSettingsRestored);
   }
 
   // ── Save ────────────────────────────────────────────────────────────────
@@ -132,20 +133,20 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
     final draft = state.draft;
     if (draft == null || state.saving) return;
     if (draft.errors > 0) {
-      _say('راجعي الحقول المحددة قبل الحفظ.');
+      _say(LocaleCubit.strings.checkTheHighlightedFieldsBefore);
       return;
     }
     emit(state.copyWith(saving: true));
     try {
       await _box.put(_key, draft.toMap());
       emit(state.copyWith(saved: draft, saving: false));
-      _say('تم حفظ وتحديث جدول العمل.', success: true);
+      _say(LocaleCubit.strings.workScheduleSavedAndUpdated, success: true);
       // نشر الجدول الجديد (أيام الشغل والمواعيد والإجازات) على Firestore
       // عشان شاشة الحجز عند المريض تعرض المواعيد الحقيقية. فشل النشر صامت.
       unawaited(DoctorPublishModel.publish());
     } catch (_) {
       emit(state.copyWith(saving: false));
-      _say('تعذّر حفظ الجدول');
+      _say(LocaleCubit.strings.couldNotSaveTheSchedule);
     }
   }
 

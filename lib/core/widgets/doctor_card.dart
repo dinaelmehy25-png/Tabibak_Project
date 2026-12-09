@@ -5,6 +5,7 @@ import 'avatar.dart';
 import 'custom_button.dart';
 import 'section_card.dart';
 import 'status_badge.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Doctor row used in the directory, home "top doctors" and search results.
 class DoctorCard extends StatelessWidget {
@@ -57,10 +58,10 @@ class DoctorCard extends StatelessWidget {
           ]),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 6, children: [
-            StatusBadge('⭐ $rating ($reviewsCount تقييم)'),
+            StatusBadge(AppLocalizations.of(context)!.reviews(rating, reviewsCount)),
             if (waitMinutes != null)
-              StatusBadge('🕒 انتظار $waitMinutes دقيقة', tone: BadgeTone.secondary),
-            StatusBadge('الكشف: $price ج.م', tone: BadgeTone.secondary),
+              StatusBadge(AppLocalizations.of(context)!.waitMinutes(waitMinutes), tone: BadgeTone.secondary),
+            StatusBadge(AppLocalizations.of(context)!.feeEgp(price), tone: BadgeTone.secondary),
           ]),
           if (location != null) ...[
             const SizedBox(height: 8),
@@ -70,7 +71,7 @@ class DoctorCard extends StatelessWidget {
           Row(children: [
             Expanded(
               child: CustomButton(
-                label: 'التفاصيل',
+                label: AppLocalizations.of(context)!.details,
                 variant: ButtonVariant.outline,
                 height: 44,
                 onPressed: onDetails,
@@ -78,7 +79,7 @@ class DoctorCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: CustomButton(label: 'احجز الآن', height: 44, onPressed: onBook),
+              child: CustomButton(label: AppLocalizations.of(context)!.bookNow, height: 44, onPressed: onBook),
             ),
           ]),
         ],

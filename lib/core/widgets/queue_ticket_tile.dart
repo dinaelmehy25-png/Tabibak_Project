@@ -4,6 +4,7 @@ import '../constants/app_colors.dart';
 import '../models/queue_ticket_model.dart';
 import '../theme/text_styles.dart';
 import 'status_badge.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Row used in the patient tracker timeline and the assistant waiting list.
 class QueueTicketTile extends StatelessWidget {
@@ -21,11 +22,11 @@ class QueueTicketTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, tone) = switch (ticket.state) {
-      TicketState.done => ('تمت الخدمة ✅', BadgeTone.muted),
-      TicketState.inside => ('بالداخل الآن 🩺', BadgeTone.primary),
-      TicketState.next => ('المريض التالي ⏳', BadgeTone.secondary),
-      TicketState.absent => ('غائب', BadgeTone.danger),
-      TicketState.waiting => ('في الانتظار', BadgeTone.muted),
+      TicketState.done => (AppLocalizations.of(context)!.done3, BadgeTone.muted),
+      TicketState.inside => (AppLocalizations.of(context)!.insideNow, BadgeTone.primary),
+      TicketState.next => (AppLocalizations.of(context)!.nextPatient2, BadgeTone.secondary),
+      TicketState.absent => (AppLocalizations.of(context)!.absent, BadgeTone.danger),
+      TicketState.waiting => (AppLocalizations.of(context)!.waiting2, BadgeTone.muted),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -53,7 +54,7 @@ class QueueTicketTile extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(isMe ? 'أنت' : ticket.patientName,
+            child: Text(isMe ? AppLocalizations.of(context)!.you : ticket.patientName,
                 style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
           ),
           StatusBadge(label, tone: tone),

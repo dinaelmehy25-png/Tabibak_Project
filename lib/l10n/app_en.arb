@@ -182,5 +182,1415 @@
   "enterValidPrice": "Enter a valid price",
   "enterValidNumber": "Enter a valid number",
   "enterLicense": "Please enter the license number",
-  "enterValidLicense": "Enter a valid license number"
+  "enterValidLicense": "Enter a valid license number",
+  "chooseASuitableDay": "Choose a suitable day",
+  "visitType": "Visit type",
+  "theClinicIsTemporarilyClosed": "The clinic is temporarily closed. Booking will reopen when the doctor reopens it",
+  "bookANewAppointment": "Book a new appointment",
+  "noAppointmentsAvailableToBook": "No appointments available to book",
+  "theDoctorHasNotPublished": "The doctor has not published a schedule yet. Try again later.",
+  "availableTimes": "Available times",
+  "noTimesAvailableOnThis": "No times available on this day",
+  "pickAnotherDayOrCheck": "Pick another day or check the doctor's schedule.",
+  "available": "Available",
+  "selected": "Selected",
+  "booked": "Booked",
+  "clinicTemporarilyClosed": "Clinic temporarily closed",
+  "theDoctorHasTemporarilyClosed": "The doctor has temporarily closed booking, so new bookings and joining the waitlist are unavailable right now. Your confirmed appointments stay as they are, and the current waitlist is not affected.",
+  "isTheTimeYouWant": "Is the time you want full? Join the smart waitlist",
+  "weWillSendYouAn": "We will send you an instant notification as soon as any patient cancels, to confirm your spot automatically.",
+  "youJoinedTheSmartWaitlist": "You joined the smart waitlist and it was saved in My appointments",
+  "joinTheSmartWaitlist": "Join the smart waitlist",
+  "clinicVisit": "Clinic visit",
+  "payOnline": "Pay online",
+  "payAtTheClinic": "Pay at the clinic",
+  "selectedTime": "Selected time",
+  "notSelectedYet": "Not selected yet",
+  "total": "Total",
+  "egp": "{p1} EGP",
+  "@egp": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "theBookingRequestWasSent": "The booking request was sent to the clinic, and you will get a confirmation notification",
+  "thisTimeHasPassedChoose": "This time has passed, choose another time",
+  "chooseATimeToContinue": "Choose a time to continue",
+  "confirmBooking": "Confirm booking",
+  "confirmBookingAndGoTo": "Confirm booking and go to payment",
+  "viewMyAppointments": "View my appointments",
+  "anErrorOccurred": "An error occurred",
+  "doctorProfile": "Doctor profile",
+  "consultationFee": "Consultation fee",
+  "arriveBeforeTheAppointment": "Arrive before the appointment",
+  "s15Minutes": "15 minutes",
+  "experience": "Experience",
+  "years": "{p1}+ years",
+  "@years": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "patients": "Patients",
+  "patients2": "{p1}+ patients",
+  "@patients2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "aboutTheDoctor": "About the doctor",
+  "addressAndClinic": "Address and clinic",
+  "doctorBio": "Doctor bio",
+  "servicesOffered": "Services offered",
+  "clinicAddress": "Clinic address",
+  "workingHours": "Working hours",
+  "visit": " / visit",
+  "bookAVisitNow": "📅 Book a visit now",
+  "governorate": "Governorate",
+  "allGovernorates": "All governorates",
+  "allSpecialties": "All specialties",
+  "doctorsAndClinicsDirectory": "Doctors and clinics directory",
+  "anUnexpectedErrorOccurred": "An unexpected error occurred",
+  "foundDoctors": "Found {p1} doctors",
+  "@foundDoctors": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchByDoctorHospitalOr": "Search by doctor, hospital, or area...",
+  "expectedWaitMinutes": "Expected wait: {p1} minutes",
+  "@expectedWaitMinutes": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "nearYou": "(near you)",
+  "km": "({p1} km)",
+  "@km": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "feeEgp": "Fee: {p1} EGP",
+  "@feeEgp": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "details": "Details",
+  "bookNow": "Book now",
+  "noMatchingResultsTryChanging": "No matching results, try changing the filters",
+  "couldNotDisplayTheFile": "Could not display the file",
+  "illustrativeDocumentPreview": "Illustrative document preview",
+  "close": "Close",
+  "liveUpdate": "Live update",
+  "yourNumber": "Your number",
+  "nowServing": "Now serving: {p1}",
+  "@nowServing": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitingRoomOrder": "Waiting room order",
+  "upcomingAppointments": "Upcoming appointments",
+  "activeWaitlist": "Active waitlist",
+  "pastCancelledAppointments": "Past / cancelled appointments",
+  "upcomingAppointments2": "Upcoming appointments ({p1})",
+  "@upcomingAppointments2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "activeWaitlist2": "Active waitlist ({p1})",
+  "@activeWaitlist2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "pastCancelledAppointments2": "Past / cancelled appointments ({p1})",
+  "@pastCancelledAppointments2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noUpcomingAppointments": "No upcoming appointments",
+  "bookYourFirstVisitWith": "Book your first visit with the best doctors near you.",
+  "noActiveWaitlists": "No active waitlists",
+  "whenADoctorSTimes": "When a doctor's times are full, join the waitlist and we will tell you as soon as a time opens.",
+  "weWillNotifyYouAs": "We will notify you as soon as a time opens, and you have 10 minutes to confirm before it goes to the next patient.",
+  "noPastOrCancelledAppointments": "No past or cancelled appointments",
+  "allYourPastAndCancelled": "All your past and cancelled appointments will appear here.",
+  "requestedDate": "Requested date",
+  "status": "Status",
+  "bookAndPayNow": "Book and pay now",
+  "leaveTheWaitlist": "Leave the waitlist",
+  "noTimeIsAvailableRight": "No time is available right now, we will keep you posted as soon as one opens",
+  "leaveTheWaitlist2": "Leave the waitlist?",
+  "youWillLoseYourCurrent": "You will lose your current place in the list.",
+  "back": "Back",
+  "confirm": "Confirm",
+  "myAppointmentsAndWaitlist": "My appointments and waitlist",
+  "cancelAppointment": "Cancel appointment",
+  "doYouWantToCancel": "Do you want to cancel your appointment with {p1}?",
+  "@doYouWantToCancel": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "medicalSpecialties": "Medical specialties",
+  "topRatedDoctors": "Top rated doctors",
+  "noMatchingDoctors": "No matching doctors",
+  "welcome": "Welcome 👋",
+  "welcome2": "Welcome, {p1} 👋",
+  "@welcome2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "howAreYouFeelingToday": "How are you feeling today?",
+  "notifications": "Notifications",
+  "searchForADoctorSpecialty": "Search for a doctor, specialty, or clinic...",
+  "filter": "Filter",
+  "bookYourVisitOnlineEasily": "Book your visit online easily 🩺",
+  "moreThan5000DoctorsAcross": "More than 5000 doctors across Egypt",
+  "bookYourVisitEasily": "Book your visit easily 🩺",
+  "chooseYourDoctorAndTime": "Choose your doctor and time from the app in minutes",
+  "trackingYourHealthIsEasier": "Tracking your health is easier 🧪",
+  "keepYourTestsAndScans": "Keep your tests and scans in your medical record",
+  "viewAll": "View all ›",
+  "str": "{p1}, {p2}",
+  "@str": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "bookAnAppointment": "Book an appointment",
+  "medicalRecordAndTests": "Medical record and tests",
+  "search": "Search",
+  "searchForADocument": "Search for a document...",
+  "savedDocuments": "Saved documents ({p1})",
+  "@savedDocuments": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noDocuments": "No documents",
+  "deleteTheDocument": "Delete the document?",
+  "willBePermanentlyDeletedFrom": "\"{p1}\" will be permanently deleted from your medical record.",
+  "@willBePermanentlyDeletedFrom": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "documentDeleted": "Document deleted",
+  "theFileNoLongerExists": "The file no longer exists on the device",
+  "sharingStopped": "Sharing stopped",
+  "documentSharedWith": "Document shared with {p1}",
+  "@documentSharedWith": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "shareDocument": "Share document",
+  "chooseTheDoctorAllowedTo": "Choose the doctor allowed to view the file.",
+  "noDoctorsAreAvailableTo": "No doctors are available to share with right now.",
+  "stopSharing": "Stop sharing",
+  "uploadingTheFile": "Uploading the file...",
+  "tapHereToUploadA": "Tap here to upload a new test or scan",
+  "supportsPdfPngJpgFiles": "Supports PDF, PNG, JPG files up to 5 MB",
+  "takeAPhotoWithThe": "📷 Take a photo with the camera",
+  "chooseAFileFromThe": "📁 Choose a file from the device",
+  "previewDocument": "Preview document 👁️",
+  "sharedWith": "Shared with {p1}",
+  "@sharedWith": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "notSharedYet": "Not shared yet",
+  "allYourMedicalFilesAre": "All your medical files are encrypted and fully protected, and only authorized doctors can view them during the visit",
+  "home": "Home",
+  "myAppointments": "My appointments",
+  "medicalRecord": "Medical record",
+  "account": "Account",
+  "yearsOld": "{p1} {p2} {p3} ({p4} years old)",
+  "@yearsOld": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      },
+      "p4": {
+        "type": "Object"
+      }
+    }
+  },
+  "signedOut": "Signed out",
+  "anErrorOccurredWhileLoading": "An error occurred while loading data",
+  "saveOrCancelTheCurrent": "Save or cancel the current edit first",
+  "changesSaved": "Changes saved ✓",
+  "profile": "Profile",
+  "personalInformation": "Personal information",
+  "medicalInformation": "Medical information",
+  "settings": "Settings",
+  "tabibakVersion100": "Tabibak · Version 1.0.0",
+  "editProfilePhoto": "Edit profile photo",
+  "takeAPhotoWithThe2": "Take a photo with the camera",
+  "chooseFromGallery": "Choose from gallery",
+  "deletePhoto": "Delete photo",
+  "photoDeleted": "Photo deleted",
+  "editing": "Editing",
+  "edit": "Edit",
+  "fullName": "Full name",
+  "mobileNumber": "Mobile number",
+  "cannotBeEdited": "(cannot be edited)",
+  "dateOfBirth": "Date of birth",
+  "governorateCity": "Governorate / city",
+  "bloodType": "Blood type",
+  "cm": "{p1} cm",
+  "@cm": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "height": "Height",
+  "kg": "{p1} kg",
+  "@kg": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "weight": "Weight",
+  "chronicConditions": "Chronic conditions",
+  "noChronicConditions": "No chronic conditions",
+  "signOut": "Sign out?",
+  "youWillNeedToSign": "You will need to sign in again to see your appointments and medical record.",
+  "signOut2": "Sign out",
+  "language": "Language",
+  "saveChanges": "Save changes",
+  "done": "Done",
+  "heightFrom50To250": "Height from 50 to 250 cm",
+  "weightFrom2To300": "Weight from 2 to 300 kg",
+  "thisConditionIsAlreadyAdded": "This condition is already added",
+  "completeBloodTypeHeightAnd": "Complete blood type, height, and weight",
+  "chooseBloodType": "Choose blood type",
+  "cm2": "cm",
+  "kg2": "kg",
+  "addAChronicCondition": "Add a chronic condition",
+  "exampleDiabetes": "Example: diabetes",
+  "add": "Add",
+  "save": "Save",
+  "s256BitEncrypted": "256-bit encrypted",
+  "completeSecurePaymentViaPaymob": "Complete secure payment via Paymob",
+  "cancelThePayment": "Cancel the payment?",
+  "yourTimeWillBeHeld": "Your time will be held for only 10 minutes before it is released to another patient.",
+  "continuePayment": "Continue payment",
+  "yesCancel": "Yes, cancel",
+  "at": "{p1} - at {p2}",
+  "@at": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "consultationFee2": "Consultation fee",
+  "electronicServiceFee": "Electronic service fee",
+  "totalDue": "Total due",
+  "debitCreditCards": "Debit / credit cards",
+  "eWallets": "E-wallets",
+  "allFinancialTransactionsAreFully": "All financial transactions are fully secure through the Paymob gateway approved by the Central Bank of Egypt",
+  "thisIsADemoDesign": "This is a demo design — do not enter real card details.",
+  "pleaseCheckTheEntriesIn": "Please check the entries in the highlighted fields",
+  "payEgpNow": "Pay {p1} EGP now",
+  "@payEgpNow": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "cancelAndReturnToAppointments": "✕ Cancel and return to appointments",
+  "embeddedPaymentFormPaymob": "Embedded payment form (Paymob)",
+  "cardholderName": "Cardholder name",
+  "cardholderNameIsRequired": "Cardholder name is required",
+  "cardNumber": "Card number",
+  "cardNumberIsRequired": "Card number is required",
+  "cardNumberMustBe16": "Card number must be 16 digits",
+  "expiryDateMmYy": "Expiry date (MM/YY)",
+  "invalidDate": "Invalid date",
+  "securityCodeCvv": "Security code CVV",
+  "invalidCode": "Invalid code",
+  "saveCardDetailsForLater": "Save card details for later",
+  "vodafoneCashWalletNumber010": "Vodafone Cash wallet number (010)",
+  "instapayAddressOrNumberIpa": "InstaPay address or number (IPA)",
+  "orangeCashWalletNumber012": "Orange Cash wallet number (012)",
+  "etisalatCashWalletNumber011": "Etisalat Cash wallet number (011)",
+  "vodafoneCash": "Vodafone Cash",
+  "instapay": "InstaPay",
+  "orangeCash": "Orange Cash",
+  "etisalatCash": "Etisalat Cash",
+  "mobileWalletNumber": "Mobile wallet number",
+  "pleaseEnterTheRequiredDetails": "Please enter the required details",
+  "pleaseEnterAValidVodafone": "Please enter a valid Vodafone number starting with 010 and 11 digits long",
+  "pleaseEnterAValidOrange": "Please enter a valid Orange number starting with 012 and 11 digits long",
+  "pleaseEnterAValidEtisalat": "Please enter a valid Etisalat number starting with 011 and 11 digits long",
+  "pleaseEnterAValidInstapay": "Please enter a valid InstaPay address or phone number",
+  "youWillGetAMessage": "You will get a message on your wallet to confirm the transaction with your PIN.",
+  "paymentSuccessful": "Payment successful",
+  "yourBookingWithOnIs": "Your booking with {p1} on {p2} - {p3} is confirmed.",
+  "@yourBookingWithOnIs": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      }
+    }
+  },
+  "securePaymobPaymentGateway": "Secure Paymob payment gateway",
+  "completingTheTransactionViaPaymob": "Completing the transaction via Paymob...",
+  "reviewTheBookingDetailsBefore": "Review the booking details before confirming the demo payment",
+  "doctor": "Doctor",
+  "appointment": "Appointment",
+  "confirmDemoPayment": "Confirm demo payment",
+  "thisIsADemoDesign2": "This is a demo design — no real money will be charged.",
+  "yourAppointmentWithWasCancelled": "Your appointment with {p1} was cancelled and moved to past/cancelled appointments",
+  "@yourAppointmentWithWasCancelled": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "youLeftTheWaitlistOf": "You left the waitlist of {p1}",
+  "@youLeftTheWaitlistOf": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "liveQueueTracking": "Live queue tracking",
+  "thisDoctorIsNotAvailable": "This doctor is not available right now",
+  "anErrorOccurredWhileLoading2": "An error occurred while loading the page",
+  "couldNotLoadDoctors": "Could not load doctors",
+  "couldNotLoadTheProfile": "Could not load the profile",
+  "photoUpdated": "Photo updated",
+  "couldNotPickThePhoto": "Could not pick the photo",
+  "youCannotCancelAnAppointment": "You cannot cancel an appointment less than two hours before it",
+  "couldNotLoadTheSession": "Could not load the session data",
+  "medicinesAddedToTheCurrent": "Medicines added to the current prescription",
+  "couldNotLoadTheDashboard": "Could not load the dashboard",
+  "theClinicIsNowOpen": "The clinic is now open for bookings",
+  "newBookingsAreNowClosed": "New bookings are now closed",
+  "couldNotLoadTheMedical": "Could not load the medical record",
+  "notesSaved": "Notes saved",
+  "couldNotSaveTheNotes": "Could not save the notes",
+  "couldNotLoadThePrescription": "Could not load the prescription",
+  "addAtLeastOneMedicine": "Add at least one medicine",
+  "prescriptionSavedAndSentTo": "Prescription saved and sent to patient {p1}",
+  "@prescriptionSavedAndSentTo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotSaveThePrescription": "Could not save the prescription",
+  "couldNotLoadTheData": "Could not load the data",
+  "noChangesToSave": "No changes to save",
+  "changesSaved2": "Changes saved",
+  "couldNotSaveTheChanges": "Could not save the changes",
+  "changesCancelled": "Changes cancelled",
+  "couldNotLoadTheSchedule": "Could not load the schedule",
+  "hoursAppliedToAllOpen": "{p1} hours applied to all open days.",
+  "@hoursAppliedToAllOpen": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisDateIsAlreadyAdded": "This date is already added.",
+  "dayOffAdded": "Day off added.",
+  "defaultSettingsRestored": "Default settings restored.",
+  "checkTheHighlightedFieldsBefore": "Check the highlighted fields before saving.",
+  "workScheduleSavedAndUpdated": "Work schedule saved and updated.",
+  "couldNotSaveTheSchedule": "Could not save the schedule",
+  "couldNotLoadTheMedicine": "Could not load the medicine database",
+  "noPatientIsInThe": "No patient is in the consultation right now",
+  "thePatientWillAppearHere": "The patient will appear here as soon as the assistant sends them in.",
+  "refresh": "Refresh",
+  "lastPrescriptionIssuedToThe": "Last prescription issued to the patient",
+  "currentConsultationSession": "Current consultation session",
+  "sessionTimeMinutes": "●  Session time: {p1} minutes",
+  "@sessionTimeMinutes": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "yearsOld2": "{p1} years old",
+  "@yearsOld2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "openMedicalRecordAndScans": "Open medical record and scans",
+  "writeAnEPrescription": "Write an e-prescription",
+  "addMedicinesDosesAndRequired": "Add medicines, doses, and required tests",
+  "createANewPrescription": "Create a new prescription",
+  "addedToThePrescription": "Added to the prescription",
+  "repeatThePreviousPrescription": "Repeat the previous prescription",
+  "referForFollowUpRequest": "Refer for follow-up / request tests",
+  "goToTestRequestsFollow": "Go to test requests / follow-up",
+  "endSessionAndCallThe": "End session and call the next patient",
+  "endTheSessionOf": "End the session of {p1}?",
+  "@endTheSessionOf": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "theNotesWillBeSaved": "The notes will be saved and the next patient in the queue will be called.",
+  "confirmEnding": "Confirm ending",
+  "callingTheNextPatientNumber": " Calling the next patient: {p1} (number {p2})",
+  "@callingTheNextPatientNumber": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "sessionEnded": "Session ended",
+  "sessionTimeMinutes2": "Session time {p1} minutes.{p2}",
+  "@sessionTimeMinutes2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "startTheNextPatientS": "Start the next patient's session",
+  "showTheSessionAgain": "Show the session again",
+  "todayAtAGlance": "Today at a glance",
+  "todaySCases": "Today's cases",
+  "cases": "cases",
+  "seenWaiting": "{p1} seen • {p2} waiting",
+  "@seenWaiting": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "todaySCollection": "Today's collection",
+  "egp2": "EGP",
+  "cashAndOnline": "Cash and online",
+  "thisWeekSCollection": "This week's collection",
+  "last7Days": "Last 7 days",
+  "quickActions": "Quick actions",
+  "startANewConsultation": "Start a new consultation",
+  "startWithTheNextCase": "Start with the next case in the queue",
+  "inviteAnAssistant": "Invite an assistant",
+  "sendAnInvitationToTheir": "Send an invitation to their email",
+  "medicineGuide": "Medicine guide",
+  "searchByNameOrIngredient": "Search by name or ingredient",
+  "todaySAppointments": "Today's appointments",
+  "clinicOpen": "Clinic open 🟢",
+  "clinicClosed": "Clinic closed 🔴",
+  "acceptingPatientsAndBookingsNow": "Accepting patients and bookings now",
+  "newBookingsAreTemporarilyPaused": "New bookings are temporarily paused",
+  "clinicClosed2": "{p1}: clinic closed",
+  "@clinicClosed2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "fromTo": "{p1}: from {p2} to {p3}",
+  "@fromTo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      }
+    }
+  },
+  "workingHours2": "Working hours",
+  "sent": "Sent",
+  "enterTheAssistantSEmail": "Enter the assistant's email. When they register with the same email as an assistant, they will be linked to you automatically.",
+  "sending": "Sending...",
+  "sendInvitation": "Send invitation",
+  "pendingInvitations": "Pending invitations",
+  "cancelInvitation": "Cancel invitation",
+  "linkedAssistants": "Linked assistants",
+  "unlink": "Unlink",
+  "schedule": "Schedule",
+  "myAccount": "My account",
+  "createAnEPrescription": "Create an e-prescription",
+  "previewPrescription": "Preview prescription",
+  "diagnosis": "Diagnosis: ",
+  "selectedMedicines": "Selected medicines ({p1})",
+  "@selectedMedicines": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "medicineCatalog": "Medicine catalog",
+  "noMedicinesInThePrescription": "No medicines in the prescription",
+  "addAMedicineOrSearch": "Add a medicine or search the medicine catalog.",
+  "addAnotherMedicine": "Add another medicine",
+  "medicineName": "Medicine name",
+  "deleteMedicine": "Delete medicine",
+  "timesPerDay": "Times per day",
+  "treatmentDuration": "Treatment duration",
+  "instructionsWithFood": "Instructions with food",
+  "notes": "Notes",
+  "requiredTestsAndScansOptional": "Required tests and scans (optional)",
+  "selected2": "{p1} selected",
+  "@selected2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "enterAnotherTestOrScan": "Enter another test or scan name",
+  "doctorSInstructions": "Doctor's instructions",
+  "writeAdviceAndInstructionsFor": "Write advice and instructions for the patient...",
+  "digitalSignature": "Digital signature",
+  "theStampAndSignatureAppear": "The stamp and signature appear on the prescription automatically when saved and sent.",
+  "previewPrescriptionLayout": "Preview prescription layout",
+  "prescriptionSavedForPatient": "Prescription saved for patient {p1}",
+  "@prescriptionSavedForPatient": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "saveAndSendThePrescription": "Save and send the prescription to the patient",
+  "age2": "Age",
+  "date": "Date",
+  "diagnosis2": "Diagnosis",
+  "noMedicinesAddedYet": "No medicines added yet.",
+  "note": "Note: {p1}",
+  "@note": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "requiredTestsAndScans": "Required tests and scans",
+  "saved": "Saved",
+  "previewOnlyNotSavedYet": "Preview only, not saved yet",
+  "okBackToEditing": "OK, back to editing",
+  "pleaseCorrectTheHighlightedFields": "Please correct the highlighted fields",
+  "profilePhoto": "Profile photo",
+  "basicInformation": "Basic information",
+  "fullName2": "Full name",
+  "phoneNumber": "Phone number",
+  "nationalId": "National ID",
+  "qualificationsAndDegree": "Qualifications and degree",
+  "mainSpecialty": "Main specialty",
+  "practiceLicenseNumber": "Practice license number",
+  "writeAboutYourExperienceCareer": "Write about your experience, career, and main achievements...",
+  "pricingAndAddress": "Pricing and address",
+  "consultationFollowUpPrice": "Consultation / follow-up price",
+  "enterTheFollowUpPrice": "Enter the follow-up price",
+  "editPersonalAndProfessionalInformation": "Edit personal and professional information",
+  "saving": "Saving...",
+  "save2": "Save 💾",
+  "changeProfilePhoto": "Change profile photo",
+  "aFormalPhotoInMedical": "A formal photo in medical attire is preferred, 5 MB max",
+  "subSpecialties": "Sub-specialties",
+  "cancelChanges": "Cancel changes",
+  "saveChangesAndRepublish": "Save changes and republish",
+  "addASubSpecialty": "Add a sub-specialty",
+  "specialtyName": "Specialty name",
+  "enterTheSpecialtyName": "Enter the specialty name",
+  "chooseTheDayOffDate": "Choose the day off date",
+  "select": "Select",
+  "appointmentAndWorkScheduleSettings": "Appointment and work schedule settings",
+  "notSaved": "Not saved",
+  "enterANumberFrom1": "Enter a number from 1 to 60.",
+  "theMaximumIsLargerThan": "The maximum is larger than the capacity of the longest day ({p1} appointments).",
+  "@theMaximumIsLargerThan": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "bookingStopsAutomaticallyWhenThis": "Booking stops automatically when this number is reached.",
+  "generalSessionSettings": "General session settings",
+  "visitDuration": "Visit duration",
+  "maximumVisitsPatientsDay": "Maximum visits (patients/day)",
+  "minutes": "{p1} minutes",
+  "@minutes": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "setClinicDaysAndHours": "Set clinic days and hours",
+  "daysHoursPerWeek": "{p1} days · {p2} hours per week",
+  "@daysHoursPerWeek": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "openForBooking": "Open for booking",
+  "weeklyDayOffClosed": "Weekly day off (closed)",
+  "dayOffClosed": "Day off (closed)",
+  "startOfWork": "Start of work",
+  "endOfWork": "End of work",
+  "theEndTimeMustBe": "The end time must be after the start time.",
+  "fitsVisitAppointments": "Fits {p1} visit appointments",
+  "@fitsVisitAppointments": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "applyToAllOpenDays": "Apply to all open days",
+  "upcomingDaysOffAndExceptions": "Upcoming days off and exceptions",
+  "noUpcomingDaysOff": "No upcoming days off.",
+  "addANewDayOff": "Add a new day off",
+  "reasonForTheDayOff": "Reason for the day off (optional)",
+  "examplePersonalLeave": "Example: personal leave",
+  "dayOffDate": "Day off date",
+  "addDayOff": "Add day off",
+  "resetToDefault": "Reset to default",
+  "saving2": "Saving…",
+  "checkFieldsBeforeSaving": "Check {p1} fields before saving",
+  "@checkFieldsBeforeSaving": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "saveAndUpdateTheWork": "Save and update the work schedule",
+  "informationAndPricesAreFor": "Information and prices are for guidance only and may change. Check with the Egyptian Drug Authority or a pharmacist before dispensing.",
+  "startBySearchingForA": "Start by searching for a medicine",
+  "typeTheMedicineNameIn": "Type the medicine name in Arabic or English, or the active ingredient, or choose a category.",
+  "noMedicinesMatchTheSearch": "No medicines match the search",
+  "tryChangingTheSearchTerm": "Try changing the search term or choosing another category.",
+  "showMore": "Show more",
+  "egyptianMedicineAndAlternativesGuide": "Egyptian medicine and alternatives guide",
+  "medicinesAddedToThePrescription": "📋 Medicines added to the prescription: {p1}",
+  "@medicinesAddedToThePrescription": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchByMedicineNameOr": "Search by medicine name or active ingredient...",
+  "medicinesSelected": "{p1} medicines selected",
+  "@medicinesSelected": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "confirmPrescription": "Confirm prescription",
+  "medicinesAddedToThePrescription2": "{p1} medicines added to the prescription",
+  "@medicinesAddedToThePrescription2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "previewOfTheListThat": "Preview of the list that will be sent to the e-prescription screen",
+  "addToPrescriptionAndGo": "Add to prescription and go back",
+  "backToTheGuide": "Back to the guide",
+  "activeIngredient": "Active ingredient: ",
+  "manufacturer": "Manufacturer: {p1}",
+  "@manufacturer": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "priceNotAvailable": "Price not available",
+  "noAlternativesWithTheSame": "No alternatives with the same active ingredient",
+  "showAlternativesWithTheSame": "Show alternatives with the same active ingredient ({p1})",
+  "@showAlternativesWithTheSame": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeFromThePrescription": "Remove from the prescription",
+  "addToTheCurrentPrescription": "Add to the current prescription",
+  "egyptianAlternativesAndEquivalents": "Egyptian alternatives and equivalents",
+  "originalMedicine": "Original medicine",
+  "saveEgp": "Save {p1} EGP",
+  "@saveEgp": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "selected3": "Selected",
+  "selectAsAlternative": "Select as alternative",
+  "alternativesShareTheSameActive": "Alternatives share the same active ingredient only; check the concentration and form. {p1}",
+  "@alternativesShareTheSameActive": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "patient": "Patient",
+  "dayOff": "Day off",
+  "pm": "PM",
+  "am": "AM",
+  "couldNotLoadTodayS": "Could not load today's data",
+  "couldNotLoadTheQueue": "Could not load the queue",
+  "theClinicIsClosed": "The clinic is closed",
+  "noPatientsWaiting": "No patients waiting",
+  "patientEnteredTheClinic": "Patient #{p1} entered the clinic",
+  "@patientEnteredTheClinic": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotLoadTheData2": "Could not load the data",
+  "dataSaved": "Data saved",
+  "couldNotSaveTheData": "Could not save the data, please try again",
+  "photoChanged": "Photo changed",
+  "dataVerifiedThePasswordChange": "Data verified. The password change will take effect once it is connected to the server",
+  "theLiveQueueOnlyWorks": "The live queue only works on the visit day. This is a preview of an upcoming day",
+  "finishTheCurrentVisitFirst": "Finish the current visit first",
+  "noPatientInside": "No patient inside",
+  "visitDoneAndPatientLeft": "Visit done and patient left. Ready for the next patient",
+  "wasReturnedToTheQueue": "{p1} was returned to the queue",
+  "@wasReturnedToTheQueue": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noNextPatient": "No next patient",
+  "noOtherPatientIsWaiting": "No other patient is waiting, so this cannot be moved back",
+  "wasMovedToTheFront": "{p1} was moved to the front of the waiting list",
+  "@wasMovedToTheFront": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "markedAsAbsent": "Marked as absent",
+  "enterAValidEmail": "Enter a valid email",
+  "invitationSentTheAssistantShould": "Invitation sent. The assistant should sign up with the same email.",
+  "youAreNotAllowedTo": "You are not allowed to send this invitation (the email may be invited by another doctor)",
+  "couldNotSendTheInvitation": "Could not send the invitation, try again",
+  "invitationCancelled": "Invitation cancelled",
+  "couldNotCancelTheInvitation": "Could not cancel the invitation",
+  "assistantUnlinked": "Assistant unlinked",
+  "couldNotUnlink": "Could not unlink",
+  "couldNotLoadTheBooking": "Could not load the booking requests",
+  "couldNotConfirmYourAppointment": "Could not confirm your appointment",
+  "theClinicIsClosedOpen": "The clinic is closed, open it first",
+  "dailyCapacityIsFullPatients": "Daily capacity is full ({p1} patients)",
+  "@dailyCapacityIsFullPatients": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "patientIsAlreadyInThe": "Patient {p1} is already in the queue",
+  "@patientIsAlreadyInThe": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotLoadTheRequests": "Could not load the requests",
+  "couldNotAddThePatient": "Could not add the patient to the queue, try again",
+  "sAppointmentConfirmedAndA": "{p1}'s appointment confirmed and a notification sent",
+  "@sAppointmentConfirmedAndA": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRequests": "No requests",
+  "couldNotAcceptTheRequests": "Could not accept the requests, try again",
+  "requestsAcceptedAndTheirAppointments": "{p1} requests accepted and their appointments confirmed",
+  "@requestsAcceptedAndTheirAppointments": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "requestsAcceptedAndFailedCapacity": "{p1} requests accepted, and {p2} failed (capacity, duplicate or sending error)",
+  "@requestsAcceptedAndFailedCapacity": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "apologySentTo": "Apology sent to {p1}",
+  "@apologySentTo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "filledInTheDataOf": "Filled in the data of {p1}",
+  "@filledInTheDataOf": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisPatientIsAlreadyIn": "This patient is already in the queue",
+  "couldNotLoadTodayS2": "Could not load today's queue, try again",
+  "paidOnline": "Paid online 🟢",
+  "cashAtTheClinic": "Cash at the clinic 🟡",
+  "welcome3": "Welcome, {p1} 👋",
+  "@welcome3": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "clinicIsOpen": "Clinic is open 🟢",
+  "theQueueIsOpenFor": "The queue is open for patients",
+  "theQueueIsPaused": "The queue is paused",
+  "todaySAttendance": "Today's attendance",
+  "patients3": "{p1} / {p2} patients",
+  "@patients3": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "enteredWaiting": "{p1} entered | {p2} waiting",
+  "@enteredWaiting": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "cashCollected": "Cash collected",
+  "finalAmountAtTheClinic": "Final amount at the clinic",
+  "smartWaitlist": "Smart waitlist",
+  "patients4": "{p1} patients",
+  "@patients4": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitingForOpenings": "Waiting for openings",
+  "newManualBooking": "New manual booking",
+  "manageTheQueue": "Manage the queue",
+  "currentPatientInside": "Current patient inside",
+  "ticketInsideNow": "Ticket #{p1} - inside now 🩺",
+  "@ticketInsideNow": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "callTheNextPatient": "⏭️ Call the next patient (#{p1})",
+  "@callTheNextPatient": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "showLess": "Show less",
+  "showAll": "Show all ➔",
+  "noPatientsWaiting2": "No patients waiting",
+  "checkInANewWalk": "➕ Check in a new walk-in patient",
+  "clinicVisitPaidOnline": "Clinic visit (paid online)",
+  "clinicVisitPayAtThe": "Clinic visit (pay at the clinic)",
+  "youWillBeLoggedOut": "You will be logged out of your account on this device.",
+  "couldNotLogOutPlease": "Could not log out, please try again",
+  "assistant": "Assistant",
+  "city": "City",
+  "linkedDoctor": "Linked doctor",
+  "notLinkedToADoctor": "Not linked to a doctor",
+  "languageSaved": "Language saved",
+  "at2": "📅 At {p1}",
+  "@at2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "at3": "📅 {p1} - at {p2}",
+  "@at3": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "rejectSRequest": "Reject {p1}'s request",
+  "@rejectSRequest": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "writeTheReasonForRejection": "Write the reason for rejection (or pick a ready one) so the apology reaches the patient.",
+  "confirmCashBookings": "Confirm cash bookings",
+  "pendingRequests": "Pending: {p1} requests",
+  "@pendingRequests": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "cashBookingsWaitingForYour": "Cash bookings waiting for your confirmation. Online bookings are confirmed automatically after payment.",
+  "noPendingBookingRequestsRight": "No pending booking requests right now!\\nAll bookings are confirmed ✅",
+  "reloadTheDemoRequests": "Reload the demo requests",
+  "acceptAllInOneTap": "✅ Accept all in one tap ({p1})",
+  "@acceptAllInOneTap": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRequestsInThisCategory": "No requests in this category.",
+  "bookedFromTheApp": "Booked from the app 📱",
+  "viaTheWaitlist": "Via the waitlist 🔔",
+  "egp3": "🩺 {p1} ({p2} EGP)",
+  "@egp3": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitingForPaymentAtThe": "Waiting for payment at the clinic 🟡",
+  "acceptAndConfirmTheAppointment": "✅ Accept and confirm the appointment",
+  "rejectTheRequest": "❌ Reject the request",
+  "notificationMessageToThePatient": "Notification message to the patient",
+  "writeACustomMessageTo": "Write a custom message to the patient…",
+  "sendApology": "Send apology 📨",
+  "liveQueueManagement": "Live queue management",
+  "liveUpdate2": "Live update 🟢",
+  "remainingPatients": "Remaining: {p1} patients",
+  "@remainingPatients": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "previewOfAnUpcomingDay": "Preview of an upcoming day. Queue actions are available only on the visit day",
+  "tapEnteredTheClinicNow": "Tap \"Entered the clinic now\" to bring in the next patient",
+  "currentPatientInsideTicket": "🩺 Current patient inside - Ticket #{p1}",
+  "@currentPatientInsideTicket": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "timeSpent": "⏱️ Time spent:",
+  "visitDoneAndLeft": "✅ Visit done and left",
+  "waitOutsideBackToThe": "⏸️ Wait outside / back to the queue",
+  "noOtherPatientsInThe": "No other patients in the queue.",
+  "nextPatient": "Next patient #{p1}",
+  "@nextPatient": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "appointment2": "Appointment: {p1}",
+  "@appointment2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "enteredTheClinicNow": "🚪 Entered the clinic now",
+  "backToWaiting": "↩️ Back to waiting",
+  "absentDidNotShowUp": "❌ Absent / did not show up",
+  "waiting": "⏳ Waiting ({p1})",
+  "@waiting": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "done2": "✅ Done ({p1})",
+  "@done2": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "absentCancelled": "🚫 Absent/cancelled ({p1})",
+  "@absentCancelled": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "payAtTheClinic2": "Pay at the clinic 🟡",
+  "appointmentPostponedBy10Minutes": "Appointment postponed by 10 minutes",
+  "appointmentMovedEarlier": "Appointment moved earlier",
+  "postponeTheAppointmentBy10": "Postpone the appointment by 10 minutes",
+  "moveTheAppointmentEarlier": "Move the appointment earlier",
+  "markAsAbsent": "Mark as absent",
+  "noPatientsHaveBeenSeen": "No patients have been seen yet",
+  "noAbsentPatients": "No absent patients",
+  "manualWalkInBooking": "Manual walk-in booking",
+  "searchByPatientName": "Search by patient name",
+  "noPatientRegisteredWithThis": "No patient registered with this data",
+  "recallAPatientSLast": "🔍 Recall a patient's last data",
+  "basicPatientData": "Basic patient data",
+  "name": "Name",
+  "patientSFullName": "Patient's full name",
+  "ageInYears": "Age in years",
+  "male": "👨 Male",
+  "female": "👩 Female",
+  "visitType2": "Visit type",
+  "newVisit": "🆕 New visit",
+  "followUpConsultation": "🔄 Follow-up / consultation",
+  "showTestsScans": "🧪 Show tests / scans",
+  "visitPriceEgp": "Visit price (EGP)",
+  "enterTheVisitPrice": "Enter the visit price",
+  "patientSPositionInToday": "Patient's position in today's queue",
+  "expectedTicketNumber": "Expected ticket number",
+  "expectedEntryTime": "⏱️ Expected entry time",
+  "emergencyEntryPriority": "Emergency / entry priority ⚠️",
+  "thePatientMovesUpIn": "The patient moves up in the queue and the ticket number updates",
+  "cancelAndReset": "✖ Cancel and reset",
+  "resetDone": "Reset done",
+  "confirmBookingAndIssueTicket": "✅ Confirm booking and issue ticket (#{p1})",
+  "@confirmBookingAndIssueTicket": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "bookedAndTicketIssued": "Booked and ticket issued",
+  "ticketNumber": "Ticket number",
+  "expectedEntry": "Expected entry ~{p1}{p2}",
+  "@expectedEntry": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "bookAnotherPatient": "➕ Book another patient",
+  "now": "Now",
+  "minutesAgo": "{p1} minutes ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "hoursAgo": "{p1} hours ago",
+  "@hoursAgo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "yesterday": "Yesterday",
+  "daysAgo": "{p1} days ago",
+  "@daysAgo": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "fileSizeIsLargerThan": "File size is larger than 5 MB",
+  "imageSizeIsLargerThan": "Image size is larger than 5 MB",
+  "couldNotPickTheImage": "Could not pick the image",
+  "couldNotPickTheFile": "Could not pick the file",
+  "couldNotLoadTheNotifications": "Could not load the notifications",
+  "allNotificationsMarkedAsRead": "All notifications marked as read",
+  "actionDone": "Action done",
+  "offerDeclined": "Offer declined",
+  "offerDeclinedAndPassedTo": "Offer declined and passed to the next person",
+  "thisAccountIsNotAuthorized": "This account is not authorized to access the admin panel.",
+  "couldNotSignInPlease": "Could not sign in. Please try again.",
+  "checkYourInternetConnectionAnd": "Check your internet connection and try again.",
+  "tooManyAttemptsWaitA": "Too many attempts. Wait a bit and try again.",
+  "enterAValidEmailAddress": "Enter a valid email address.",
+  "theEmailOrPasswordIs": "The email or password is incorrect.",
+  "couldNotVerifyAdminPermission": "Could not verify admin permission. Please try again.",
+  "signOutDidNotComplete": "Sign-out did not complete and the account is still signed in on this browser. Tap \"Retry sign-out\".",
+  "couldNotLoadTheRequests2": "Could not load the requests. Please try again.",
+  "theDoctorWasApproved": "The doctor was approved.",
+  "approvalFailedPleaseTryAgain": "Approval failed. Please try again.",
+  "theRejectionReasonMustBe": "The rejection reason must be under 300 characters.",
+  "theRequestWasRejectedAnd": "The request was rejected and the reason saved.",
+  "rejectionFailedPleaseTryAgain": "Rejection failed. Please try again.",
+  "theSuspensionReasonMustBe": "The suspension reason must be under 300 characters.",
+  "theDoctorAccountWasSuspended": "The doctor account was suspended.",
+  "suspensionFailedPleaseTryAgain": "Suspension failed. Please try again.",
+  "theDoctorWasReactivated": "The doctor was reactivated.",
+  "adminSignIn": "Admin sign in",
+  "enterTheEmailAndPassword": "Enter the email and password",
+  "signIn": "Sign in",
+  "retrySignOut": "Retry sign-out",
+  "registrationNumber": "Registration number",
+  "syndicateCard2": "Syndicate card",
+  "suspensionReason": "Suspension reason",
+  "rejectionReason": "Rejection reason",
+  "suspensionReasonRequired": "Suspension reason (required)",
+  "rejectionReasonRequired": "Rejection reason (required)",
+  "writeTheReasonForSuspending": "Write the reason for suspending the account. The doctor will see it",
+  "writeWhatTheDoctorNeeds": "Write what the doctor needs to correct",
+  "pleaseWriteTheReasonFirst": "Please write the reason first.",
+  "confirmSuspension": "Confirm suspension",
+  "confirmRejection": "Confirm rejection",
+  "suspendAccount": "Suspend account",
+  "reactivate": "Reactivate",
+  "reject": "Reject",
+  "approveAfterReview": "Approve after review",
+  "approve": "Approve",
+  "notProvided": "Not provided",
+  "noCardImageToShow": "No card image to show",
+  "couldNotShowTheCard": "Could not show the card image",
+  "loadingTheImage": "Loading the image...",
+  "tapToZoom": "Tap to zoom",
+  "couldNotShowTheImage": "Could not show the image",
+  "underReview": "Under review",
+  "approved": "Approved",
+  "suspended": "Suspended",
+  "rejected": "Rejected",
+  "doctorRequests": "Doctor requests",
+  "couldNotLoadTheRequests3": "Could not load the requests.",
+  "searchByNameEmailOr": "Search by name, email or specialty",
+  "clearSearch": "Clear search",
+  "filterBySpecialty": "Filter by specialty",
+  "clearFilter": "Clear filter",
+  "results": "{p1} results",
+  "@results": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRequestsUnderReview": "No requests under review.",
+  "noApprovedDoctorsYet": "No approved doctors yet.",
+  "noSuspendedDoctors": "No suspended doctors.",
+  "noRejectedRequests": "No rejected requests.",
+  "noResultsMatchTheSearch": "No results match the search.",
+  "specialtyNotProvided": "Specialty not provided",
+  "approved2": "Approved",
+  "rejected2": "Rejected",
+  "suspended2": "Suspended",
+  "all": "All",
+  "appointments": "Appointments",
+  "paymobPayments": "Paymob payments",
+  "arrivals": "Arrivals",
+  "clinicAndAssistantNotifications": "Clinic and assistant notifications",
+  "youHaveNewNotifications": "You have {p1} new notifications",
+  "@youHaveNewNotifications": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "noNewNotifications": "No new notifications",
+  "markAllAsRead": "Mark all as read",
+  "noNotificationsHere": "No notifications here",
+  "weWillTellYouAs": "We will tell you as soon as anything new arrives.",
+  "doctorNotifications": "Doctor notifications",
+  "noNotificationsRightNow": "No notifications right now",
+  "alertsAndNotifications": "Alerts and notifications",
+  "unreadNotifications": "{p1} unread notifications",
+  "@unreadNotifications": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitlist": "Waitlist",
+  "ePrescription": "E-prescription",
+  "thePrescriptionIsNotAvailable": "The prescription is not available on your device yet. Check your internet connection and tap Retry.",
+  "noMedicinesWereAdded": "No medicines were added.",
+  "ePrescription2": "E-prescription",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "reviews": "⭐ {p1} ({p2} reviews)",
+  "@reviews": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitMinutes": "🕒 Wait {p1} minutes",
+  "@waitMinutes": {
+    "placeholders": {
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "done3": "Done ✅",
+  "insideNow": "Inside now 🩺",
+  "nextPatient2": "Next patient ⏳",
+  "absent": "Absent",
+  "waiting2": "Waiting",
+  "you": "You",
+  "sentOn": "Sent",
+  "prioritySuffix": " · Priority ⚠️"
 }

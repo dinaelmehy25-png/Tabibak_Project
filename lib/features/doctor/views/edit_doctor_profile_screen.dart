@@ -24,6 +24,7 @@ import '../models/edit_doctor_profile/doctor_profile_model.dart';
 import 'doctor_navigation.dart';
 import '../../auth/cubits/session_logic/session_cubit.dart';
 import '../../auth/views/login_screen.dart';
+import '../../../l10n/app_localizations.dart';
 
 enum _PhotoAction { gallery, camera, remove }
 
@@ -58,7 +59,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
   // ── Actions ─────────────────────────────────────────────────────────────
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) {
-      _cubit.notify('يرجى تصحيح الحقول المظللة');
+      _cubit.notify(AppLocalizations.of(context)!.pleaseCorrectTheHighlightedFields);
       return;
     }
     _cubit.save();
@@ -79,7 +80,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
             .map(
               (option) => ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(option, style: AppTextStyles.body),
+                title: Text(LocaleCubit.dv(option), style: AppTextStyles.body),
                 trailing: option == selected
                     ? const Icon(Icons.check_circle, color: AppColors.primary)
                     : null,
@@ -90,7 +91,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
       ),
       actions: [
         CustomButton(
-          label: 'إغلاق',
+          label: AppLocalizations.of(context)!.close,
           variant: ButtonVariant.outline,
           onPressed: () => Navigator.pop(context),
         ),
@@ -118,23 +119,23 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
     final action = await showAppBottomSheet<_PhotoAction>(
       context,
-      title: 'الصورة الشخصية',
+      title: AppLocalizations.of(context)!.profilePhoto,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          option(Icons.photo_library_outlined, 'اختيار من المعرض',
+          option(Icons.photo_library_outlined, AppLocalizations.of(context)!.chooseFromGallery,
               _PhotoAction.gallery),
           if (canCamera)
-            option(Icons.photo_camera_outlined, 'التقاط صورة بالكاميرا',
+            option(Icons.photo_camera_outlined, AppLocalizations.of(context)!.takeAPhotoWithThe2,
                 _PhotoAction.camera),
           if (hasPhoto)
-            option(Icons.delete_outline, 'حذف الصورة', _PhotoAction.remove,
+            option(Icons.delete_outline, AppLocalizations.of(context)!.deletePhoto, _PhotoAction.remove,
                 color: AppColors.error),
         ],
       ),
       actions: [
         CustomButton(
-          label: 'إغلاق',
+          label: AppLocalizations.of(context)!.close,
           variant: ButtonVariant.outline,
           onPressed: () => Navigator.pop(context),
         ),
@@ -176,7 +177,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
           );
       },
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: Scaffold(
           backgroundColor: AppColors.background,
           bottomNavigationBar: const DoctorBottomNav(currentIndex: 2),
@@ -186,8 +187,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
                 builder: (context, state) => switch (state.status) {
                   ProfileStatus.initial || ProfileStatus.loading =>
                     const Center(child: CircularProgressIndicator()),
-                  ProfileStatus.failure => const Center(
-                      child: Text('تعذّر تحميل البيانات',
+                  ProfileStatus.failure => Center(
+                      child: Text(AppLocalizations.of(context)!.couldNotLoadTheData,
                           style: AppTextStyles.body),
                     ),
                   ProfileStatus.ready => _content(state),
@@ -216,15 +217,15 @@ class _EditProfileViewState extends State<_EditProfileView> {
                 children: [
                   const SizedBox(height: 8),
                   _avatar(p, state.photo),
-                  _section('البيانات الأساسية', [
+                  _section(AppLocalizations.of(context)!.basicInformation, [
                     _field(
-                      label: 'الاسم بالكامل',
+                      label: AppLocalizations.of(context)!.fullName2,
                       initialValue: p.name,
                       validator: (v) => v.validateFullName,
                       onChanged: (v) => _cubit.edit((x) => x.copyWith(name: v)),
                     ),
                     _field(
-                      label: 'رقم الهاتف',
+                      label: AppLocalizations.of(context)!.phoneNumber,
                       initialValue: p.phone,
                       keyboardType: TextInputType.phone,
                       direction: TextDirection.ltr,
@@ -241,7 +242,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       ),
                     ),
                     _field(
-                      label: 'البريد الإلكتروني',
+                      label: AppLocalizations.of(context)!.email,
                       initialValue: p.email,
                       keyboardType: TextInputType.emailAddress,
                       direction: TextDirection.ltr,
@@ -254,10 +255,10 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       children: [
                         Expanded(
                           child: _selectField(
-                            label: 'النوع',
+                            label: AppLocalizations.of(context)!.gender,
                             value: p.gender,
                             onTap: () => _pick(
-                              title: 'النوع',
+                              title: AppLocalizations.of(context)!.gender,
                               options: DoctorProfileOptions.genders,
                               selected: p.gender,
                               onSelected: (v) =>
@@ -268,7 +269,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _field(
-                            label: 'الرقم القومي',
+                            label: AppLocalizations.of(context)!.nationalId,
                             initialValue: p.nationalId,
                             keyboardType: TextInputType.number,
                             direction: TextDirection.ltr,
@@ -284,12 +285,12 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       ],
                     ),
                   ]),
-                  _section('المؤهلات والدرجة العلمية', [
+                  _section(AppLocalizations.of(context)!.qualificationsAndDegree, [
                     _selectField(
-                      label: 'التخصص الرئيسي',
+                      label: AppLocalizations.of(context)!.mainSpecialty,
                       value: p.specialty,
                       onTap: () => _pick(
-                        title: 'التخصص الرئيسي',
+                        title: AppLocalizations.of(context)!.mainSpecialty,
                         options: DoctorProfileOptions.specialties,
                         selected: p.specialty,
                         onSelected: (v) =>
@@ -298,10 +299,10 @@ class _EditProfileViewState extends State<_EditProfileView> {
                     ),
                     _tags(p),
                     _selectField(
-                      label: 'الدرجة العلمية',
+                      label: AppLocalizations.of(context)!.degree,
                       value: p.degree,
                       onTap: () => _pick(
-                        title: 'الدرجة العلمية',
+                        title: AppLocalizations.of(context)!.degree,
                         options: DoctorProfileOptions.degrees,
                         selected: p.degree,
                         onSelected: (v) =>
@@ -309,7 +310,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       ),
                     ),
                     _field(
-                      label: 'رقم ترخيص مزاولة المهنة',
+                      label: AppLocalizations.of(context)!.practiceLicenseNumber,
                       initialValue: p.licenseNumber,
                       enabled: false,
                       direction: TextDirection.ltr,
@@ -317,22 +318,22 @@ class _EditProfileViewState extends State<_EditProfileView> {
                           color: AppColors.primary),
                     ),
                     _field(
-                      label: 'نبذة عن الطبيب',
+                      label: AppLocalizations.of(context)!.doctorBio,
                       initialValue: p.bio,
                       hint:
-                          'اكتب نبذة عن خبراتك ومسيرتك المهنية وأبرز إنجازاتك...',
+                          AppLocalizations.of(context)!.writeAboutYourExperienceCareer,
                       maxLines: 4,
                       maxLength: 400,
                       onChanged: (v) => _cubit.edit((x) => x.copyWith(bio: v)),
                     ),
                   ]),
-                  _section('تسعير الخدمات والعنوان', [
+                  _section(AppLocalizations.of(context)!.pricingAndAddress, [
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: _field(
-                            label: 'سعر الكشف',
+                            label: AppLocalizations.of(context)!.consultationFee,
                             initialValue: '${p.consultationFee}',
                             keyboardType: TextInputType.number,
                             formatters: [FilteringTextInputFormatter.digitsOnly],
@@ -345,7 +346,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _field(
-                            label: 'سعر الاستشارة / الإعادة',
+                            label: AppLocalizations.of(context)!.consultationFollowUpPrice,
                             initialValue: '${p.followUpFee}',
                             keyboardType: TextInputType.number,
                             formatters: [FilteringTextInputFormatter.digitsOnly],
@@ -358,7 +359,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       ],
                     ),
                     _field(
-                      label: 'عنوان العيادة',
+                      label: AppLocalizations.of(context)!.clinicAddress,
                       initialValue: p.clinicAddress,
                       maxLines: 2,
                       onChanged: (v) =>
@@ -372,7 +373,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: CustomButton(
-                      label: 'تسجيل الخروج',
+                      label: AppLocalizations.of(context)!.signOut2,
                       icon: Icons.logout,
                       variant: ButtonVariant.danger,
                       height: 48,
@@ -398,7 +399,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
   /// Follow-up price may be 0 (free), the visit price may not.
   String? _nonNegative(String? v) {
     final n = int.tryParse((v ?? '').trim());
-    return (n == null || n < 0) ? 'أدخل سعر الإعادة' : null;
+    return (n == null || n < 0) ? AppLocalizations.of(context)!.enterTheFollowUpPrice : null;
   }
 
   // ── Pieces ──────────────────────────────────────────────────────────────
@@ -410,14 +411,14 @@ class _EditProfileViewState extends State<_EditProfileView> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'تعديل البيانات الشخصية والمهنية',
+                AppLocalizations.of(context)!.editPersonalAndProfessionalInformation,
                 style: AppTextStyles.h3.copyWith(color: AppColors.primary),
               ),
             ),
             TextButton(
               onPressed: state.saving ? null : _save,
               child: Text(
-                state.saving ? 'جارٍ الحفظ...' : 'حفظ 💾',
+                state.saving ? AppLocalizations.of(context)!.saving : AppLocalizations.of(context)!.save2,
                 style: AppTextStyles.body.copyWith(
                   color: state.changed
                       ? AppColors.primary
@@ -444,7 +445,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
             icon: const Icon(Icons.photo_camera_outlined,
                 color: AppColors.primary),
             label: Text(
-              'تغيير الصورة الشخصية',
+              AppLocalizations.of(context)!.changeProfilePhoto,
               style: AppTextStyles.body.copyWith(
                 color: AppColors.primary,
                 fontWeight: FontWeight.bold,
@@ -452,7 +453,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
             ),
           ),
           Text(
-            'يفضل صورة رسمية بالزي الطبي بحجم أقصى 5 ميجابايت',
+            AppLocalizations.of(context)!.aFormalPhotoInMedical,
             textAlign: TextAlign.center,
             style: AppTextStyles.caption
                 .copyWith(color: AppColors.textSecondary),
@@ -464,7 +465,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'التخصصات الفرعية',
+            AppLocalizations.of(context)!.subSpecialties,
             style: AppTextStyles.caption.copyWith(
               color: AppColors.textSecondary,
               fontWeight: FontWeight.w700,
@@ -487,7 +488,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                 avatar:
                     const Icon(Icons.add, size: 18, color: AppColors.primary),
                 label: Text(
-                  'إضافة',
+                  AppLocalizations.of(context)!.add,
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.bold,
@@ -507,7 +508,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         child: Center(
           widthFactor: 1,
           child: Text(
-            'ج.م',
+            AppLocalizations.of(context)!.egp2,
             style: AppTextStyles.caption.copyWith(
               color: AppColors.textSecondary,
               fontWeight: FontWeight.bold,
@@ -535,7 +536,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
             mainAxisSize: MainAxisSize.min,
             children: [
               CustomButton(
-                label: 'إلغاء التغييرات',
+                label: AppLocalizations.of(context)!.cancelChanges,
                 icon: Icons.close,
                 variant: ButtonVariant.outline,
                 onPressed: state.changed ? _cubit.cancel : null,
@@ -544,7 +545,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
               const SizedBox(height: 8),
               CustomButton(
                 label:
-                    state.saving ? 'جارٍ الحفظ...' : 'حفظ التعديلات وإعادة النشر',
+                    state.saving ? AppLocalizations.of(context)!.saving : AppLocalizations.of(context)!.saveChangesAndRepublish,
                 icon: Icons.save_outlined,
                 onPressed: state.saving ? null : _save,
                 isLoading: state.saving,
@@ -651,7 +652,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
               ),
               child: Row(
                 children: [
-                  Expanded(child: Text(value, style: AppTextStyles.body)),
+                  Expanded(child: Text(LocaleCubit.dv(value), style: AppTextStyles.body)),
                   const Icon(Icons.keyboard_arrow_down_rounded,
                       color: AppColors.textSecondary),
                 ],
@@ -721,23 +722,23 @@ class _AddTagDialogState extends State<_AddTagDialog> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
-        title: Text('إضافة تخصص فرعي', style: AppTextStyles.h3),
+        title: Text(AppLocalizations.of(context)!.addASubSpecialty, style: AppTextStyles.h3),
         content: CustomTextField(
-          label: 'اسم التخصص',
+          label: AppLocalizations.of(context)!.specialtyName,
           controller: _controller,
-          hint: 'اكتب اسم التخصص',
+          hint: AppLocalizations.of(context)!.enterTheSpecialtyName,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
+            child: Text(AppLocalizations.of(context)!.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, _controller.text.trim()),
             style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-            child: const Text('إضافة'),
+            child: Text(AppLocalizations.of(context)!.add),
           ),
         ],
       ),
@@ -763,7 +764,7 @@ class _LanguageSwitchTile extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'اللغة',
+                  AppLocalizations.of(context)!.language,
                   style:
                       AppTextStyles.body.copyWith(fontWeight: FontWeight.bold),
                 ),
