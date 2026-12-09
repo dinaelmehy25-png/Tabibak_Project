@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -9,11 +9,14 @@ import '../storage/hive_service.dart';
 /// ويبدّل اللغة والاتجاه (RTL/LTR) تلقائيًا، وكل مفاتيح التبديل في التطبيق
 /// بتنادي setLanguage هنا بس.
 class LocaleCubit extends Cubit<Locale> {
-  LocaleCubit() : super(current);
+  LocaleCubit() : super(_cur);
 
-  /// اللغة المحفوظة على الجهاز (الافتراضي عربي). static عشان الكيوبتات اللي
-  /// مفيش معاها BuildContext تجيب نصها من [strings].
-  static Locale get current => Locale(HiveService.appLanguage);
+  /// اللغة الحالية في الذاكرة. بتتقرأ من Hive مرة واحدة عند أول استخدام،
+  /// وبعد كده [setLanguage] هي اللي بتحدّثها فورًا — عشان [dv] و[strings]
+  /// والشاشة يبقوا كلهم على نفس اللغة في نفس اللحظة.
+  static Locale _cur = Locale(HiveService.appLanguage);
+
+  static Locale get current => _cur;
 
   /// نصوص اللغة الحالية من غير BuildContext (رسائل الكيوبتات).
   static AppLocalizations get strings => lookupAppLocalizations(current);
@@ -122,7 +125,7 @@ class LocaleCubit extends Cubit<Locale> {
   /// زي ما هي. في English بتبدّل كل عبارة معروفة جوه النص.
   static String dv(String? v) {
     if (v == null || v.isEmpty) return v ?? '';
-    if (current.languageCode == 'ar') return v;
+    if (_cur.languageCode == 'ar') return v;
     var out = v;
     for (final e in _dataAr2En.entries) {
       if (out.contains(e.key)) out = out.replaceAll(e.key, e.value);
@@ -138,8 +141,11 @@ class LocaleCubit extends Cubit<Locale> {
   /// [code]: «ar» أو «en». أي قيمة تانية بتتجاهل.
   Future<void> setLanguage(String code) async {
     if (code != 'ar' && code != 'en') return;
-    if (code == state.languageCode) return;
+    if (code == _cur.languageCode) return;
+    // اللغة في الذاكرة الأول عشان الشاشة و[dv] يتغيّروا في نفس اللحظة،
+    // والحفظ في Hive بعده — مش بيأثر على سرعة التبديل.
+    _cur = Locale(code);
+    emit(_cur);
     await HiveService.saveAppLanguage(code);
-    emit(Locale(code));
   }
 }
