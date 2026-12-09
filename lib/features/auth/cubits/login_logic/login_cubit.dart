@@ -9,6 +9,7 @@ import '../../models/user_model.dart';
 import '../auth_messages.dart';
 import '../auth_session_helper.dart';
 import 'login_state.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 class LoginCubit extends Cubit<LoginState> {
   LoginCubit({
@@ -41,7 +42,7 @@ class LoginCubit extends Cubit<LoginState> {
       final firebaseUser = cred.user;
 
       if (firebaseUser == null) {
-        _fail('تعذر تسجيل الدخول');
+        _fail(LocaleCubit.strings.errLoginFailed);
         return;
       }
 
@@ -55,7 +56,7 @@ class LoginCubit extends Cubit<LoginState> {
         await _auth.signOut();
 
         _fail(
-          'تسجيل هذا الحساب لم يكتمل. تواصل مع فريق التطبيق لمراجعة الحساب.',
+          LocaleCubit.strings.errRegistrationIncomplete,
         );
         return;
       }
@@ -83,7 +84,7 @@ class LoginCubit extends Cubit<LoginState> {
       _fail(authMessage(e.code));
     } catch (e) {
       debugPrint('login error: $e');
-      _fail('حدث خطأ، يُرجى المحاولة مرة أخرى');
+      _fail(LocaleCubit.strings.errGeneric);
     }
   }
 
@@ -125,11 +126,11 @@ class LoginCubit extends Cubit<LoginState> {
         // بنخرّج الجلسة بس، وتقدر تكمّل بإنشاء حساب بنفس مزوّد الدخول
         // (startXRegistration بيرجع لنفس الحساب ويكمّل الملف الشخصي).
         if (!await _endAuthSession(
-            'لا يوجد حساب مسجل بهذا البريد. يُرجى إنشاء حساب جديد أولاً')) {
+            LocaleCubit.strings.errNoAccountForEmail)) {
           return;
         }
 
-        _fail('لا يوجد حساب مسجل بهذا البريد. يُرجى إنشاء حساب جديد أولاً');
+        _fail(LocaleCubit.strings.errNoAccountForEmail);
         return;
       }
 
@@ -139,7 +140,7 @@ class LoginCubit extends Cubit<LoginState> {
         final rejected = rejectionMessage(snap.data()!);
 
         if (!await _endAuthSession(
-            rejected ?? 'لا يزال حسابك قيد المراجعة من الإدارة.')) {
+            rejected ?? LocaleCubit.strings.errPendingReview)) {
           return;
         }
 
@@ -160,7 +161,7 @@ class LoginCubit extends Cubit<LoginState> {
       _fail(authMessage(e.code));
     } catch (e) {
       debugPrint('loginWithGoogle error: $e');
-      _fail('حدث خطأ أثناء تسجيل الدخول بجوجل، حاول مرة أخرى');
+      _fail(LocaleCubit.strings.errGoogleLogin);
     }
   }
 
@@ -180,7 +181,7 @@ class LoginCubit extends Cubit<LoginState> {
 
     if (result.status != LoginStatus.success || result.accessToken == null) {
       debugPrint('$tag Facebook status: ${result.status} ${result.message}');
-      _fail('تعذر تسجيل الدخول بفيسبوك، حاول مرة أخرى');
+      _fail(LocaleCubit.strings.errFacebookLoginFailed);
       return null;
     }
 
@@ -216,11 +217,11 @@ class LoginCubit extends Cubit<LoginState> {
         // بنخرّج الجلسة بس، وتقدر تكمّل بإنشاء حساب بنفس مزوّد الدخول
         // (startXRegistration بيرجع لنفس الحساب ويكمّل الملف الشخصي).
         if (!await _endAuthSession(
-            'لا يوجد حساب مسجل بهذا الحساب. يُرجى إنشاء حساب جديد أولاً')) {
+            LocaleCubit.strings.errNoAccountForSocial)) {
           return;
         }
 
-        _fail('لا يوجد حساب مسجل بهذا الحساب. يُرجى إنشاء حساب جديد أولاً');
+        _fail(LocaleCubit.strings.errNoAccountForSocial);
         return;
       }
 
@@ -230,7 +231,7 @@ class LoginCubit extends Cubit<LoginState> {
         final rejected = rejectionMessage(snap.data()!);
 
         if (!await _endAuthSession(
-            rejected ?? 'لا يزال حسابك قيد المراجعة من الإدارة.')) {
+            rejected ?? LocaleCubit.strings.errPendingReview)) {
           return;
         }
 
@@ -251,7 +252,7 @@ class LoginCubit extends Cubit<LoginState> {
       _fail(authMessage(e.code));
     } catch (e) {
       debugPrint('loginWithFacebook error: $e');
-      _fail('حدث خطأ أثناء تسجيل الدخول بفيسبوك، حاول مرة أخرى');
+      _fail(LocaleCubit.strings.errFacebookLogin);
     }
   }
 

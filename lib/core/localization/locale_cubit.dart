@@ -18,6 +18,121 @@ class LocaleCubit extends Cubit<Locale> {
   /// نصوص اللغة الحالية من غير BuildContext (رسائل الكيوبتات).
   static AppLocalizations get strings => lookupAppLocalizations(current);
 
+  static const Map<String, String> _dataAr2En = {
+    'استشاري - دكتوراه جامعة القاهرة': 'Consultant - PhD, Cairo University',
+    'استشاري - زمالة الكلية الملكية': 'Consultant - Royal College Fellowship',
+    'أمراض القلب والأوعية الدموية': 'Cardiovascular Diseases',
+    'ممارس عام - بكالوريوس الطب': 'General Practitioner - MBBCh',
+    'أمراض الباطنية والسكر': 'Internal Medicine and Diabetes',
+    'جراحة العظام والمفاصل': 'Orthopedic and Joint Surgery',
+    'مسكنات ومضادات التهاب': 'Painkillers and anti-inflammatories',
+    'أدوية الضغط والسكر': 'Blood pressure and diabetes medicines',
+    'طب وجراحة الأسنان': 'Dentistry and Dental Surgery',
+    'طب وجراحة العيون': 'Ophthalmology and Eye Surgery',
+    'أخصائي - ماجستير': "Specialist - Master's",
+    'النساء والتوليد': 'Obstetrics and Gynecology',
+    'إعادة / استشارة': 'Follow-up / consultation',
+    'الوادي الجديد': 'New Valley',
+    'المخ والأعصاب': 'Neurology',
+    'البحر الأحمر': 'Red Sea',
+    'قيد الانتظار': 'Pending',
+    'قيد المراجعة': 'Under review',
+    'مضادات حيوية': 'Antibiotics',
+    'الإسماعيلية': 'Ismailia',
+    'نساء وتوليد': 'Obstetrics and Gynecology',
+    'الإسكندرية': 'Alexandria',
+    'شمال سيناء': 'North Sinai',
+    'جنوب سيناء': 'South Sinai',
+    'طب الأطفال': 'Pediatrics',
+    'القليوبية': 'Qalyubia',
+    'كفر الشيخ': 'Kafr El Sheikh',
+    'مدينة نصر': 'Nasr City',
+    'مخ وأعصاب': 'Neurology',
+    'الدقهلية': 'Dakahlia',
+    'المنوفية': 'Menoufia',
+    'بني سويف': 'Beni Suef',
+    'المنصورة': 'Mansoura',
+    'الثلاثاء': 'Tuesday',
+    'الأربعاء': 'Wednesday',
+    'كشف جديد': 'New visit',
+    'القاهرة': 'Cairo',
+    'الشرقية': 'Sharqia',
+    'الغربية': 'Gharbia',
+    'البحيرة': 'Beheira',
+    'بورسعيد': 'Port Said',
+    'المعادي': 'Maadi',
+    'الإثنين': 'Monday',
+    'الاثنين': 'Monday',
+    'الجيزة': 'Giza',
+    'السويس': 'Suez',
+    'الفيوم': 'Fayoum',
+    'المنيا': 'Minya',
+    'الأقصر': 'Luxor',
+    'الخميس': 'Thursday',
+    'الجمعة': 'Friday',
+    'فبراير': 'February',
+    'سبتمبر': 'September',
+    'أكتوبر': 'October',
+    'نوفمبر': 'November',
+    'ديسمبر': 'December',
+    'تحاليل': 'Tests',
+    'متابعة': 'Follow-up',
+    'دمياط': 'Damietta',
+    'أسيوط': 'Assiut',
+    'سوهاج': 'Sohag',
+    'أسوان': 'Aswan',
+    'مطروح': 'Matrouh',
+    'الدقي': 'Dokki',
+    'باطنة': 'Internal Medicine',
+    'أطفال': 'Pediatrics',
+    'أسنان': 'Dentistry',
+    'مكتمل': 'Completed',
+    'مقبول': 'Approved',
+    'مرفوض': 'Rejected',
+    'موقوف': 'Suspended',
+    'السبت': 'Saturday',
+    'الأحد': 'Sunday',
+    'اليوم': 'Today',
+    'يناير': 'January',
+    'أبريل': 'April',
+    'يونيو': 'June',
+    'يوليو': 'July',
+    'أغسطس': 'August',
+    'طنطا': 'Tanta',
+    'عظام': 'Orthopedics',
+    'أنثى': 'Female',
+    'مؤكد': 'Confirmed',
+    'ملغي': 'Cancelled',
+    'ملغى': 'Cancelled',
+    'متاح': 'available',
+    'غداً': 'Tomorrow',
+    'بكرة': 'Tomorrow',
+    'مارس': 'March',
+    'مايو': 'May',
+    'الكل': 'All',
+    'قنا': 'Qena',
+    'رمد': 'Ophthalmology',
+    'قلب': 'Cardiology',
+    'ذكر': 'Male',
+    '، ': ', ',
+  };
+
+  /// تعريب قيم البيانات المخزنة (محافظة، تخصص، حالة...) وقت العرض بس. القيمة
+  /// المخزنة بتفضل عربي زي ما هي. في العربي، أو لو القيمة مش معروفة، بترجع
+  /// زي ما هي. في English بتبدّل كل عبارة معروفة جوه النص.
+  static String dv(String? v) {
+    if (v == null || v.isEmpty) return v ?? '';
+    if (current.languageCode == 'ar') return v;
+    var out = v;
+    for (final e in _dataAr2En.entries) {
+      if (out.contains(e.key)) out = out.replaceAll(e.key, e.value);
+    }
+    out = out
+        .replaceAllMapped(RegExp(r'(\d)\s*م(?![\u0600-\u06FF])'), (m) => '${m[1]} PM')
+        .replaceAllMapped(RegExp(r'(\d)\s*ص(?![\u0600-\u06FF])'), (m) => '${m[1]} AM');
+    return out;
+  }
+
   bool get isArabic => state.languageCode == 'ar';
 
   /// [code]: «ar» أو «en». أي قيمة تانية بتتجاهل.

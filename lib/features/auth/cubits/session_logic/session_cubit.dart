@@ -8,6 +8,7 @@ import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../auth_session_helper.dart';
 import 'session_state.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 class SessionCubit extends Cubit<SessionState> {
   SessionCubit({
@@ -58,12 +59,12 @@ class SessionCubit extends Cubit<SessionState> {
     }
 
     if (!sessionEnded) {
-      _fail('تعذر تسجيل الخروج. تأكد من الاتصال وحاول مرة أخرى.');
+      _fail(LocaleCubit.strings.errLogoutFailed);
       return false;
     }
 
     if (!localWiped) {
-      _fail('تم تسجيل الخروج لكن تعذر مسح بيانات الجلسة من الجهاز.');
+      _fail(LocaleCubit.strings.errLogoutLocalWipeFailed);
       return false;
     }
 

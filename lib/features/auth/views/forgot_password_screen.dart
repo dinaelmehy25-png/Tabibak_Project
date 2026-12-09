@@ -13,6 +13,7 @@ import '../../../core/widgets/custom_button.dart';
 import '../cubits/password_logic/password_cubit.dart';
 import '../cubits/password_logic/password_state.dart';
 import 'check_email_screen.dart';
+import '../../../l10n/app_localizations.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -136,7 +137,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                               // Title
                               Text(
-                                'نسيت كلمة المرور؟',
+                                AppLocalizations.of(context)!.forgotPassword,
                                 textAlign: TextAlign.center,
                                 style: AppTextStyles.h1.copyWith(
                                   color: AppColors.primary,
@@ -144,18 +145,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               ),
 
                               // Description
-                              const Text(
-                                "لا داعي للقلق. أدخل البريد الإلكتروني المرتبط "
-                                    "بحسابك وسنرسل إليك رابطًا لإعادة "
-                                    "تعيين كلمة المرور.",
+                              Text(
+                                AppLocalizations.of(context)!.forgotPasswordDesc,
                                 textAlign: TextAlign.center,
                                 style: AppTextStyles.bodySecondary,
                               ),
 
                               // Email
                               AuthTextField(
-                                label: 'البريد الإلكتروني',
-                                hintText: 'أدخل البريد الإلكتروني',
+                                label: AppLocalizations.of(context)!.email,
+                                hintText: AppLocalizations.of(context)!.emailHint,
                                 controller: _controller,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.done,
@@ -190,7 +189,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               final loading = state is PasswordLoading;
 
                               return CustomButton(
-                                label: 'إرسال الرابط',
+                                label: AppLocalizations.of(context)!.sendLink,
                                 isLoading: loading,
                                 onPressed: _sendCode,
                               );
@@ -200,14 +199,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             alignment: WrapAlignment.center,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              const Text(
-                                'تذكرت كلمة المرور؟ ',
+                              Text(
+                                AppLocalizations.of(context)!.rememberedPassword,
                                 style: AppTextStyles.bodySecondary,
                               ),
                               GestureDetector(
                                 onTap: () => Get.back(),
                                 child: Text(
-                                  'العودة إلى تسجيل الدخول',
+                                  AppLocalizations.of(context)!.backToLogin,
                                   style:
                                   AppTextStyles.bodySecondary.copyWith(
                                     color: AppColors.primary,

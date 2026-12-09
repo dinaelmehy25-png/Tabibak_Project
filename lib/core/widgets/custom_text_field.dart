@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../constants/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Unified field: 12px radius, #5FA5A8 border (all from AppTheme), floating label,
 /// optional prefix icon and password visibility toggle.
@@ -83,15 +84,15 @@ class _CustomTextFieldState extends State<CustomTextField> {
             : Icon(widget.prefixIcon, color: AppColors.textSecondary),
         suffixIcon: widget.isPassword
             ? IconButton(
-                tooltip: _obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
-                onPressed: () => setState(() => _obscure = !_obscure),
-                icon: Icon(
-                  _obscure
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: AppColors.textSecondary,
-                ),
-              )
+          tooltip: _obscure ? AppLocalizations.of(context)!.showPassword : AppLocalizations.of(context)!.hidePassword,
+          onPressed: () => setState(() => _obscure = !_obscure),
+          icon: Icon(
+            _obscure
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+            color: AppColors.textSecondary,
+          ),
+        )
             : null,
       ),
     );

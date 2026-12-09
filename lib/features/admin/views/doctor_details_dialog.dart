@@ -8,6 +8,7 @@ import '../cubits/admin_cubit.dart';
 import '../cubits/admin_state.dart';
 import '../models/doctor_request.dart';
 import 'status_badge.dart';
+import '../../../l10n/app_localizations.dart';
 
 Future<void> showDoctorDetails(BuildContext context, String uid) {
   final cubit = context.read<AdminCubit>();
@@ -94,7 +95,7 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                     children: [
                       Expanded(child: Text(d.name, style: AppTextStyles.h2)),
                       IconButton(
-                        tooltip: 'إغلاق',
+                        tooltip: AppLocalizations.of(context)!.close,
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.close,
                             color: AppColors.textSecondary),
@@ -103,14 +104,14 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                   ),
                   StatusBadge(status: d.status),
                   const SizedBox(height: 16),
-                  _row('البريد الإلكتروني', d.email),
-                  _row('التخصص', d.specialty),
-                  _row('الدرجة العلمية', d.degree),
-                  _row('رقم القيد', d.licenseNumber),
-                  _row('سنوات الخبرة',
+                  _row(AppLocalizations.of(context)!.email, d.email),
+                  _row(AppLocalizations.of(context)!.specialty, d.specialty),
+                  _row(AppLocalizations.of(context)!.degree, d.degree),
+                  _row(AppLocalizations.of(context)!.registrationNumber, d.licenseNumber),
+                  _row(AppLocalizations.of(context)!.experienceYears,
                       d.yearsOfExperience == null ? null : '${d.yearsOfExperience}'),
                   const SizedBox(height: 12),
-                  const Text('كارنيه النقابة', style: AppTextStyles.h3),
+                  Text(AppLocalizations.of(context)!.syndicateCard2, style: AppTextStyles.h3),
                   const SizedBox(height: 8),
                   _CardImage(url: d.syndicateCardUrl),
                   if ((d.status == DoctorRequestStatus.rejected ||
@@ -119,8 +120,8 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                     const SizedBox(height: 16),
                     Text(
                         d.status == DoctorRequestStatus.suspended
-                            ? 'سبب الإيقاف'
-                            : 'سبب الرفض',
+                            ? AppLocalizations.of(context)!.suspensionReason
+                            : AppLocalizations.of(context)!.rejectionReason,
                         style: AppTextStyles.h3),
                     const SizedBox(height: 6),
                     Text(d.rejectionReason!, style: AppTextStyles.body),
@@ -128,10 +129,10 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                   const SizedBox(height: 20),
                   if (_rejecting || _suspending) ...[
                     CustomTextField(
-                      label: _suspending ? 'سبب الإيقاف (مطلوب)' : 'سبب الرفض (مطلوب)',
+                      label: _suspending ? AppLocalizations.of(context)!.suspensionReasonRequired : AppLocalizations.of(context)!.rejectionReasonRequired,
                       hint: _suspending
-                          ? 'اكتب سبب إيقاف الحساب، وسيظهر للدكتور'
-                          : 'اكتب ما يحتاج الدكتور إلى تصحيحه',
+                          ? AppLocalizations.of(context)!.writeTheReasonForSuspending
+                          : AppLocalizations.of(context)!.writeWhatTheDoctorNeeds,
                       controller: _reason,
                       maxLines: 3,
                       enabled: !busy,
@@ -142,9 +143,9 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                       },
                     ),
                     if (_showReasonError)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 6),
-                        child: Text('يُرجى كتابة السبب أولًا.',
+                        child: Text(AppLocalizations.of(context)!.pleaseWriteTheReasonFirst,
                             style: TextStyle(
                                 fontSize: 12.5, color: AppColors.error)),
                       ),
@@ -159,7 +160,7 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                               _rejecting = false;
                               _suspending = false;
                             }),
-                            child: const Text('رجوع'),
+                            child: Text(AppLocalizations.of(context)!.back),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -172,7 +173,7 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                                 : (_suspending ? _confirmSuspend : _confirmReject),
                             child: busy
                                 ? const _Spinner()
-                                : Text(_suspending ? 'تأكيد الإيقاف' : 'تأكيد الرفض'),
+                                : Text(_suspending ? AppLocalizations.of(context)!.confirmSuspension : AppLocalizations.of(context)!.confirmRejection),
                           ),
                         ),
                       ],
@@ -190,13 +191,13 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                         _reason.clear();
                       }),
                       icon: const Icon(Icons.pause_circle_outline),
-                      label: const Text('إيقاف الحساب'),
+                      label: Text(AppLocalizations.of(context)!.suspendAccount),
                     )
                   else if (d.status == DoctorRequestStatus.suspended)
                       ElevatedButton.icon(
                         onPressed: busy ? null : _reactivate,
                         icon: busy ? const _Spinner() : const Icon(Icons.play_circle_outline),
-                        label: const Text('إعادة التفعيل'),
+                        label: Text(AppLocalizations.of(context)!.reactivate),
                       )
                     else
                       Row(
@@ -212,7 +213,7 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                                 onPressed: busy
                                     ? null
                                     : () => setState(() => _rejecting = true),
-                                child: const Text('رفض'),
+                                child: Text(AppLocalizations.of(context)!.reject),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -223,8 +224,8 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
                               child: busy
                                   ? const _Spinner()
                                   : Text(d.status == DoctorRequestStatus.rejected
-                                  ? 'الموافقة بعد المراجعة'
-                                  : 'موافقة'),
+                                  ? AppLocalizations.of(context)!.approveAfterReview
+                                  : AppLocalizations.of(context)!.approve),
                             ),
                           ),
                         ],
@@ -248,7 +249,7 @@ class _DoctorDetailsDialogState extends State<_DoctorDetailsDialog> {
             child: Text(label, style: AppTextStyles.bodySecondary)),
         Expanded(
           child: Text(
-            (value == null || value.isEmpty) ? 'غير مذكور' : value,
+            (value == null || value.isEmpty) ? AppLocalizations.of(context)!.notProvided : value,
             style: AppTextStyles.body,
           ),
         ),
@@ -294,7 +295,7 @@ class _CardImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url == null || url!.isEmpty) {
-      return _placeholder('لا توجد صورة كارنيه لعرضها');
+      return _placeholder(AppLocalizations.of(context)!.noCardImageToShow);
     }
     final imageUrl = url!;
     return MouseRegion(
@@ -315,9 +316,9 @@ class _CardImage extends StatelessWidget {
                 width: double.infinity,
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) =>
-                    _placeholder('تعذّر عرض صورة الكارنيه'),
+                    _placeholder(AppLocalizations.of(context)!.couldNotShowTheCard),
                 loadingBuilder: (_, child, p) =>
-                p == null ? child : _placeholder('جارٍ تحميل الصورة...'),
+                p == null ? child : _placeholder(AppLocalizations.of(context)!.loadingTheImage),
               ),
             ),
             Container(
@@ -327,12 +328,12 @@ class _CardImage extends StatelessWidget {
                 color: Colors.black54,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.zoom_in, size: 16, color: Colors.white),
                   SizedBox(width: 4),
-                  Text('اضغط للتكبير',
+                  Text(AppLocalizations.of(context)!.tapToZoom,
                       style: TextStyle(fontSize: 12, color: Colors.white)),
                 ],
               ),
@@ -362,8 +363,8 @@ class _ImageViewer extends StatelessWidget {
                 child: Image.network(
                   url,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Text(
-                      'تعذّر عرض الصورة',
+                  errorBuilder: (_, __, ___) => Text(
+                      AppLocalizations.of(context)!.couldNotShowTheImage,
                       style: TextStyle(color: Colors.white)),
                   loadingBuilder: (_, child, p) => p == null
                       ? child
@@ -376,7 +377,7 @@ class _ImageViewer extends StatelessWidget {
             top: 12,
             right: 12,
             child: IconButton(
-              tooltip: 'إغلاق',
+              tooltip: AppLocalizations.of(context)!.close,
               style: IconButton.styleFrom(backgroundColor: Colors.black54),
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.close, color: Colors.white),

@@ -4,63 +4,53 @@ import 'package:get/get.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/app_top_bar.dart';
+import '../../../l10n/app_localizations.dart';
 
 class TermsAndConditionsScreen extends StatelessWidget {
   const TermsAndConditionsScreen({super.key});
 
-  static const List<_TermItem> _terms = [
+  static List<_TermItem> _terms(AppLocalizations l) => [
     _TermItem(
       icon: Icons.person_outline_rounded,
-      title: '1. تسجيل الحساب',
+      title: l.terms1Title,
       description:
-      'يجب تقديم معلومات دقيقة وكاملة عند إنشاء الحساب. '
-          'ويتحمل المستخدم مسؤولية الحفاظ على سرية '
-          'بيانات حسابه.',
+      l.terms1Body,
     ),
     _TermItem(
       icon: Icons.verified_user_outlined,
-      title: '2. مسؤوليات المستخدم',
+      title: l.terms2Title,
       description:
-      'يجب استخدام طبيبك بمسؤولية، ويُحظر تقديم '
-          'معلومات غير صحيحة أو إساءة استخدام التطبيق.',
+      l.terms2Body,
     ),
     _TermItem(
       icon: Icons.medical_services_outlined,
-      title: '3. إخلاء المسؤولية الطبية',
+      title: l.terms3Title,
       description:
-      'صُمم طبيبك لتسهيل التواصل بين المرضى '
-          'والعاملين في المجال الصحي. وهو ليس بديلًا عن '
-          'خدمات الطوارئ الطبية ولا عن الرأي الطبي المتخصص.',
+      l.terms3Body,
     ),
     _TermItem(
       icon: Icons.local_hospital_outlined,
-      title: '4. مسؤوليات الطبيب',
+      title: l.terms4Title,
       description:
-      'يجب على الأطباء تقديم بيانات مهنية دقيقة '
-          'ووثائق اعتماد سارية. وقد تتطلب حسابات الأطباء '
-          'التحقق منها قبل التفعيل.',
+      l.terms4Body,
     ),
     _TermItem(
       icon: Icons.fact_check_outlined,
-      title: '5. الموافقة على الحساب',
+      title: l.terms5Title,
       description:
-      'قد تتطلب بعض الحسابات مراجعة إدارية '
-          'قبل إتاحة جميع ميزات التطبيق.',
+      l.terms5Body,
     ),
     _TermItem(
       icon: Icons.block_outlined,
-      title: '6. تعليق الحساب',
+      title: l.terms6Title,
       description:
-      'يحتفظ طبيبك بالحق في تقييد أو تعليق '
-          'الحسابات المخالفة لهذه الشروط.',
+      l.terms6Body,
     ),
     _TermItem(
       icon: Icons.update_rounded,
-      title: '7. تعديل الشروط',
+      title: l.terms7Title,
       description:
-      'قد نحدّث هذه الشروط عند الحاجة. '
-          'ويُعد استمرار استخدام التطبيق موافقة '
-          'على الشروط المحدّثة.',
+      l.terms7Body,
     ),
   ];
 
@@ -68,7 +58,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppTopBar(title: 'الشروط والأحكام'),
+      appBar: AppTopBar(title: AppLocalizations.of(context)!.termsAndConditions),
       body: SafeArea(
         child: Column(
           children: [
@@ -78,16 +68,16 @@ class TermsAndConditionsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _header(),
+                    _header(context),
 
                     const SizedBox(height: 22),
 
-                    _introCard(),
+                    _introCard(context),
 
                     const SizedBox(height: 26),
 
                     Text(
-                      'يرجى القراءة بعناية',
+                      AppLocalizations.of(context)!.termsReadCarefully,
                       style: AppTextStyles.h3.copyWith(
                         color: AppColors.textPrimary,
                       ),
@@ -96,33 +86,32 @@ class TermsAndConditionsScreen extends StatelessWidget {
                     const SizedBox(height: 6),
 
                     Text(
-                      'توضح الشروط التالية قواعد استخدام '
-                          'طبيبك.',
+                      AppLocalizations.of(context)!.termsIntro,
                       style: AppTextStyles.bodySecondary,
                     ),
 
                     const SizedBox(height: 18),
 
-                    ..._terms.map(
+                    ..._terms(AppLocalizations.of(context)!).map(
                           (term) => _termCard(term),
                     ),
 
                     const SizedBox(height: 12),
 
-                    _agreementInfo(),
+                    _agreementInfo(context),
                   ],
                 ),
               ),
             ),
 
-            _bottomButton(),
+            _bottomButton(context),
           ],
         ),
       ),
     );
   }
 
-  Widget _header() {
+  Widget _header(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -159,7 +148,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
           const SizedBox(height: 16),
 
           Text(
-            'الشروط والأحكام',
+            AppLocalizations.of(context)!.termsAndConditions,
             textAlign: TextAlign.center,
             style: AppTextStyles.h2.copyWith(
               color: Colors.white,
@@ -171,8 +160,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
           const SizedBox(height: 8),
 
           Text(
-            'دليلك لاستخدام طبيبك بأمان '
-                'ومسؤولية.',
+            AppLocalizations.of(context)!.termsGuide,
             textAlign: TextAlign.center,
             style: AppTextStyles.caption.copyWith(
               color: Colors.white,
@@ -184,7 +172,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
     );
   }
 
-  Widget _introCard() {
+  Widget _introCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -207,9 +195,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
 
           Expanded(
             child: Text(
-              'مرحبًا بك في طبيبك! بإنشاء حساب أو '
-                  'باستخدام التطبيق، فإنك توافق على الالتزام '
-                  'بهذه الشروط والأحكام.',
+              AppLocalizations.of(context)!.termsWelcome,
               style: AppTextStyles.bodySecondary.copyWith(
                 height: 1.6,
                 color: AppColors.textPrimary,
@@ -287,7 +273,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
     );
   }
 
-  Widget _agreementInfo() {
+  Widget _agreementInfo(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -304,8 +290,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'باستخدامك طبيبك، فإنك تقر بأنك قرأت '
-                  'هذه الشروط والأحكام ووافقت عليها.',
+              AppLocalizations.of(context)!.termsAcknowledge,
               style: AppTextStyles.bodySecondary.copyWith(
                 height: 1.5,
                 color: AppColors.textPrimary,
@@ -317,7 +302,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
     );
   }
 
-  Widget _bottomButton() {
+  Widget _bottomButton(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
@@ -341,8 +326,8 @@ class TermsAndConditionsScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: const Text(
-            'العودة إلى إنشاء الحساب',
+          child: Text(
+            AppLocalizations.of(context)!.backToSignup,
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,

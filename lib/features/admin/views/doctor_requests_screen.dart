@@ -8,6 +8,7 @@ import '../cubits/admin_state.dart';
 import '../models/doctor_request.dart';
 import 'doctor_details_dialog.dart';
 import 'status_badge.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Doctor requests dashboard: an overview strip (pending / accepted /
 /// suspended / rejected) that also switches the list, one work panel with
@@ -20,11 +21,11 @@ class DoctorRequestsScreen extends StatefulWidget {
 }
 
 class _DoctorRequestsScreenState extends State<DoctorRequestsScreen> {
-  static const _tabs = [
-    (DoctorRequestStatus.pending, 'قيد المراجعة', Icons.hourglass_top_rounded),
-    (DoctorRequestStatus.approved, 'المقبولون', Icons.verified_outlined),
-    (DoctorRequestStatus.suspended, 'الموقوفون', Icons.pause_circle_outline),
-    (DoctorRequestStatus.rejected, 'المرفوضون', Icons.cancel_outlined),
+  List<(DoctorRequestStatus, String, IconData)> _tabs(BuildContext context) => [
+    (DoctorRequestStatus.pending, AppLocalizations.of(context)!.underReview, Icons.hourglass_top_rounded),
+    (DoctorRequestStatus.approved, AppLocalizations.of(context)!.approved, Icons.verified_outlined),
+    (DoctorRequestStatus.suspended, AppLocalizations.of(context)!.suspended, Icons.pause_circle_outline),
+    (DoctorRequestStatus.rejected, AppLocalizations.of(context)!.rejected, Icons.cancel_outlined),
   ];
 
   int _tab = 0;
@@ -42,18 +43,19 @@ class _DoctorRequestsScreenState extends State<DoctorRequestsScreen> {
           ));
       },
       builder: (context, state) {
-        final status = _tabs[_tab].$1;
+        final tabs = _tabs(context);
+        final status = tabs[_tab].$1;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('طلبات الأطباء'),
+            title: Text(AppLocalizations.of(context)!.doctorRequests),
             actions: [
               IconButton(
-                tooltip: 'تسجيل الخروج',
+                tooltip: AppLocalizations.of(context)!.signOut2,
                 onPressed: () => context.read<AdminCubit>().logout(),
                 icon: const Icon(Icons.logout),
               ),
               IconButton(
-                tooltip: 'تحديث',
+                tooltip: AppLocalizations.of(context)!.refresh,
                 onPressed: state.isLoading
                     ? null
                     : () => context.read<AdminCubit>().load(),
@@ -73,14 +75,14 @@ class _DoctorRequestsScreenState extends State<DoctorRequestsScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('تعذّر تحميل الطلبات.',
+                Text(AppLocalizations.of(context)!.couldNotLoadTheRequests3,
                     style: AppTextStyles.bodySecondary),
                 const SizedBox(height: 12),
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                       minimumSize: const Size(160, 48)),
                   onPressed: () => context.read<AdminCubit>().load(),
-                  child: const Text('إعادة المحاولة'),
+                  child: Text(AppLocalizations.of(context)!.retry),
                 ),
               ],
             ),
@@ -97,12 +99,12 @@ class _DoctorRequestsScreenState extends State<DoctorRequestsScreen> {
                     _Overview(
                       state: state,
                       selected: _tab,
-                      tabs: _tabs,
+                      tabs: tabs,
                       onSelect: (i) => setState(() => _tab = i),
                     ),
                     const SizedBox(height: 16),
                     _Panel(
-                      title: _tabs[_tab].$2,
+                      title: tabs[_tab].$2,
                       state: state,
                       status: status,
                     ),
@@ -182,7 +184,7 @@ class _StatTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '$label، $count',
+      label: AppLocalizations.of(context)!.str(label, count),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -300,13 +302,13 @@ class _PanelState extends State<_Panel> {
       },
       style: AppTextStyles.body,
       decoration: fieldDecoration.copyWith(
-        hintText: 'ابحث بالاسم أو البريد الإلكتروني أو التخصص',
+        hintText: AppLocalizations.of(context)!.searchByNameEmailOr,
         hintStyle: AppTextStyles.bodySecondary,
         prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
         suffixIcon: _c.text.isEmpty
             ? null
             : IconButton(
-          tooltip: 'مسح البحث',
+          tooltip: AppLocalizations.of(context)!.clearSearch,
           icon: const Icon(Icons.close, size: 18),
           onPressed: () {
             _c.clear();
@@ -319,7 +321,7 @@ class _PanelState extends State<_Panel> {
     final filter = LayoutBuilder(builder: (context, c) {
       final selected = state.specialty;
       return PopupMenuButton<String>(
-        tooltip: 'تصفية حسب التخصص',
+        tooltip: AppLocalizations.of(context)!.filterBySpecialty,
         position: PopupMenuPosition.under,
         color: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -340,7 +342,7 @@ class _PanelState extends State<_Panel> {
                 children: [
                   Expanded(
                     child: Text(
-                      s == _all ? 'كل التخصصات' : s,
+                      s == _all ? AppLocalizations.of(context)!.allSpecialties : s,
                       textDirection:
                       s == _all ? TextDirection.rtl : TextDirection.ltr,
                       style: AppTextStyles.body.copyWith(
@@ -362,7 +364,7 @@ class _PanelState extends State<_Panel> {
             suffixIcon: const Icon(Icons.keyboard_arrow_down,
                 color: AppColors.textSecondary),
           ),
-          child: Text(selected ?? 'كل التخصصات',
+          child: Text(selected ?? AppLocalizations.of(context)!.allSpecialties,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textDirection:
@@ -379,7 +381,7 @@ class _PanelState extends State<_Panel> {
         setState(() {});
       },
       icon: const Icon(Icons.filter_alt_off, size: 18),
-      label: const Text('مسح التصفية'),
+      label: Text(AppLocalizations.of(context)!.clearFilter),
     )
         : null;
 
@@ -402,7 +404,7 @@ class _PanelState extends State<_Panel> {
                   const SizedBox(width: 8),
                   Text(
                       state.hasFilter
-                          ? '${items.length} نتيجة'
+                          ? AppLocalizations.of(context)!.results(items.length)
                           : '${items.length}',
                       style: AppTextStyles.bodySecondary),
                   const Spacer(),
@@ -456,11 +458,11 @@ class _Empty extends StatelessWidget {
   final DoctorRequestStatus status;
   final bool filtered;
 
-  String get _text => switch (status) {
-    DoctorRequestStatus.pending => 'لا توجد طلبات قيد المراجعة.',
-    DoctorRequestStatus.approved => 'لا يوجد أطباء مقبولون بعد.',
-    DoctorRequestStatus.suspended => 'لا يوجد أطباء موقوفون.',
-    DoctorRequestStatus.rejected => 'لا توجد طلبات مرفوضة.',
+  String _text(BuildContext context) => switch (status) {
+    DoctorRequestStatus.pending => AppLocalizations.of(context)!.noRequestsUnderReview,
+    DoctorRequestStatus.approved => AppLocalizations.of(context)!.noApprovedDoctorsYet,
+    DoctorRequestStatus.suspended => AppLocalizations.of(context)!.noSuspendedDoctors,
+    DoctorRequestStatus.rejected => AppLocalizations.of(context)!.noRejectedRequests,
   };
 
   @override
@@ -478,7 +480,7 @@ class _Empty extends StatelessWidget {
                 size: 28, color: AppColors.primary),
           ),
           const SizedBox(height: 12),
-          Text(filtered ? 'لا توجد نتائج مطابقة للبحث.' : _text,
+          Text(filtered ? AppLocalizations.of(context)!.noResultsMatchTheSearch : _text(context),
               style: AppTextStyles.bodySecondary),
         ],
       ),
@@ -527,7 +529,7 @@ class _DoctorRow extends StatelessWidget {
           ),
       ],
     );
-    final specialty = Text(d.specialty ?? 'التخصص غير مذكور',
+    final specialty = Text(d.specialty ?? AppLocalizations.of(context)!.specialtyNotProvided,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         textDirection: TextDirection.ltr,

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../auth_messages.dart';
 import 'password_state.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 class PasswordCubit extends Cubit<PasswordState> {
   PasswordCubit({FirebaseAuth? auth})
@@ -29,7 +30,7 @@ class PasswordCubit extends Cubit<PasswordState> {
       _fail(authMessage(e.code, forgot: true));
     } catch (e) {
       debugPrint('forgotPassword error: $e');
-      _fail('حدث خطأ، يُرجى المحاولة مرة أخرى');
+      _fail(LocaleCubit.strings.errGeneric);
     }
   }
 }

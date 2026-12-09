@@ -11,6 +11,7 @@ import '../../../core/services/clinic_sync_service.dart';
 import '../../../core/storage/hive_service.dart';
 import '../../doctor/models/doctor_publish_model.dart';
 import '../models/user_model.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 /// أدوات الجلسة المشتركة بين كيوبتات الأوث (دخول، تسجيل، خروج).
 /// مش كيوبت: مبتعملش emit، بترجع نتيجة والكيوبت هو اللي يعرض الحالة.
@@ -43,7 +44,7 @@ class AuthSessionHelper {
     if (signedOut && wiped) return null;
 
     return '$resultMessage\n'
-        '${signedOut ? 'تعذر مسح بيانات الجلسة من الجهاز، حاول مرة أخرى.' : 'تعذر تسجيل الخروج من الحساب، حاول مرة أخرى.'}';
+        '${signedOut ? LocaleCubit.strings.errLocalWipeRetry : LocaleCubit.strings.errSignOutRetry}';
   }
 
   /// خروج من Auth ثم من جلسات Google و Facebook (من غير مسح الحساب).
