@@ -79,7 +79,7 @@ flutter run
 |---|---|---|
 | عبدالله | [Abd7allah](https://github.com/Abd7allah) | كل فيتشرز مساعد العيادة |
 | دينا | [dinaelmehy25-png](https://github.com/dinaelmehy25-png) | عرض سجلات المريض للدكتور، تعديل بروفايل الدكتور، إدارة الجدول، إشعارات الدكتور |
-| يرتاج | [retagelsayed900-a11y](https://github.com/retagelsayed900-a11y) | جلسة الكشف، لوحة تحكم الدكتور، الروشتة، دليل الأدوية |
+| ريتاج | [retagelsayed900-a11y](https://github.com/retagelsayed900-a11y) | جلسة الكشف، لوحة تحكم الدكتور، الروشتة، دليل الأدوية |
 | شهد | [ShahdRabea-2005](https://github.com/ShahdRabea-2005) | الحجز والدفع (قسم المريض) |
 | شهاب | [Shehabeldien](https://github.com/Shehabeldien) | بروفايل الدكتور، الصفحة الرئيسية للمريض، بروفايل المريض، السجلات الطبية |
 | سندس | [Sondos-maher](https://github.com/Sondos-maher) | الأوثنتيكيشن (تسجيل الدخول والحسابات) |
