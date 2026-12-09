@@ -1,4 +1,4 @@
- import 'package:flutter/material.dart';
+  import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -16,6 +16,8 @@ import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../cubit/assistant_queue_logic/assistant_queue_cubit.dart';
 import '../models/queue_control_model.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 /// إدارة الطابور التفاعلي: كل الحالة والإجراءات في AssistantQueueCubit (Hive)،
 /// والشاشة هنا عرض بس — مفيش بيانات تجريبية هنا.
@@ -61,7 +63,7 @@ class LiveQueueControlScreen extends StatelessWidget {
     final elapsed = cur == null ? 0 : s.now.difference(cur.startedAt ?? s.now).inSeconds;
 
     // وصف المريض الحالي: نوع الكشف من التذكرة (مفيش سن/نوع في بيانات الطابور)
-    final curMeta = cur == null ? '' : cur.visitType;
+    final curMeta = cur == null ? '' : LocaleCubit.dv(cur.visitType);
 
     // قايمة تابات "تم الكشف" و"غائب" (نفس الشكل)
     List<Widget> tiles(List<QueueEntryModel> list, String emptyTitle) => [
@@ -77,7 +79,7 @@ class LiveQueueControlScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: const AppTopBar(title: 'إدارة الطابور التفاعلي'),
+      appBar: AppTopBar(title: AppLocalizations.of(context)!.liveQueueManagement),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
@@ -86,10 +88,10 @@ class LiveQueueControlScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(children: [
               Expanded(
-                child: Text('تحديث مباشر 🟢',
+                child: Text(AppLocalizations.of(context)!.liveUpdate2,
                     style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
               ),
-              StatusBadge('المتبقي: $remaining مرضى', tone: BadgeTone.filled),
+              StatusBadge(AppLocalizations.of(context)!.remainingPatients(remaining), tone: BadgeTone.filled),
             ]),
           ),
           const SizedBox(height: 12),
@@ -140,9 +142,9 @@ class LiveQueueControlScreen extends StatelessWidget {
             ),
           ),
           if (!isToday)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 8),
-              child: Text('عرض ليوم قادم — إجراءات الطابور متاحة يوم الكشف بس',
+              child: Text(AppLocalizations.of(context)!.previewOfAnUpcomingDay,
                   textAlign: TextAlign.center, style: AppTextStyles.caption),
             ),
           const SizedBox(height: 16),
@@ -156,14 +158,14 @@ class LiveQueueControlScreen extends StatelessWidget {
                     child: Column(children: [
                       const Text('🪑', style: AppTextStyles.h1),
                       const SizedBox(height: 4),
-                      Text('لا يوجد مريض بالداخل',
+                      Text(AppLocalizations.of(context)!.noPatientInside,
                           style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
-                      const Text('اضغط «دخل العيادة الآن» لإدخال المريض التالي',
+                      Text(AppLocalizations.of(context)!.tapEnteredTheClinicNow,
                           textAlign: TextAlign.center, style: AppTextStyles.caption),
                     ]),
                   )
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    StatusBadge('🩺 المريض الحالي بالداخل - Ticket #${cur.number}',
+                    StatusBadge(AppLocalizations.of(context)!.currentPatientInsideTicket(cur.number),
                         tone: BadgeTone.filled),
                     const SizedBox(height: 12),
                     Text(cur.patientName, style: AppTextStyles.h2),
@@ -173,21 +175,21 @@ class LiveQueueControlScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       child: Row(children: [
                         Expanded(
-                          child: Text('⏱️ الوقت المستغرق:',
+                          child: Text(AppLocalizations.of(context)!.timeSpent,
                               style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
                         ),
-                        Text('${fmt(elapsed)} دقيقة',
+                        Text(AppLocalizations.of(context)!.minutes(fmt(elapsed)),
                             textDirection: TextDirection.ltr, style: AppTextStyles.h3),
                       ]),
                     ),
                     const SizedBox(height: 12),
                     CustomButton(
-                        label: '✅ تم الكشف والخروج',
+                        label: AppLocalizations.of(context)!.visitDoneAndLeft,
                         height: 48,
                         onPressed: isToday ? () => say(cubit.finishCurrent()) : null),
                     const SizedBox(height: 8),
                     CustomButton(
-                      label: '⏸️ انتظر خارجاً / إعادة للطابور',
+                      label: AppLocalizations.of(context)!.waitOutsideBackToThe,
                       variant: ButtonVariant.outline,
                       height: 48,
                       onPressed: isToday ? () => say(cubit.pauseCurrent()) : null,
@@ -198,10 +200,10 @@ class LiveQueueControlScreen extends StatelessWidget {
 
           // ═══════════ 3) المريض التالي ═══════════
           if (next == null)
-            const SectionCard(
+            SectionCard(
               child: SizedBox(
                 width: double.infinity,
-                child: Text('لا يوجد مرضى آخرون في الطابور.',
+                child: Text(AppLocalizations.of(context)!.noOtherPatientsInThe,
                     textAlign: TextAlign.center, style: AppTextStyles.bodySecondary),
               ),
             )
@@ -209,19 +211,19 @@ class LiveQueueControlScreen extends StatelessWidget {
             SectionCard(
               borderColor: AppColors.secondary,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                StatusBadge('المريض التالي #${next.number}', tone: BadgeTone.secondary),
+                StatusBadge(AppLocalizations.of(context)!.nextPatient(next.number), tone: BadgeTone.secondary),
                 const SizedBox(height: 8),
                 Text(next.patientName, style: AppTextStyles.h3),
-                Text('الموعد: ${next.appointmentLabel}',
+                Text(AppLocalizations.of(context)!.appointment2(next.appointmentLabel),
                     style: AppTextStyles.bodySecondary),
                 const SizedBox(height: 12),
                 CustomButton(
-                    label: '🚪 دخل العيادة الآن',
+                    label: AppLocalizations.of(context)!.enteredTheClinicNow,
                     height: 48,
                     onPressed: isToday ? () => say(cubit.enterNext()) : null),
                 const SizedBox(height: 8),
                 CustomButton(
-                  label: '↩️ رجوع للانتظار',
+                  label: AppLocalizations.of(context)!.backToWaiting,
                   variant: ButtonVariant.outline,
                   height: 44,
                   onPressed:
@@ -229,7 +231,7 @@ class LiveQueueControlScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 CustomButton(
-                  label: '❌ غائب / لم يحضر',
+                  label: AppLocalizations.of(context)!.absentDidNotShowUp,
                   variant: ButtonVariant.danger,
                   height: 48,
                   onPressed: isToday ? cubit.markNextAbsent : null,
@@ -248,9 +250,9 @@ class LiveQueueControlScreen extends StatelessWidget {
             ),
             child: Row(children: [
               for (final (i, l) in [
-                '⏳ في الانتظار (${q.waiting.length})',
-                '✅ تم الكشف (${q.done.length})',
-                '🚫 غائب/ملغى (${q.absent.length})',
+                AppLocalizations.of(context)!.waiting(q.waiting.length),
+                AppLocalizations.of(context)!.done2(q.done.length),
+                AppLocalizations.of(context)!.absentCancelled(q.absent.length),
               ].indexed)
                 Expanded(
                   child: GestureDetector(
@@ -278,7 +280,7 @@ class LiveQueueControlScreen extends StatelessWidget {
           // ═══════════ 5) قايمة التاب المختار ═══════════
           if (s.tab == 0) ...[
             if (q.waiting.isEmpty)
-              const EmptyState(title: 'لا يوجد مرضى في الانتظار', icon: Icons.people_outline)
+              EmptyState(title: AppLocalizations.of(context)!.noPatientsWaiting2, icon: Icons.people_outline)
             else
               for (final (i, t) in q.waiting.indexed)
                 Padding(
@@ -304,9 +306,9 @@ class LiveQueueControlScreen extends StatelessWidget {
                               style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
                           const SizedBox(height: 6),
                           if (t.payment == PaymentKind.online)
-                            const StatusBadge('مدفوع أونلاين 🟢')
+                            StatusBadge(AppLocalizations.of(context)!.paidOnline)
                           else if (t.payment == PaymentKind.cash)
-                            const StatusBadge('الدفع في العيادة 🟡', tone: BadgeTone.secondary),
+                            StatusBadge(AppLocalizations.of(context)!.payAtTheClinic2, tone: BadgeTone.secondary),
                         ]),
                       ),
                       PopupMenuButton<int>(
@@ -315,23 +317,23 @@ class LiveQueueControlScreen extends StatelessWidget {
                         onSelected: (k) {
                           if (k == 0) {
                             cubit.moveWaiting(i, 1);
-                            AppToast.show(context, 'تم تأجيل الموعد 10 دقائق');
+                            AppToast.show(context, AppLocalizations.of(context)!.appointmentPostponedBy10Minutes);
                           } else if (k == 1) {
                             cubit.moveWaiting(i, -1);
-                            AppToast.show(context, 'تم تقديم الموعد');
+                            AppToast.show(context, AppLocalizations.of(context)!.appointmentMovedEarlier);
                           } else {
                             say(cubit.markWaitingAbsent(i));
                           }
                         },
                         itemBuilder: (_) => [
-                          const PopupMenuItem(
+                          PopupMenuItem(
                               value: 0,
-                              child: Text('تأجيل الموعد 10 دقائق', style: AppTextStyles.body)),
-                          const PopupMenuItem(
-                              value: 1, child: Text('تقديم الموعد', style: AppTextStyles.body)),
+                              child: Text(AppLocalizations.of(context)!.postponeTheAppointmentBy10, style: AppTextStyles.body)),
+                          PopupMenuItem(
+                              value: 1, child: Text(AppLocalizations.of(context)!.moveTheAppointmentEarlier, style: AppTextStyles.body)),
                           PopupMenuItem(
                               value: 2,
-                              child: Text('تسجيل كغائب',
+                              child: Text(AppLocalizations.of(context)!.markAsAbsent,
                                   style: AppTextStyles.body.copyWith(color: AppColors.error))),
                         ],
                       ),
@@ -339,9 +341,9 @@ class LiveQueueControlScreen extends StatelessWidget {
                   ),
                 ),
           ] else if (s.tab == 1)
-            ...tiles(q.done, 'لا يوجد مرضى تم كشفهم بعد')
+            ...tiles(q.done, AppLocalizations.of(context)!.noPatientsHaveBeenSeen)
           else
-            ...tiles(q.absent, 'لا يوجد مرضى غائبون'),
+            ...tiles(q.absent, AppLocalizations.of(context)!.noAbsentPatients),
         ],
       ),
     );

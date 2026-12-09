@@ -1,8 +1,9 @@
-  import 'dart:io';
+   import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/localization/locale_cubit.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -21,6 +22,7 @@ import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../auth/views/login_screen.dart';
 import '../cubit/assistant_profile_logic/assistant_profile_cubit.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// الملف الشخصي للمساعد (على تصميم ملف المريض من غير القسم الطبي).
 /// بتتفتح من دايرة الصورة جنب «أهلاً بك» في الهوم.
@@ -114,10 +116,10 @@ class _ProfileViewState extends State<_ProfileView> {
   Future<void> _photoOptions(AssistantProfileCubit cubit, bool hasPhoto) async {
     await showAppBottomSheet<void>(
       context,
-      title: 'تعديل صورة الملف الشخصي',
+      title: AppLocalizations.of(context)!.editProfilePhoto,
       actions: [
         CustomButton(
-          label: 'التقاط صورة بالكاميرا',
+          label: AppLocalizations.of(context)!.takeAPhotoWithThe2,
           height: 48,
           onPressed: () async {
             Navigator.of(context).pop();
@@ -126,7 +128,7 @@ class _ProfileViewState extends State<_ProfileView> {
           },
         ),
         CustomButton(
-          label: 'اختيار من المعرض',
+          label: AppLocalizations.of(context)!.chooseFromGallery,
           variant: ButtonVariant.outline,
           height: 48,
           onPressed: () async {
@@ -137,7 +139,7 @@ class _ProfileViewState extends State<_ProfileView> {
         ),
         if (hasPhoto)
           CustomButton(
-            label: 'حذف الصورة',
+            label: AppLocalizations.of(context)!.deletePhoto,
             variant: ButtonVariant.outline,
             height: 48,
             onPressed: () {
@@ -152,12 +154,12 @@ class _ProfileViewState extends State<_ProfileView> {
   Future<void> _logout(AssistantProfileCubit cubit) async {
     final confirmed = await showAppBottomSheet<bool>(
       context,
-      title: 'تسجيل الخروج',
-      message: 'هتخرج من حسابك على الجهاز ده.',
+      title: AppLocalizations.of(context)!.signOut2,
+      message: AppLocalizations.of(context)!.youWillBeLoggedOut,
       actions: [
         Builder(
           builder: (ctx) => CustomButton(
-            label: 'تسجيل الخروج',
+            label: AppLocalizations.of(context)!.signOut2,
             variant: ButtonVariant.danger,
             height: 48,
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -165,7 +167,7 @@ class _ProfileViewState extends State<_ProfileView> {
         ),
         Builder(
           builder: (ctx) => CustomButton(
-            label: 'إلغاء',
+            label: AppLocalizations.of(context)!.cancel,
             variant: ButtonVariant.outline,
             height: 48,
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -177,7 +179,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final ok = await cubit.logout();
     if (!mounted) return;
     if (!ok) {
-      AppToast.show(context, 'تعذر تسجيل الخروج، حاول مرة أخرى');
+      AppToast.show(context, AppLocalizations.of(context)!.couldNotLogOutPlease);
       return;
     }
     if (widget.onLoggedOut != null) {
@@ -192,7 +194,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final cubit = context.read<AssistantProfileCubit>();
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: const AppTopBar(title: 'الملف الشخصي'),
+      appBar: AppTopBar(title: AppLocalizations.of(context)!.profile),
       body: BlocConsumer<AssistantProfileCubit, AssistantProfileState>(
         listenWhen: (a, b) =>
             b is AssistantProfileLoaded &&
@@ -245,7 +247,7 @@ class _ProfileViewState extends State<_ProfileView> {
                       ]),
                     ),
                     const SizedBox(height: 12),
-                    Text(state.profile.name.isEmpty ? 'المساعد' : state.profile.name, style: AppTextStyles.h2),
+                    Text(state.profile.name.isEmpty ? AppLocalizations.of(context)!.assistant : state.profile.name, style: AppTextStyles.h2),
                     if (state.profile.phone.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text('+20 ${state.profile.phone}',
@@ -255,13 +257,13 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
 
                 // ═══ البيانات الشخصية ═══
-                _title('البيانات الشخصية',
+                _title(AppLocalizations.of(context)!.personalInformation,
                     trailing: ed
                         ? null
                         : RoundIconButton(
                             icon: Icons.edit_outlined, onPressed: cubit.startEdit)),
                 CustomTextField(
-                  label: 'الاسم بالكامل',
+                  label: AppLocalizations.of(context)!.fullName2,
                   controller: _name,
                   enabled: ed,
                   prefixIcon: Icons.person_outline,
@@ -270,7 +272,7 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
                 const SizedBox(height: 12),
                 CustomTextField(
-                  label: 'رقم الموبايل',
+                  label: AppLocalizations.of(context)!.mobileNumber,
                   controller: _phone,
                   enabled: ed,
                   prefixIcon: Icons.phone_outlined,
@@ -283,7 +285,7 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
                 const SizedBox(height: 12),
                 CustomTextField(
-                  label: 'البريد الإلكتروني',
+                  label: AppLocalizations.of(context)!.email,
                   controller: _email,
                   enabled: false,
                   prefixIcon: Icons.mail_outline,
@@ -294,7 +296,7 @@ class _ProfileViewState extends State<_ProfileView> {
                   onTap: ed ? _pickBirth : null,
                   child: IgnorePointer(
                     child: CustomTextField(
-                      label: 'تاريخ الميلاد',
+                      label: AppLocalizations.of(context)!.dateOfBirth,
                       controller: _birthC,
                       enabled: ed,
                       prefixIcon: Icons.cake_outlined,
@@ -306,7 +308,7 @@ class _ProfileViewState extends State<_ProfileView> {
                 Row(children: [
                   Expanded(
                     child: CustomTextField(
-                      label: 'المحافظة',
+                      label: AppLocalizations.of(context)!.governorate,
                       controller: _governorate,
                       enabled: ed,
                       prefixIcon: Icons.location_city_outlined,
@@ -315,7 +317,7 @@ class _ProfileViewState extends State<_ProfileView> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: CustomTextField(
-                      label: 'المدينة',
+                      label: AppLocalizations.of(context)!.city,
                       controller: _city,
                       enabled: ed,
                       prefixIcon: Icons.place_outlined,
@@ -325,7 +327,7 @@ class _ProfileViewState extends State<_ProfileView> {
 
                 // ═══ الطبيب المرتبط ═══
                 // للعرض بس: المساعد يشوف هو مربوط بمين (بيتحفظ وقت الدخول).
-                _title('الطبيب المرتبط'),
+                _title(AppLocalizations.of(context)!.linkedDoctor),
                 SectionCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(children: [
@@ -339,7 +341,7 @@ class _ProfileViewState extends State<_ProfileView> {
                           Text(
                             (HiveService.assistantDoctorName ?? '').trim().isNotEmpty
                                 ? (HiveService.assistantDoctorName ?? '').trim()
-                                : 'غير مرتبط بدكتور',
+                                : AppLocalizations.of(context)!.notLinkedToADoctor,
                             style: AppTextStyles.body
                                 .copyWith(fontWeight: FontWeight.w700),
                           ),
@@ -358,7 +360,7 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
 
                 // ═══ الإعدادات ═══
-                _title('الإعدادات'),
+                _title(AppLocalizations.of(context)!.settings),
                 SectionCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: Column(children: [
@@ -369,7 +371,7 @@ class _ProfileViewState extends State<_ProfileView> {
                         const Icon(Icons.language, color: AppColors.primary),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text('اللغة',
+                          child: Text(AppLocalizations.of(context)!.language,
                               style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
                         ),
                         SegmentedButton<String>(
@@ -378,10 +380,11 @@ class _ProfileViewState extends State<_ProfileView> {
                             ButtonSegment(value: 'ar', label: Text('عربي')),
                             ButtonSegment(value: 'en', label: Text('EN')),
                           ],
-                          selected: {state.profile.language},
+                          selected: {context.watch<LocaleCubit>().state.languageCode},
                           onSelectionChanged: (v) {
+                            context.read<LocaleCubit>().setLanguage(v.first);
                             cubit.setLanguage(v.first);
-                            AppToast.show(context, 'تم حفظ اللغة');
+                            AppToast.show(context, AppLocalizations.of(context)!.languageSaved);
                           },
                         ),
                       ]),
@@ -391,7 +394,7 @@ class _ProfileViewState extends State<_ProfileView> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.logout, color: AppColors.error),
-                      title: Text('تسجيل الخروج',
+                      title: Text(AppLocalizations.of(context)!.signOut2,
                           style: AppTextStyles.body.copyWith(
                               fontWeight: FontWeight.w700, color: AppColors.error)),
                       onTap: () => _logout(cubit),
@@ -405,7 +408,7 @@ class _ProfileViewState extends State<_ProfileView> {
                   Row(children: [
                     Expanded(
                       child: CustomButton(
-                        label: 'إلغاء',
+                        label: AppLocalizations.of(context)!.cancel,
                         variant: ButtonVariant.outline,
                         height: 48,
                         onPressed: state.saving ? null : cubit.cancelEdit,
@@ -414,7 +417,7 @@ class _ProfileViewState extends State<_ProfileView> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: CustomButton(
-                        label: 'حفظ',
+                        label: AppLocalizations.of(context)!.save,
                         height: 48,
                         isLoading: state.saving,
                         onPressed: () => _save(cubit),

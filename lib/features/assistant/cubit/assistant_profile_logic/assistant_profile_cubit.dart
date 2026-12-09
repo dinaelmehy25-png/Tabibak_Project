@@ -1,10 +1,11 @@
-import 'package:equatable/equatable.dart';
+ import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/storage/hive_service.dart';
 import '../../models/assistant_profile_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 part 'assistant_profile_state.dart';
 
@@ -56,7 +57,7 @@ class AssistantProfileCubit extends Cubit<AssistantProfileState> {
     required String city,
   }) async {
     final s = _s;
-    if (s == null) return 'تعذر تحميل البيانات';
+    if (s == null) return LocaleCubit.strings.couldNotLoadTheData2;
     emit(s.copyWith(saving: true));
     try {
       final updated = s.profile.copyWith(
@@ -68,10 +69,10 @@ class AssistantProfileCubit extends Cubit<AssistantProfileState> {
       );
       await updated.save();
       emit(s.copyWith(profile: updated, editing: false, saving: false));
-      return 'تم حفظ البيانات';
+      return LocaleCubit.strings.dataSaved;
     } catch (_) {
       emit(s.copyWith(saving: false));
-      return 'تعذر حفظ البيانات، حاول مرة أخرى';
+      return LocaleCubit.strings.couldNotSaveTheData;
     }
   }
 
@@ -88,9 +89,9 @@ class AssistantProfileCubit extends Cubit<AssistantProfileState> {
       if (picked == null) return null;
       await AssistantProfileModel.saveAvatar(picked.path);
       emit(s.copyWith(profile: s.profile.copyWith(avatarPath: picked.path)));
-      return 'تم تغيير الصورة';
+      return LocaleCubit.strings.photoChanged;
     } catch (_) {
-      return 'تعذر اختيار الصورة';
+      return LocaleCubit.strings.couldNotPickThePhoto;
     }
   }
 
@@ -119,7 +120,7 @@ class AssistantProfileCubit extends Cubit<AssistantProfileState> {
   /// واجهة وتحقق بس دلوقتي. الربط بـ Firebase بيتضاف هنا بعدين.
   Future<String> changePassword({required String oldPassword, required String newPassword}) async {
     // TODO(api): FirebaseAuth reauthenticateWithCredential ثم updatePassword.
-    return 'تم التحقق من البيانات. تغيير كلمة المرور هيتفعّل لما نربطه بالسيرفر';
+    return LocaleCubit.strings.dataVerifiedThePasswordChange;
   }
 
   /// تسجيل الخروج. بيرجّع true لو نجح.

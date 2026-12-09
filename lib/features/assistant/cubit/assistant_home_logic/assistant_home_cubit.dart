@@ -1,4 +1,4 @@
-     import 'dart:async';
+      import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -12,6 +12,7 @@ import '../../../notifications/cubit/notifications_cubit.dart';
 import '../../models/assistant_profile_model.dart';
 import '../../models/queue_control_model.dart';
 import '../../models/assistant_home_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 part 'assistant_home_state.dart';
 
@@ -86,7 +87,7 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
         unawaited(NotificationsCubit.resumeExpiredOffers());
       });
     } catch (_) {
-      emit(const AssistantHomeFailure('تعذر تحميل بيانات اليوم'));
+      emit(AssistantHomeFailure(LocaleCubit.strings.couldNotLoadTodayS));
     }
   }
 
@@ -99,7 +100,7 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
       // السعة اليومية من عدد كشف الدكتور (مش 20 الثابتة اللي في دوكيومنت
       // الطابور لحد ما حد يكتبها).
       queue: queue.withCapacity(_doctorDailyCapacity(queue.capacity)),
-      assistantName: HiveService.userName ?? 'المساعد',
+      assistantName: HiveService.userName ?? LocaleCubit.strings.assistant,
       clinicName: HiveService.clinicName ?? 'العيادة',
       unreadNotifications: unread,
       waitlist: WaitlistEntryModel.loadAll(),
@@ -126,12 +127,12 @@ class AssistantHomeCubit extends Cubit<AssistantHomeState> {
   /// يخلّص المريض الحالي ويدخّل التالي. بيرجّع رسالة للمستخدم.
   Future<String> advance() async {
     final q = QueueControlModel.load(doctorKey: _doctorKey);
-    if (q == null) return 'تعذر تحميل الطابور';
-    if (!q.clinicOpen) return 'العيادة مغلقة';
+    if (q == null) return LocaleCubit.strings.couldNotLoadTheQueue;
+    if (!q.clinicOpen) return LocaleCubit.strings.theClinicIsClosed;
     final next = q.next;
-    if (next == null) return 'لا يوجد مرضى بالانتظار';
+    if (next == null) return LocaleCubit.strings.noPatientsWaiting;
     await q.advance().save();
-    return 'دخل المريض #${next.number} إلى العيادة';
+    return LocaleCubit.strings.patientEnteredTheClinic(next.number);
   }
 
   @override

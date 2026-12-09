@@ -1,4 +1,4 @@
-   import 'package:flutter/material.dart';
+    import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -11,6 +11,7 @@ import '../../../core/widgets/error_state.dart';
 import '../cubit/notifications_cubit.dart';
 import '../models/notification_model.dart';
 import 'notification_kind_ui.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// تنبيهات العيادة والمساعد: البيانات من NotificationsCubit المشترك (Hive).
 /// فتحها: `Get.to(() => const AssistantNotificationsScreen())`
@@ -41,7 +42,7 @@ class AssistantNotificationsScreen extends StatelessWidget {
             NotificationsStatus.failure => Scaffold(
                 backgroundColor: AppColors.background,
                 body: ErrorState(
-                  message: 'تعذّر تحميل التنبيهات',
+                  message: AppLocalizations.of(context)!.couldNotLoadTheNotifications,
                   onRetry: context.read<NotificationsCubit>().retry,
                 ),
               ),
@@ -81,21 +82,21 @@ class AssistantNotificationsScreen extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                   child: Row(children: [
-                    _TabPill(s: s, group: null, label: 'الكل', cubit: cubit),
+                    _TabPill(s: s, group: null, label: AppLocalizations.of(context)!.all, cubit: cubit),
                     _TabPill(
                         s: s,
                         group: NotificationGroup.appointments,
-                        label: 'المواعيد',
+                        label: AppLocalizations.of(context)!.appointments,
                         cubit: cubit),
                     _TabPill(
                         s: s,
                         group: NotificationGroup.payments,
-                        label: 'مدفوعات Paymob',
+                        label: AppLocalizations.of(context)!.paymobPayments,
                         cubit: cubit),
                     _TabPill(
                         s: s,
                         group: NotificationGroup.arrivals,
-                        label: 'الوصول',
+                        label: AppLocalizations.of(context)!.arrivals,
                         cubit: cubit),
                   ]),
                 ),
@@ -168,7 +169,7 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text('تنبيهات العيادة والمساعد',
+            child: Text(AppLocalizations.of(context)!.clinicAndAssistantNotifications,
                 style: AppTextStyles.h2
                     .copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
           ),
@@ -177,7 +178,7 @@ class _Header extends StatelessWidget {
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 8),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(unread > 0 ? 'لديك $unread تنبيهات جديدة' : 'لا توجد تنبيهات جديدة',
+            Text(unread > 0 ? AppLocalizations.of(context)!.youHaveNewNotifications(unread) : AppLocalizations.of(context)!.noNewNotifications,
                 style: AppTextStyles.bodySecondary
                     .copyWith(color: AppColors.blobA, fontWeight: FontWeight.w600)),
             TextButton(
@@ -188,7 +189,7 @@ class _Header extends StatelessWidget {
                 minimumSize: const Size(0, 44),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
-              child: Text('تحديد الكل كمقروء',
+              child: Text(AppLocalizations.of(context)!.markAllAsRead,
                   style: AppTextStyles.bodySecondary
                       .copyWith(color: onMarkAll == null ? Colors.white54 : Colors.white, fontWeight: FontWeight.w700)),
             ),
@@ -407,10 +408,10 @@ class _EmptyCard extends StatelessWidget {
       child: Column(children: [
         const Text('🔔', style: TextStyle(fontSize: 30)),
         const SizedBox(height: 8),
-        Text('لا توجد تنبيهات هنا',
+        Text(AppLocalizations.of(context)!.noNotificationsHere,
             style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text('سنخبرك فور وصول أي جديد.', style: AppTextStyles.bodySecondary),
+        Text(AppLocalizations.of(context)!.weWillTellYouAs, style: AppTextStyles.bodySecondary),
       ]),
     );
   }

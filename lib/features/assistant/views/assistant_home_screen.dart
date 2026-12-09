@@ -1,4 +1,4 @@
-  import 'dart:io';
+   import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +25,8 @@ import 'assistant_profile_screen.dart';
 import 'booking_approval_requests_screen.dart';
 import 'live_queue_control_screen.dart';
 import 'manual_cash_booking_screen.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 /// لوحة المساعد: البيانات من AssistantHomeCubit (Hive). الكود مرتب من فوق لتحت.
 class AssistantHomeScreen extends StatelessWidget {
@@ -70,8 +72,8 @@ class AssistantHomeScreen extends StatelessWidget {
     String money(int n) => NumberFormat.decimalPattern('en').format(n);
 
     StatusBadge? payBadge(PaymentKind p) => switch (p) {
-          PaymentKind.online => const StatusBadge('مدفوع أونلاين 🟢'),
-          PaymentKind.cash => const StatusBadge('كاش بالعيادة 🟡'),
+          PaymentKind.online => StatusBadge(AppLocalizations.of(context)!.paidOnline),
+          PaymentKind.cash => StatusBadge(AppLocalizations.of(context)!.cashAtTheClinic),
           PaymentKind.none => null,
         };
 
@@ -104,7 +106,7 @@ class AssistantHomeScreen extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('أهلاً بك يا ${s.assistantName.trim().split(RegExp(r'\s+')).first} 👋', style: AppTextStyles.h2),
+                  Text(AppLocalizations.of(context)!.welcome3(s.assistantName.trim().split(RegExp(r'\s+')).first), style: AppTextStyles.h2),
                   Text(s.clinicName, style: AppTextStyles.caption),
                 ]),
               ),
@@ -131,9 +133,9 @@ class AssistantHomeScreen extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(q.clinicOpen ? 'العيادة تعمل 🟢' : 'العيادة مغلقة 🔴',
+                    Text(q.clinicOpen ? AppLocalizations.of(context)!.clinicIsOpen : AppLocalizations.of(context)!.clinicClosed,
                         style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
-                    Text(q.clinicOpen ? 'الطابور مفتوح لاستقبال المرضى' : 'الطابور متوقف مؤقتاً',
+                    Text(q.clinicOpen ? AppLocalizations.of(context)!.theQueueIsOpenFor : AppLocalizations.of(context)!.theQueueIsPaused,
                         style: AppTextStyles.caption),
                   ]),
                 ),
@@ -152,10 +154,10 @@ class AssistantHomeScreen extends StatelessWidget {
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 // (أيقونة، عنوان، قيمة، وصف)
                 for (final (i, st) in [
-                  ('👥', 'حضور اليوم', '${q.entered + q.waitingCount} / ${q.capacity} مريض',
-                      '${q.entered} دخلوا | ${q.waitingCount} في الانتظار'),
-                  ('💵', 'تحصيل الكاش', '${money(q.cashTotal)} ج.م', 'المبلغ النهائي بالعيادة'),
-                  ('⏳', 'قائمة الانتظار الذكية', '${s.waitlistCount} مرضى', 'بانتظار الشواغر'),
+                  ('👥', AppLocalizations.of(context)!.todaySAttendance, AppLocalizations.of(context)!.patients3(q.entered + q.waitingCount, q.capacity),
+                      AppLocalizations.of(context)!.enteredWaiting(q.entered, q.waitingCount)),
+                  ('💵', AppLocalizations.of(context)!.cashCollected, AppLocalizations.of(context)!.egp(money(q.cashTotal)), AppLocalizations.of(context)!.finalAmountAtTheClinic),
+                  ('⏳', AppLocalizations.of(context)!.smartWaitlist, AppLocalizations.of(context)!.patients4(s.waitlistCount), AppLocalizations.of(context)!.waitingForOpenings),
                 ].indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
@@ -185,14 +187,14 @@ class AssistantHomeScreen extends StatelessWidget {
             ),
 
             // ═══════════ 4) الإجراءات السريعة ═══════════
-            title('الإجراءات السريعة'),
+            title(AppLocalizations.of(context)!.quickActions),
             IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 // (أيقونة، عنوان)
-                for (final (i, a) in const [
-                  ('➕', 'حجز يدوي جديد'),
-                  ('📋', 'إدارة الطابور'),
-                  ('✅', 'تأكيد الحجز'),
+                for (final (i, a) in [
+                  ('➕', AppLocalizations.of(context)!.newManualBooking),
+                  ('📋', AppLocalizations.of(context)!.manageTheQueue),
+                  ('✅', AppLocalizations.of(context)!.confirmBooking),
                 ].indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
@@ -223,14 +225,14 @@ class AssistantHomeScreen extends StatelessWidget {
             ),
 
             // ═══════════ 5) المريض الحالي بالداخل ═══════════
-            title('المريض الحالي بالداخل'),
+            title(AppLocalizations.of(context)!.currentPatientInside),
             SectionCard(
               selected: true,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (cur != null) ...[
                   Row(children: [
                     Flexible(
-                      child: StatusBadge('Ticket #${cur.number} - بالداخل الآن 🩺',
+                      child: StatusBadge(AppLocalizations.of(context)!.ticketInsideNow(cur.number),
                           tone: BadgeTone.filled),
                     ),
                     const Spacer(),
@@ -242,7 +244,7 @@ class AssistantHomeScreen extends StatelessWidget {
                   Text(cur.patientName, style: AppTextStyles.h2),
                   const SizedBox(height: 4),
                   Row(children: [
-                    Text(cur.visitType, style: AppTextStyles.caption),
+                    Text(LocaleCubit.dv(cur.visitType), style: AppTextStyles.caption),
                     if (curPay != null) ...[const SizedBox(width: 8), curPay],
                   ]),
                 ] else
@@ -251,17 +253,17 @@ class AssistantHomeScreen extends StatelessWidget {
                     child: Column(children: [
                       const Text('🪑', style: AppTextStyles.h1),
                       const SizedBox(height: 4),
-                      Text('لا يوجد مريض بالداخل',
+                      Text(AppLocalizations.of(context)!.noPatientInside,
                           style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
                     ]),
                   ),
                 const SizedBox(height: 16),
                 CustomButton(
                   label: !q.clinicOpen
-                      ? 'العيادة مغلقة'
+                      ? AppLocalizations.of(context)!.theClinicIsClosed
                       : next == null
-                          ? 'لا يوجد مرضى بالانتظار'
-                          : '⏭️ استدعاء المريض التالي (#${next.number})',
+                          ? AppLocalizations.of(context)!.noPatientsWaiting
+                          : AppLocalizations.of(context)!.callTheNextPatient(next.number),
                   height: 48,
                   onPressed: (!q.clinicOpen || next == null) ? null : () => say(cubit.advance()),
                 ),
@@ -269,18 +271,18 @@ class AssistantHomeScreen extends StatelessWidget {
             ),
 
             // ═══════════ 6) قائمة الانتظار الذكية ═══════════
-            title('قائمة الانتظار الذكية',
+            title(AppLocalizations.of(context)!.smartWaitlist,
                 trailing: TextButton(
                   onPressed: cubit.toggleWaitlist,
-                  child: Text(s.waitlistExpanded ? 'عرض أقل' : 'عرض الكل ➔',
+                  child: Text(s.waitlistExpanded ? AppLocalizations.of(context)!.showLess : AppLocalizations.of(context)!.showAll,
                       style: AppTextStyles.bodySecondary.copyWith(
                           color: AppColors.primary, fontWeight: FontWeight.w700)),
                 )),
             if (s.waitlist.isEmpty)
-              const SectionCard(
+              SectionCard(
                 child: SizedBox(
                   width: double.infinity,
-                  child: Text('لا يوجد مرضى في الانتظار',
+                  child: Text(AppLocalizations.of(context)!.noPatientsWaiting2,
                       textAlign: TextAlign.center, style: AppTextStyles.bodySecondary),
                 ),
               )
@@ -305,7 +307,7 @@ class AssistantHomeScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: CustomButton(
-              label: '➕ تسجيل دخول مريض جديد (Walk-in)',
+              label: AppLocalizations.of(context)!.checkInANewWalk,
               height: 48,
               onPressed: openManualBooking,
             ),
@@ -327,12 +329,12 @@ class _WaitlistTile extends StatelessWidget {
   /// نوع الكشف بالعربي للشيب. القيمة الخام جاية من تطبيق المريض
   /// (typeKey بتاع نوع الحجز: clinic / clinic_pay_at_clinic)، وأي قيمة
   /// تانية بتتعرض زي ما هي والفاضي مبيتعرضش.
-  static String _typeLabel(String raw) {
+  static String _typeLabel(BuildContext context, String raw) {
     switch (raw.trim()) {
       case 'clinic':
-        return 'كشف في العيادة (دفع أونلاين)';
+        return AppLocalizations.of(context)!.clinicVisitPaidOnline;
       case 'clinic_pay_at_clinic':
-        return 'كشف في العيادة (دفع في العيادة)';
+        return AppLocalizations.of(context)!.clinicVisitPayAtThe;
       default:
         return raw.trim();
     }
@@ -340,7 +342,7 @@ class _WaitlistTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typeLabel = _typeLabel(entry.consultationType);
+    final typeLabel = _typeLabel(context, entry.consultationType);
     return SectionCard(
       padding: const EdgeInsets.all(12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -367,7 +369,7 @@ class _WaitlistTile extends StatelessWidget {
             // الـ 3 شارات دايمًا في سطر واحد: لو العرض ضاق بتصغر شوية بدل ما تنزل سطر
             Row(children: [
               for (final (i, chip) in [
-                if (entry.date.isNotEmpty) StatusBadge('📅 ${entry.date}', tone: BadgeTone.secondary),
+                if (entry.date.isNotEmpty) StatusBadge('📅 ${LocaleCubit.dv(entry.date)}', tone: BadgeTone.secondary),
                 if (typeLabel.isNotEmpty) StatusBadge(typeLabel),
                 if (entry.joinedAt != null)
                   StatusBadge('⏱️ ${DateFormatter.relative(entry.joinedAt!, now: now)}'),

@@ -1,4 +1,4 @@
-  import 'package:flutter/material.dart';
+   import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -17,6 +17,8 @@ import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../cubit/booking_approval_logic/booking_approval_cubit.dart';
 import '../models/booking_approval_model.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 // أسباب الرفض: (العنوان، رسالة الاعتذار)
 const _reasons = [
@@ -32,7 +34,7 @@ const _reasons = [
 /// قبل كده كان بياخد «غداً» من الـ state، فكان بيوري تاريخ مش تاريخ الطلب.
 String _scheduleLine(BookingApprovalModel r) {
   final d = BookingApprovalCubit.dateLabel(r.dateIso, fallback: r.date);
-  return d.isEmpty ? '📅 الساعة ${r.time}' : '📅 $d - الساعة ${r.time}';
+  return d.isEmpty ? AppLocalizations.of(context)!.at2(LocaleCubit.dv(r.time)) : AppLocalizations.of(context)!.at3(LocaleCubit.dv(d), LocaleCubit.dv(r.time));
 }
 
 /// تأكيد حجز الكاش: البيانات من BookingApprovalCubit (Hive).
@@ -72,8 +74,8 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
     Future<void> reject(BookingApprovalModel r) async {
       final reason = await showAppBottomSheet<String>(
         context,
-        title: 'رفض طلب ${r.name}',
-        message: 'اكتب سبب الرفض (أو اختر سبب جاهز) ليصل الاعتذار للمريض.',
+        title: AppLocalizations.of(context)!.rejectSRequest(r.name),
+        message: AppLocalizations.of(context)!.writeTheReasonForRejection,
         actions: const [],
         body: const _RejectSheet(),
       );
@@ -83,17 +85,17 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: const AppTopBar(title: 'تأكيد حجز الكاش'),
+      appBar: AppTopBar(title: AppLocalizations.of(context)!.confirmCashBookings),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
           // ═══════════ 1) عدّاد الطلبات ═══════════
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: StatusBadge('قيد الانتظار: ${s.requests.length} طلبات', tone: BadgeTone.filled),
+            child: StatusBadge(AppLocalizations.of(context)!.pendingRequests(s.requests.length), tone: BadgeTone.filled),
           ),
           const SizedBox(height: 8),
-          const Text('حجوزات كاش بانتظار تأكيدك. الحجز الأونلاين بيتأكد تلقائياً بعد الدفع.',
+          Text(AppLocalizations.of(context)!.cashBookingsWaitingForYour,
               style: AppTextStyles.caption),
           const SizedBox(height: 12),
 
@@ -102,13 +104,13 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
             EmptyState(
               title: 'لا توجد طلبات حجز معلقة حالياً!\nجميع الحجوزات مؤكدة ✅',
               icon: Icons.task_alt,
-              actionLabel: 'إعادة تحميل الطلبات التجريبية',
+              actionLabel: AppLocalizations.of(context)!.reloadTheDemoRequests,
               onAction: cubit.reseed,
             )
           else ...[
             // ═══════════ 3) قبول الكل ═══════════
             CustomButton(
-              label: '✅ قبول الكل بنقرة واحدة (${shown.length})',
+              label: AppLocalizations.of(context)!.acceptAllInOneTap(shown.length),
               variant: ButtonVariant.outline,
               height: 48,
               onPressed: shown.isEmpty ? null : () => say(cubit.acceptAll()),
@@ -117,9 +119,9 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
 
             // ═══════════ 4) كروت الطلبات ═══════════
             if (shown.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
-                child: Text('لا توجد طلبات في هذا التصنيف.',
+                child: Text(AppLocalizations.of(context)!.noRequestsInThisCategory,
                     textAlign: TextAlign.center, style: AppTextStyles.bodySecondary),
               )
             else
@@ -143,7 +145,7 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
                       ]),
                       const SizedBox(height: 12),
                       StatusBadge(
-                        r.fromApp ? 'حجز من التطبيق 📱' : 'عبر قائمة الانتظار 🔔',
+                        r.fromApp ? AppLocalizations.of(context)!.bookedFromTheApp : AppLocalizations.of(context)!.viaTheWaitlist,
                         tone: r.fromApp ? BadgeTone.primary : BadgeTone.secondary,
                       ),
                       const SizedBox(height: 12),
@@ -161,13 +163,13 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
                           Text(_scheduleLine(r),
                               style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600)),
                           const SizedBox(height: 8),
-                          Text('🩺 ${r.type} (${r.price} ج.م)',
+                          Text(AppLocalizations.of(context)!.egp3(LocaleCubit.dv(r.type), r.price),
                               style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600)),
                           const SizedBox(height: 8),
                           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             const Text('💳 ', style: AppTextStyles.body),
-                            const Flexible(
-                              child: StatusBadge('بانتظار الدفع بالعيادة 🟡', tone: BadgeTone.secondary),
+                            Flexible(
+                              child: StatusBadge(AppLocalizations.of(context)!.waitingForPaymentAtThe, tone: BadgeTone.secondary),
                             ),
                           ]),
                         ]),
@@ -175,14 +177,14 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
                       const SizedBox(height: 16),
 
                       CustomButton(
-                        label: '✅ قبول وتأكيد الموعد',
+                        label: AppLocalizations.of(context)!.acceptAndConfirmTheAppointment,
                         color: AppColors.secondary,
                         height: 48,
                         onPressed: () => say(cubit.accept(r.id)),
                       ),
                       const SizedBox(height: 8),
                       CustomButton(
-                        label: '❌ رفض الطلب',
+                        label: AppLocalizations.of(context)!.rejectTheRequest,
                         variant: ButtonVariant.danger,
                         height: 48,
                         onPressed: () => reject(r),
@@ -264,8 +266,8 @@ class _RejectSheetState extends State<_RejectSheet> {
 
           // رسالة الإشعار للمريض
           CustomTextField(
-            label: 'رسالة إشعار للمريض',
-            hint: 'اكتب رسالة مخصصة للمريض…',
+            label: AppLocalizations.of(context)!.notificationMessageToThePatient,
+            hint: AppLocalizations.of(context)!.writeACustomMessageTo,
             controller: _msg,
             maxLines: 3,
             onChanged: (_) => setState(() {}),
@@ -274,7 +276,7 @@ class _RejectSheetState extends State<_RejectSheet> {
           const SizedBox(height: 16),
 
           CustomButton(
-            label: 'إرسال اعتذار 📨',
+            label: AppLocalizations.of(context)!.sendApology,
             variant: ButtonVariant.danger,
             height: 48,
             onPressed: _msg.text.trim().isEmpty
@@ -283,7 +285,7 @@ class _RejectSheetState extends State<_RejectSheet> {
           ),
           const SizedBox(height: 8),
           CustomButton(
-            label: 'إلغاء',
+            label: AppLocalizations.of(context)!.cancel,
             variant: ButtonVariant.outline,
             height: 44,
             onPressed: () => Navigator.of(context).pop(),

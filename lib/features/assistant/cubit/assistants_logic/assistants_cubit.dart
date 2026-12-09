@@ -1,4 +1,4 @@
-import 'dart:async';
+ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/storage/hive_service.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 part 'assistants_state.dart';
 
@@ -59,7 +60,7 @@ class AssistantsCubit extends Cubit<AssistantsState> {
   Future<bool> sendInvite(String rawEmail) async {
     final email = rawEmail.trim().toLowerCase();
     if (!_emailRe.hasMatch(email)) {
-      _msg('اكتب إيميل صحيح', error: true);
+      _msg(LocaleCubit.strings.enterAValidEmail, error: true);
       return false;
     }
     emit(state.copyWith(sending: true));
@@ -71,14 +72,14 @@ class AssistantsCubit extends Cubit<AssistantsState> {
         'createdAt': DateTime.now().millisecondsSinceEpoch,
       });
       emit(state.copyWith(sending: false));
-      _msg('تم إرسال الدعوة. المساعد يسجل بنفس الإيميل.');
+      _msg(LocaleCubit.strings.invitationSentTheAssistantShould);
       return true;
     } on FirebaseException catch (e) {
       emit(state.copyWith(sending: false));
       _msg(
           e.code == 'permission-denied'
-              ? 'مش مسموح لك تبعت الدعوة دي (الإيميل ممكن يكون مدعو من دكتور تاني)'
-              : 'تعذر إرسال الدعوة، جرّب تاني',
+              ? LocaleCubit.strings.youAreNotAllowedTo
+              : LocaleCubit.strings.couldNotSendTheInvitation,
           error: true);
       return false;
     }
@@ -105,9 +106,9 @@ class AssistantsCubit extends Cubit<AssistantsState> {
           .collection('assistant_invites')
           .doc(email.trim().toLowerCase())
           .delete();
-      _msg('تم إلغاء الدعوة');
+      _msg(LocaleCubit.strings.invitationCancelled);
     } on FirebaseException {
-      _msg('تعذر إلغاء الدعوة', error: true);
+      _msg(LocaleCubit.strings.couldNotCancelTheInvitation, error: true);
     }
   }
 
@@ -115,9 +116,9 @@ class AssistantsCubit extends Cubit<AssistantsState> {
   Future<void> unlinkAssistant(String uid) async {
     try {
       await _db.collection('assistants').doc(uid).delete();
-      _msg('تم فك ارتباط المساعد');
+      _msg(LocaleCubit.strings.assistantUnlinked);
     } on FirebaseException {
-      _msg('تعذر فك الارتباط', error: true);
+      _msg(LocaleCubit.strings.couldNotUnlink, error: true);
     }
   }
 

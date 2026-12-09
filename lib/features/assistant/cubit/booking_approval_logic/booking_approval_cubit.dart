@@ -1,4 +1,4 @@
-   import 'dart:async';
+    import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +10,7 @@ import '../../../notifications/models/notification_model.dart';
 import '../../../patient/models/published_doctors_model.dart';
 import '../../models/booking_approval_model.dart';
 import '../../models/queue_control_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 part 'booking_approval_state.dart';
 
@@ -95,7 +96,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
         if (!isClosed) _emit(_mine(BookingApprovalModel.load() ?? const []));
       });
     } catch (_) {
-      emit(const BookingApprovalFailure('تعذر تحميل طلبات الحجز'));
+      emit(BookingApprovalFailure(LocaleCubit.strings.couldNotLoadTheBooking));
     }
   }
 
@@ -205,10 +206,10 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
     );
     // لسه مفيش طابور لليوم ده: مفيش قيود
     if (q == null) return null;
-    if (!q.clinicOpen) return 'العيادة مغلقة، افتحها الأول';
+    if (!q.clinicOpen) return LocaleCubit.strings.theClinicIsClosedOpen;
     final capacity = _dailyCapacity(q.capacity);
     if (q.entered + q.waitingCount >= capacity) {
-      return 'السعة اليومية اكتملت ($capacity مريض)';
+      return LocaleCubit.strings.dailyCapacityIsFullPatients(capacity);
     }
     final inQueue = [
       if (q.current != null) q.current!,
@@ -216,7 +217,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
       ...q.waiting,
     ];
     if (inQueue.any((e) => e.patientName.trim() == r.name.trim())) {
-      return 'المريض ${r.name} موجود في الطابور بالفعل';
+      return LocaleCubit.strings.patientIsAlreadyInThe(r.name);
     }
     return null;
   }
@@ -226,7 +227,7 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
   /// هو ومفيش رسالة نجاح.
   Future<String> accept(int id) async {
     final r = _requests.where((x) => x.id == id).firstOrNull;
-    if (r == null) return 'تعذر تحميل الطلبات';
+    if (r == null) return LocaleCubit.strings.couldNotLoadTheRequests;
     final blocked = _precheck(r);
     if (blocked != null) return blocked;
     // الإرسال الأول: لو فشل، الطلب بيفضل في القايمة ومفيش تأكيد للمريض.
@@ -240,17 +241,17 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
       patientId: _patientIdOf(r),
       appointmentMinutes: ClinicSyncService.minutesOfTimeLabel(r.time),
     );
-    if (number == null) return 'تعذر إضافة المريض للطابور، جرّب تاني';
+    if (number == null) return LocaleCubit.strings.couldNotAddThePatient;
     await BookingApprovalModel.saveAll(_keepExcept({id}));
     await _notifyPatient(r, accepted: true, queueNumber: number);
     _emit(_requests.where((x) => x.id != id).toList());
-    return 'تم تأكيد موعد ${r.name} وإرسال إشعار له';
+    return LocaleCubit.strings.sAppointmentConfirmedAndA(r.name);
   }
 
   /// قبول كل الطلبات المعروضة بنقرة واحدة.
   Future<String> acceptAll() async {
     final shown = _requests;
-    if (shown.isEmpty) return 'لا توجد طلبات';
+    if (shown.isEmpty) return LocaleCubit.strings.noRequests;
     final accepted = <int>{};
     var failed = 0;
     for (final r in shown) {
@@ -279,21 +280,21 @@ class BookingApprovalCubit extends Cubit<BookingApprovalState> {
       await BookingApprovalModel.saveAll(_keepExcept(accepted));
     }
     _emit(_requests.where((x) => !accepted.contains(x.id)).toList());
-    if (accepted.isEmpty) return 'تعذر قبول الطلبات، جرّب تاني';
-    if (failed == 0) return 'تم قبول ${accepted.length} طلبات وتأكيد مواعيدها';
-    return 'تم قبول ${accepted.length} طلبات، و$failed طلب متعذر (سعة/تكرار/خطأ إرسال)';
+    if (accepted.isEmpty) return LocaleCubit.strings.couldNotAcceptTheRequests;
+    if (failed == 0) return LocaleCubit.strings.requestsAcceptedAndTheirAppointments(accepted.length);
+    return LocaleCubit.strings.requestsAcceptedAndFailedCapacity(accepted.length, failed);
   }
 
   /// رفض طلب بالسبب اللي اتكتب/اتختار في الشيت — السبب هو نص الاعتذار اللي
   /// بيوصل للمريض في الإشعار.
   Future<String> reject(int id, {String? reason}) async {
     final r = _requests.where((x) => x.id == id).firstOrNull;
-    if (r == null) return 'تعذر تحميل الطلبات';
+    if (r == null) return LocaleCubit.strings.couldNotLoadTheRequests;
     final rest = _requests.where((x) => x.id != id).toList();
     await BookingApprovalModel.saveAll(_keepExcept({id}));
     await _notifyPatient(r, accepted: false, reason: reason);
     _emit(rest);
-    return 'أُرسل الاعتذار إلى ${r.name}';
+    return LocaleCubit.strings.apologySentTo(r.name);
   }
 
   /// إعادة تحميل الطلبات من المخزن (زرار حالة «مفيش طلبات»).

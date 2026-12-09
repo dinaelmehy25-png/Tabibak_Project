@@ -1,4 +1,4 @@
-import 'dart:async';
+ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,6 +9,7 @@ import '../../../core/services/clinic_sync_service.dart';
 import '../../../core/storage/hive_service.dart';
 import '../../patient/models/slot_hold_model.dart';
 import '../models/notification_model.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 part 'notifications_state.dart';
 
@@ -408,7 +409,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         if (!isClosed) emit(state.copyWith(items: read(_ownerKey)));
       });
     } catch (_) {
-      _say('تعذّر تحميل التنبيهات', status: NotificationsStatus.failure);
+      _say(LocaleCubit.strings.couldNotLoadTheNotifications, status: NotificationsStatus.failure);
     }
   }
 
@@ -431,7 +432,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   Future<void> markAllRead() async {
     if (state.unreadCount() == 0) return;
     await _update([for (final n in state.items) n.copyWith(isRead: true)]);
-    _say('تم تحديد كل التنبيهات كمقروءة');
+    _say(LocaleCubit.strings.allNotificationsMarkedAsRead);
   }
 
   /// The card button (assistant: release the slot, patient: confirm booking).
@@ -483,7 +484,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         }
       }
     }
-    _say(item.doneMessage ?? 'تم تنفيذ الإجراء');
+    _say(item.doneMessage ?? LocaleCubit.strings.actionDone);
   }
 
   /// زرار «رفض» على عرض الموعد: الكارت يتحول لنسخة «تم الرفض»، والقفل
@@ -500,10 +501,10 @@ class NotificationsCubit extends Cubit<NotificationsState> {
                 urgent: false,
                 isDone: true,
                 doneAt: DateTime.now(),
-                doneTitle: 'تم رفض العرض',
+                doneTitle: LocaleCubit.strings.offerDeclined,
                 doneBody:
                     'المعاد اتحرر واتعرض على اللي بعده في قائمة الانتظار.',
-                doneMessage: 'تم رفض العرض وتحويله للي بعده')
+                doneMessage: LocaleCubit.strings.offerDeclinedAndPassedTo)
             : n,
     ]);
     await declineSlotOffer(
@@ -513,7 +514,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       time: item.data['time']?.toString() ?? '',
       patientName: item.data['patientName']?.toString() ?? '',
     );
-    _say('تم رفض العرض وتحويله للي بعده');
+    _say(LocaleCubit.strings.offerDeclinedAndPassedTo);
   }
 
   // ── helpers ─────────────────────────────────────────────────────────────

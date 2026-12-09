@@ -1,4 +1,4 @@
-  import 'dart:async';
+   import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/storage/hive_service.dart';
 import '../../models/queue_control_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 part 'assistant_queue_state.dart';
 
@@ -108,7 +109,7 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
       // عداد الوقت المستغرق مع المريض الحالي: بيحدّث «دلوقتي» كل ثانية
       _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) => _tick());
     } catch (_) {
-      emit(const AssistantQueueFailure('تعذر تحميل الطابور'));
+      emit(AssistantQueueFailure(LocaleCubit.strings.couldNotLoadTheQueue));
     }
   }
 
@@ -159,50 +160,50 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// التالي يدخل العيادة.
   Future<String> enterNext() async {
-    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
+    if (_viewOnly) return LocaleCubit.strings.theLiveQueueOnlyWorks;
     final q = QueueControlModel.load(doctorKey: _doctorKey);
-    if (q == null) return 'تعذر تحميل الطابور';
-    if (q.current != null) return 'أنهِ الكشف الحالي أولاً';
-    if (!q.clinicOpen) return 'العيادة مغلقة';
+    if (q == null) return LocaleCubit.strings.couldNotLoadTheQueue;
+    if (q.current != null) return LocaleCubit.strings.finishTheCurrentVisitFirst;
+    if (!q.clinicOpen) return LocaleCubit.strings.theClinicIsClosed;
     final n = q.next;
-    if (n == null) return 'لا يوجد مرضى بالانتظار';
+    if (n == null) return LocaleCubit.strings.noPatientsWaiting;
     await q.enterNext().save(); // الـ watch بيحدّث الشاشة
-    return 'دخل المريض #${n.number} إلى العيادة';
+    return LocaleCubit.strings.patientEnteredTheClinic(n.number);
   }
 
   /// المريض الحالي خلّص كشفه.
   Future<String> finishCurrent() async {
-    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
+    if (_viewOnly) return LocaleCubit.strings.theLiveQueueOnlyWorks;
     final q = QueueControlModel.load(doctorKey: _doctorKey);
-    if (q == null) return 'تعذر تحميل الطابور';
-    if (q.current == null) return 'لا يوجد مريض بالداخل';
+    if (q == null) return LocaleCubit.strings.couldNotLoadTheQueue;
+    if (q.current == null) return LocaleCubit.strings.noPatientInside;
     await q.finishCurrent().save();
-    return 'تم الكشف والخروج — جاهز لإدخال المريض التالي';
+    return LocaleCubit.strings.visitDoneAndPatientLeft;
   }
 
   /// المريض الحالي يرجع أول الانتظار.
   Future<String> pauseCurrent() async {
-    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
+    if (_viewOnly) return LocaleCubit.strings.theLiveQueueOnlyWorks;
     final q = QueueControlModel.load(doctorKey: _doctorKey);
-    if (q == null) return 'تعذر تحميل الطابور';
+    if (q == null) return LocaleCubit.strings.couldNotLoadTheQueue;
     final c = q.current;
-    if (c == null) return 'لا يوجد مريض بالداخل';
+    if (c == null) return LocaleCubit.strings.noPatientInside;
     await q.pauseCurrent().save();
-    return 'أُعيد ${c.patientName} إلى الطابور';
+    return LocaleCubit.strings.wasReturnedToTheQueue(c.patientName);
   }
 
   /// المريض التالي يرجع لأول قايمة الانتظار قبل ما يدخل العيادة، واللي
   /// بعده هو اللي يبقى «التالي». رقمه بيفضل بترتيب وقته.
   Future<String> returnNextToWaiting() async {
-    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
+    if (_viewOnly) return LocaleCubit.strings.theLiveQueueOnlyWorks;
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     final n = q?.next;
-    if (q == null || n == null) return 'لا يوجد مريض تالي';
+    if (q == null || n == null) return LocaleCubit.strings.noNextPatient;
     if (q.waiting.isEmpty) {
-      return 'مفيش مريض تاني في الانتظار — مينفعش يترجّع';
+      return LocaleCubit.strings.noOtherPatientIsWaiting;
     }
     await q.returnNextToWaiting().save();
-    return 'أُعيد ${n.patientName} لأول قايمة الانتظار';
+    return LocaleCubit.strings.wasMovedToTheFront(n.patientName);
   }
 
   /// التالي غائب: بينقله لقايمة الغائبين ويفعّل تنبيه الشاغر.
@@ -225,11 +226,11 @@ class AssistantQueueCubit extends Cubit<AssistantQueueState> {
 
   /// مريض من الانتظار يتسجل غائب.
   Future<String> markWaitingAbsent(int index) async {
-    if (_viewOnly) return 'الطابور التفاعلي بيشتغل يوم الكشف بس — ده عرض ليوم جاي';
+    if (_viewOnly) return LocaleCubit.strings.theLiveQueueOnlyWorks;
     final q = QueueControlModel.load(doctorKey: _doctorKey);
-    if (q == null || index < 0 || index >= q.waiting.length) return 'تعذر تحميل الطابور';
+    if (q == null || index < 0 || index >= q.waiting.length) return LocaleCubit.strings.couldNotLoadTheQueue;
     await q.markAbsent(index).save();
-    return 'سُجّل كغائب';
+    return LocaleCubit.strings.markedAsAbsent;
   }
 
   /// إخفاء تنبيه الشاغر (إرسال الإشعار أو تجاهله - الاتنين بيقفلوه).
