@@ -1082,7 +1082,7 @@ class _WalletFormWidgetState extends State<_WalletFormWidget> {
   String selectedWallet = 'vodafone';
 
   // عناوين حقول المحافظ (نصوص واجهة، مش بيانات تجريبية).
-  final Map walletLabels = {
+  Map get walletLabels => {
     'vodafone': AppLocalizations.of(context)!.vodafoneCashWalletNumber010,
     'instapay': AppLocalizations.of(context)!.instapayAddressOrNumberIpa,
     'orange': AppLocalizations.of(context)!.orangeCashWalletNumber012,
