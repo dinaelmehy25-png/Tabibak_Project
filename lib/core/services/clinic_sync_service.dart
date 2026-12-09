@@ -984,22 +984,21 @@ class ClinicSyncService {
         }
 
         // تظهر في شاشة «السجلات الطبية» عند المريض كمستند روشتة.
-        final recordId = 'rx-$id';
-        final records = HiveService.getMedicalRecords() ?? [];
-        if (records.any((r) => r.id == recordId)) continue;
+        // بنضيف مستند واحد بس، مش بنكتب القائمة كلها: لو القائمة لسه مش
+        // متكوّنة (أول تشغيل / بعد مسح داتا المريض) بنسيبها لشاشة السجلات
+        // تضمّها مع الباقي، بدل ما نكتب [روشتة] ونمسح باقي المستندات.
         final doctorName = rx['doctorName']?.toString() ?? '';
         final sentAt =
             DateTime.tryParse(rx['sentAt']?.toString() ?? '') ?? DateTime.now();
-        await HiveService.saveMedicalRecords([
+        await HiveService.mergeMedicalRecord(
           MedicalRecordModel(
-            id: recordId,
+            id: 'rx-$id',
             title: 'روشتة من $doctorName',
             category: RecordCategory.prescriptions,
             fileType: RecordFileType.pdf,
             date: sentAt,
           ),
-          ...records,
-        ]);
+        );
       }
     } catch (e) {
       debugPrint('SYNC receivePrescriptions: $e');

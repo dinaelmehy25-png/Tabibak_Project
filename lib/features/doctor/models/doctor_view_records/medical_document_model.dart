@@ -59,6 +59,7 @@ class MedicalDocumentModel extends Equatable {
     this.lab,
     this.fileUrl,
     this.isPdf = false,
+    this.recordId,
   });
 
   final int id;
@@ -75,6 +76,18 @@ class MedicalDocumentModel extends Equatable {
   /// رابط الملف الحقيقي اللي رفعه المريض (Cloudinary)، أو null.
   final String? fileUrl;
   final bool isPdf;
+
+  /// id مستند المريض الأصلي (زي `rx-<id>` للروشتات) — بيتحفظ عشان نعرف
+  /// نفتح الروشتة الحقيقية بدل ما نعرض بيانات ناقصة.
+  final String? recordId;
+
+  /// id الروشتة الحقيقية لو المستند ده روشتة جاية من الدكتور، وإلا null.
+  String? get rxId {
+    final rid = recordId;
+    if (rid == null || !rid.startsWith('rx-')) return null;
+    final id = rid.substring(3).trim();
+    return id.isEmpty ? null : id;
+  }
 
   /// رابط صورة للعرض: للصور الرابط نفسه، وللـ PDF أول صفحة كصورة.
   String? get imageUrl {
@@ -98,6 +111,7 @@ bool get hasHighResult => rows.any((r) => r.high);
         'kind': kind.name,
         'rows': rows.map((r) => r.toMap()).toList(),
         'lab': lab,
+        'recordId': recordId,
       };
 
   /// [m] must be a `Map<String, dynamic>`. Hive returns `Map<dynamic, dynamic>`,
@@ -116,6 +130,7 @@ bool get hasHighResult => rows.any((r) => r.high);
             .map((e) => LabRowModel.fromMap(Map<String, dynamic>.from(e as Map)))
             .toList(),
         lab: m['lab'] as String?,
+        recordId: m['recordId']?.toString(),
       );
 
   /// مستند رفعه المريض من شاشة «السجلات الطبية» بتاعته (MedicalRecordModel
@@ -142,12 +157,13 @@ bool get hasHighResult => rows.any((r) => r.high);
       kind: kind,
       fileUrl: m['fileUrl']?.toString(),
       isPdf: m['fileType']?.toString() == 'pdf',
+      recordId: m['id']?.toString(),
     );
   }
 
   @override
   List<Object?> get props => [
         id, category, icon, title, source, date, summary, kind, rows, lab,
-        fileUrl, isPdf,
+        fileUrl, isPdf, recordId,
       ];
 }

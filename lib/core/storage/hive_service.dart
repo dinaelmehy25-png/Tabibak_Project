@@ -212,8 +212,28 @@ class HiveService {
       box(medicalRecords)
           .put(_recordsKey, records.map((r) => r.toMap()).toList());
 
-  static Future<void> addMedicalRecord(MedicalRecordModel record) =>
-      saveMedicalRecords([record, ...?getMedicalRecords()]);
+  /// بيضيف مستند لو مش موجود بالـ id، من غير ما يلمس الباقي.
+  /// بترجّع false لو لسه مفيش قائمة محفوظة أصلاً (شاشة السجلات بتبنيها من
+  /// السيرفر وبعدها بتضم الناقص) — عشان مايتكتبش [مستند] مكان القائمة.
+  static Future<bool> mergeMedicalRecord(MedicalRecordModel record) async {
+    final current = getMedicalRecords();
+    if (current == null) return false;
+    if (current.any((r) => r.id == record.id)) return false;
+    await saveMedicalRecords([record, ...current]);
+    return true;
+  }
+
+  /// المستندات اللي المريض مسحها بنفسه (ids) — عشان الضمّ مايرجّعهاش تاني.
+  static const _deletedRecordsKey = 'records_deleted';
+
+  static Set<String> getDeletedRecordIds() => Set<String>.from(
+      (box(medicalRecords).get(_deletedRecordsKey) as List?) ?? const []);
+
+  /// بيسجّل إن المريض مسح المستند ده بإيده.
+  static Future<void> markRecordDeleted(String id) async {
+    final ids = getDeletedRecordIds()..add(id);
+    await box(medicalRecords).put(_deletedRecordsKey, ids.toList());
+  }
 
   static Future<void> deleteMedicalRecord(String id) => saveMedicalRecords(
       (getMedicalRecords() ?? []).where((r) => r.id != id).toList());

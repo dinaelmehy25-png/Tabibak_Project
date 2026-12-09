@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pdfx/pdfx.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/storage/hive_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/app_background.dart';
@@ -19,6 +20,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../cubit/doctor_view_records_logic/doctor_view_records_cubit.dart';
 import '../models/doctor_view_records/medical_document_model.dart';
 import '../models/doctor_view_records/patient_brief_model.dart';
+import '../models/e_prescription/prescription_model.dart';
 import 'package:tabibak/core/widgets/empty_state.dart';
 
 /// شاشة السجل الطبي للمريض (جهة الطبيب).
@@ -559,8 +561,12 @@ class _Paper extends StatelessWidget {
           color: Color(0xFF080C0E), child: CustomPaint(painter: _XrayPainter()));
     }
     if (document.kind == DocKind.rx) {
-      // مفيش ملف روشتة محفوظ لسه: بنعرض بيانات المستند الحقيقية بس،
-      // من غير أي روشتة أو اسم دكتور وهمي.
+      // الروشتة الحقيقية: بنقراها من box الروشتات بالـ id اللي جاي مع
+      // المستند (rx-<id>)، فبتتعرض بنفس محتواها اللي الدكتور كتبه.
+      final rx = _prescriptionOf(document.rxId);
+      if (rx != null) return _RxPaper(rx: rx, document: document);
+      // مفيش روشتة محفوظة على الجهاز: بيانات المستند الحقيقية بس، من غير
+      // أي روشتة أو اسم دكتور وهمي.
       return Container(
         padding: const EdgeInsets.all(16),
         color: Colors.white,
@@ -1008,4 +1014,119 @@ class _XrayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _XrayPainter oldDelegate) => false;
+}
+
+/// الروشتة الحقيقية من box الروشتات بالـ id، أو null لو مش محفوظة على الجهاز.
+PrescriptionModel? _prescriptionOf(String? rxId) {
+  final id = rxId?.trim() ?? '';
+  if (id.isEmpty) return null;
+  try {
+    final raw = HiveService.box(HiveService.prescriptions).get('rx:$id');
+    if (raw is Map) {
+      return PrescriptionModel.fromMap(Map<String, dynamic>.from(raw));
+    }
+  } catch (_) {}
+  return null;
+}
+
+/// ورقة الروشتة زي ما الدكتور كتبها بالظبط: الدكتور، الأدوية بجرعاتها،
+/// التحاليل المطلوبة، وتعليمات الطبيب. مفيش أي محتوى وهمي فيها.
+class _RxPaper extends StatelessWidget {
+  const _RxPaper({required this.rx, required this.document});
+
+  final PrescriptionModel rx;
+  final MedicalDocumentModel document;
+
+  @override
+  Widget build(BuildContext context) {
+    final meds = rx.namedMedicines;
+    final tests = rx.selectedTests;
+    const muted =
+        TextStyle(fontSize: 8.5, color: AppColors.textSecondary);
+    return Container(
+      color: Colors.white,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          rx.doctorName.trim().isEmpty
+                              ? document.source
+                              : rx.doctorName,
+                          style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13)),
+                      if (rx.doctorTitle.trim().isNotEmpty)
+                        Text(rx.doctorTitle, style: muted),
+                    ],
+                  ),
+                ),
+                const Text('طبيبك',
+                    style: TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15)),
+              ],
+            ),
+            const Divider(color: AppColors.primary, thickness: 2),
+            Text('المريض: ${rx.patientName} · ${rx.patientAge} سنة',
+                style: muted),
+            Text('التاريخ: ${rx.dateLabel}', style: muted),
+            const SizedBox(height: 8),
+            const Text('℞',
+                style: TextStyle(fontSize: 22, color: AppColors.primary)),
+            for (var i = 0; i < meds.length; i++) ...[
+              Text('${i + 1}. ${meds[i].name}',
+                  style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800)),
+              Text(
+                [
+                  if (meds[i].frequency.trim().isNotEmpty) meds[i].frequency,
+                  meds[i].durationLabel,
+                  if (meds[i].meal.trim().isNotEmpty) meds[i].meal,
+                  if (meds[i].notes.trim().isNotEmpty) meds[i].notes,
+                ].join(' · '),
+                style: muted,
+              ),
+              const SizedBox(height: 6),
+            ],
+            if (tests.isNotEmpty) ...[
+              const Divider(color: AppColors.divider),
+              const Text('المطلوب من تحاليل وأشعة',
+                  style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 10)),
+              for (final t in tests) Text('• ${t.label}', style: muted),
+            ],
+            if (rx.advice.trim().isNotEmpty) ...[
+              const Divider(color: AppColors.divider),
+              const Text('تعليمات الطبيب',
+                  style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 10)),
+              Text(rx.advice,
+                  style: const TextStyle(
+                      fontSize: 9,
+                      height: 1.5,
+                      color: AppColors.textPrimary)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

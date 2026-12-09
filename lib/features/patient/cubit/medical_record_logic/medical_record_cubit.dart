@@ -42,6 +42,10 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
           await HiveService.saveMedicalRecords(records);
         }
       }
+      // ضمّ مستندات الروشتات: أي روشتة على الجهاز وملها مستند في السجل
+      // بتتضاف هنا، فالروشتة مش بتضيع لو الـ listener وصل قبل ما القائمة
+      // تتكوّن (أول تشغيل أو بعد مسح داتا المريض).
+      records = await _withPrescriptionRecords(records);
       if (isClosed) return;
       emit(state.copyWith(
           status: MedicalRecordsStatus.loaded, records: records));
@@ -76,34 +80,58 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
 
   /// Shares the record with [doctor]. Pass null to stop sharing.
   Future<void> share(String id, String? doctor) async {
+    // بنعدّل على اللي متخزّن فعلاً (أو اللي على الشاشة لو لسه مفيش تخزين)،
+    // مش على نسخة قديمة في الذاكرة — عشان المشاركة ما تمسحش مستندات تانية.
+    var base = HiveService.getMedicalRecords() ?? state.records;
     // لو الملف لسه مترفعش (الرفع فشل قبل كده) نحاول تاني قبل المشاركة.
-    if (doctor != null) {
-      for (final r in state.records) {
-        if (r.id == id && r.fileUrl == null && r.filePath != null) {
-          final url = await CloudinaryUpload.uploadFile(File(r.filePath!));
-          if (url != null) {
-            final withUrl = state.records
-                .map((x) => x.id == id ? x.copyWith(fileUrl: url) : x)
-                .toList();
-            emit(state.copyWith(records: withUrl));
-            await HiveService.saveMedicalRecords(withUrl);
-          }
-        }
+    final target = _recordById(id);
+    if (doctor != null &&
+        target != null &&
+        target.fileUrl == null &&
+        target.filePath != null) {
+      final url = await CloudinaryUpload.uploadFile(File(target.filePath!));
+      if (url != null) {
+        base = [
+          for (final r in base) r.id == id ? r.copyWith(fileUrl: url) : r
+        ];
+        await HiveService.saveMedicalRecords(base);
       }
     }
-    final updated = state.records
-        .map((r) => r.id == id
+    final updated = [
+      for (final r in base)
+        r.id == id
             ? r.copyWith(sharedWith: doctor, clearSharedWith: doctor == null)
-            : r)
-        .toList();
-    emit(state.copyWith(records: updated));
+            : r
+    ];
+    // لو المستند على الشاشة وملوش صف متخزّن، بنضيفه بدل ما المشاركة تروح هدر.
+    if (target != null && !base.any((r) => r.id == id)) {
+      updated.insert(
+          0,
+          target.copyWith(
+              sharedWith: doctor, clearSharedWith: doctor == null));
+    }
     await HiveService.saveMedicalRecords(updated);
+    if (!isClosed) emit(state.copyWith(records: updated));
     pushToFirestore();
+  }
+
+  /// المستند من الذاكرة، ولو مش موجود منها من التخزين.
+  MedicalRecordModel? _recordById(String id) {
+    for (final r in state.records) {
+      if (r.id == id) return r;
+    }
+    for (final r in HiveService.getMedicalRecords() ??
+        const <MedicalRecordModel>[]) {
+      if (r.id == id) return r;
+    }
+    return null;
   }
 
   Future<void> delete(String id) async {
     emit(state.copyWith(
         records: state.records.where((r) => r.id != id).toList()));
+    // بنسجّل إن المريض مسحه بإيده، فمستند روشتة ميرجعش تاني بالضمّ.
+    await HiveService.markRecordDeleted(id);
     await HiveService.deleteMedicalRecord(id);
     // لو المريض مسح آخر مستند لازم الفاضي يوصل للسيرفر.
     pushToFirestore(skipIfEmpty: false);
@@ -137,10 +165,12 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
         filePath: file.path, // so the file can be previewed later
         fileUrl: url,
       );
-      await HiveService.addMedicalRecord(record);
+      // بنضيف على اللي متخزّن فعلاً (ولو لسه مفيش، على نسخة السيرفر) مش
+      // على اللي في الذاكرة، عشان مفيش مستند قديم يضيع.
+      final existing = HiveService.getMedicalRecords() ?? _recordsFromServer();
+      await HiveService.saveMedicalRecords([record, ...existing]);
       if (isClosed) return null;
-      emit(state
-          .copyWith(records: [record, ...state.records], uploading: false));
+      emit(state.copyWith(records: [record, ...existing], uploading: false));
       pushToFirestore();
       return url == null
           ? 'اتحفظ المستند، بس مارفعش للدكتور (اتأكدي من النت وشاركيه تاني)'
@@ -164,6 +194,55 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
           if (item is Map)
             MedicalRecordModel.fromMap(Map<String, dynamic>.from(item)),
       ];
+
+  /// كل روشتة على الجهاز لازم يكون لها مستند في السجل الطبي. بترجّع القائمة
+  /// بعد ما تضيف الناقص، وبتتخطى اللي المريض مسحه بنفسه.
+  static Future<List<MedicalRecordModel>> _withPrescriptionRecords(
+      List<MedicalRecordModel> records) async {
+    try {
+      final box = HiveService.box(HiveService.prescriptions);
+      final have = {for (final r in records) r.id};
+      final deleted = HiveService.getDeletedRecordIds();
+      final missing = <String>[];
+      for (final key in box.keys) {
+        final k = key.toString();
+        if (!k.startsWith('rx:')) continue;
+        final recordId = 'rx-${k.substring(3)}';
+        if (have.contains(recordId) || deleted.contains(recordId)) continue;
+        missing.add(k.substring(3));
+      }
+      if (missing.isEmpty) return records;
+      final dates = {for (final id in missing) id: _rxSentAt(box, id)};
+      missing.sort((a, b) => dates[b]!.compareTo(dates[a]!));
+      final merged = <MedicalRecordModel>[
+        for (final id in missing)
+          MedicalRecordModel(
+            id: 'rx-$id',
+            title: 'روشتة من ${_rxDoctor(box, id)}',
+            category: RecordCategory.prescriptions,
+            fileType: RecordFileType.pdf,
+            date: dates[id]!,
+          ),
+        ...records,
+      ];
+      await HiveService.saveMedicalRecords(merged);
+      return merged;
+    } catch (_) {
+      return records;
+    }
+  }
+
+  static Map<String, dynamic>? _rxMap(dynamic box, String id) {
+    final raw = box.get('rx:$id');
+    return raw is Map ? Map<String, dynamic>.from(raw) : null;
+  }
+
+  static String _rxDoctor(dynamic box, String id) =>
+      _rxMap(box, id)?['doctorName']?.toString() ?? '';
+
+  static DateTime _rxSentAt(dynamic box, String id) =>
+      DateTime.tryParse(_rxMap(box, id)?['sentAt']?.toString() ?? '') ??
+      DateTime.fromMillisecondsSinceEpoch(0);
 
   /// نشر سجل المريض (بياناته المختصرة + صورته + مستنداته) على Firestore
   /// عشان الدكتور يشوفه من شاشة سجلات المرضى. فشل الشبكة صامت — النسخة
