@@ -12,10 +12,12 @@ import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/section_card.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 
-const _disclaimer =
-    'المعلومات والأسعار للاسترشاد فقط وقد تتغير. راجعي هيئة الدواء المصرية أو الصيدلي قبل الصرف.';
+String _disclaimer(BuildContext context) =>
+    AppLocalizations.of(context)!.informationAndPricesAreFor;
 
 String _price(double value) => value.toStringAsFixed(2);
 
@@ -86,7 +88,7 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
       builder: (context, state) {
         if (state.confirmed) return _confirmation(context, state);
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: Scaffold(
             backgroundColor: AppColors.background,
             body: AppBackground(
@@ -124,19 +126,19 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
         child: Padding(
           padding: const EdgeInsets.only(top: 24),
           child: Column(children: [
-            Text(state.errorMessage ?? 'حدث خطأ',
+            Text(state.errorMessage ?? AppLocalizations.of(context)!.anErrorOccurred,
                 style: AppTextStyles.bodySecondary),
             const SizedBox(height: 12),
-            CustomButton(label: 'إعادة المحاولة', onPressed: cubit.retry),
+            CustomButton(label: AppLocalizations.of(context)!.retry, onPressed: cubit.retry),
           ]),
         ),
       );
     }
     if (state.showPrompt) {
-      return const SliverToBoxAdapter(
+      return SliverToBoxAdapter(
         child: EmptyState(
-          title: 'ابدئي بالبحث عن دواء',
-          message: 'اكتبي اسم الدواء بالعربي أو الإنجليزي أو المادة الفعالة، أو اختاري تصنيفًا.',
+          title: AppLocalizations.of(context)!.startBySearchingForA,
+          message: AppLocalizations.of(context)!.typeTheMedicineNameIn,
           icon: Icons.search_rounded,
         ),
       );
@@ -150,10 +152,10 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
           ),
         );
       }
-      return const SliverToBoxAdapter(
+      return SliverToBoxAdapter(
         child: EmptyState(
-          title: 'لا توجد أدوية مطابقة للبحث',
-          message: 'جرّبي تغيير كلمة البحث أو اختيار تصنيف آخر.',
+          title: AppLocalizations.of(context)!.noMedicinesMatchTheSearch,
+          message: AppLocalizations.of(context)!.tryChangingTheSearchTerm,
           icon: Icons.search_off_rounded,
         ),
       );
@@ -170,13 +172,13 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: CustomButton(
-                  label: 'عرض المزيد',
+                  label: AppLocalizations.of(context)!.showMore,
                   variant: ButtonVariant.outline,
                   height: 44,
                   onPressed: cubit.loadMore,
                 ),
               ),
-            Text(_disclaimer,
+            Text(_disclaimer(context),
                 textAlign: TextAlign.center, style: AppTextStyles.caption),
           ]);
         }
@@ -199,7 +201,7 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
               onPressed: () => Navigator.maybePop(context)),
           const SizedBox(width: 12),
           Expanded(
-              child: Text('دليل الأدوية والبدائل المصرية',
+              child: Text(AppLocalizations.of(context)!.egyptianMedicineAndAlternativesGuide,
                   style: AppTextStyles.h3.copyWith(
                       color: AppColors.primary, fontWeight: FontWeight.w700))),
         ]),
@@ -214,7 +216,7 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
             decoration: BoxDecoration(
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(30)),
-            child: Text('📋 الأدوية المضافة للروشتة: ${state.picked.length}',
+            child: Text(AppLocalizations.of(context)!.medicinesAddedToThePrescription(state.picked.length),
                 style: AppTextStyles.caption.copyWith(
                     color: Colors.white, fontWeight: FontWeight.w700)),
           ),
@@ -230,7 +232,7 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
         onChanged: cubit.onQueryChanged,
         style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
         decoration: InputDecoration(
-          hintText: 'ابحث باسم الدواء أو المادة الفعالة...',
+          hintText: AppLocalizations.of(context)!.searchByMedicineNameOr,
           hintStyle: AppTextStyles.bodySecondary
               .copyWith(color: AppColors.textSecondary),
           prefixIcon:
@@ -276,7 +278,7 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
           return Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: ChoiceChip(
-              label: Text(c.$2),
+              label: Text(LocaleCubit.dv(c.$2)),
               selected: selected,
               showCheckmark: false,
               onSelected: (_) => cubit.selectCategory(c.$1),
@@ -314,13 +316,13 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
       ),
       child: Row(children: [
         Expanded(
-            child: Text('تم اختيار ${state.picked.length} أدوية',
+            child: Text(AppLocalizations.of(context)!.medicinesSelected(state.picked.length),
                 style: AppTextStyles.body.copyWith(
                     color: AppColors.textPrimary, fontWeight: FontWeight.w700))),
         const SizedBox(width: 10),
         Expanded(
           child: CustomButton(
-            label: 'تأكيد الروشتة',
+            label: AppLocalizations.of(context)!.confirmPrescription,
             icon: Icons.assignment_turned_in_outlined,
             expanded: true,
             height: 48,
@@ -334,7 +336,7 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
   Widget _confirmation(BuildContext context, MedicineGuideState state) {
     final cubit = context.read<MedicineGuideCubit>();
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: SafeArea(
@@ -348,11 +350,11 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
                   child: Icon(Icons.check_rounded,
                       color: Colors.white, size: 34)),
               const SizedBox(height: 14),
-              Text('تمت إضافة ${state.picked.length} أدوية للروشتة',
+              Text(AppLocalizations.of(context)!.medicinesAddedToThePrescription2(state.picked.length),
                   style: AppTextStyles.h2.copyWith(color: AppColors.textPrimary),
                   textAlign: TextAlign.center),
               const SizedBox(height: 6),
-              Text('معاينة القائمة التي ستُرسل إلى شاشة الروشتة الإلكترونية',
+              Text(AppLocalizations.of(context)!.previewOfTheListThat,
                   style: AppTextStyles.bodySecondary
                       .copyWith(color: AppColors.textSecondary),
                   textAlign: TextAlign.center),
@@ -378,7 +380,7 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: CustomButton(
-                    label: 'إضافة للروشتة والعودة',
+                    label: AppLocalizations.of(context)!.addToPrescriptionAndGo,
                     icon: Icons.assignment_turned_in_outlined,
                     expanded: true,
                     height: 48,
@@ -401,7 +403,7 @@ class _MedicineGuideViewState extends State<_MedicineGuideView> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppTheme.radius)),
                     ),
-                    child: const Text('العودة إلى الدليل'),
+                    child: Text(AppLocalizations.of(context)!.backToTheGuide),
                   )),
             ]),
           ),
@@ -436,7 +438,7 @@ class _MedicineCard extends StatelessWidget {
         const SizedBox(height: 6),
         Text.rich(TextSpan(children: [
           TextSpan(
-              text: 'المادة الفعالة: ',
+              text: AppLocalizations.of(context)!.activeIngredient,
               style: AppTextStyles.caption
                   .copyWith(color: AppColors.textSecondary)),
           TextSpan(
@@ -447,7 +449,7 @@ class _MedicineCard extends StatelessWidget {
       ],
       if (drug.manufacturer.isNotEmpty) ...[
         const SizedBox(height: 4),
-        Text('الشركة: ${drug.manufacturer}', style: AppTextStyles.caption),
+        Text(AppLocalizations.of(context)!.manufacturer(drug.manufacturer), style: AppTextStyles.caption),
       ],
       const SizedBox(height: 12),
       Wrap(
@@ -468,8 +470,8 @@ class _MedicineCard extends StatelessWidget {
                   border: AppColors.divider),
             Text(
                 drug.hasPrice
-                    ? '${_price(drug.priceEgp!)} ج.م'
-                    : 'السعر غير متوفر',
+                    ? AppLocalizations.of(context)!.egp(_price(drug.priceEgp!))
+                    : AppLocalizations.of(context)!.priceNotAvailable,
                 style: AppTextStyles.h3.copyWith(
                     color: AppColors.secondary, fontWeight: FontWeight.w800)),
           ]),
@@ -480,8 +482,8 @@ class _MedicineCard extends StatelessWidget {
             onPressed: n == 0 ? null : onAlternatives,
             icon: const Icon(Icons.swap_horiz_rounded, size: 18),
             label: Text(n == 0
-                ? 'لا توجد بدائل بنفس المادة الفعالة'
-                : 'عرض البدائل بنفس المادة الفعالة ($n)'),
+                ? AppLocalizations.of(context)!.noAlternativesWithTheSame
+                : AppLocalizations.of(context)!.showAlternativesWithTheSame(n)),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.secondary,
               backgroundColor: AppColors.primarySoft,
@@ -495,7 +497,7 @@ class _MedicineCard extends StatelessWidget {
           )),
       const SizedBox(height: 8),
       CustomButton(
-        label: selected ? 'إزالة من الروشتة' : 'إضافة للروشتة الحالية',
+        label: selected ? AppLocalizations.of(context)!.removeFromThePrescription : AppLocalizations.of(context)!.addToTheCurrentPrescription,
         icon: selected ? Icons.check_circle_outline_rounded : Icons.add_rounded,
         variant: selected ? ButtonVariant.outline : ButtonVariant.primary,
         onPressed: onAdd,
@@ -512,7 +514,7 @@ class _AlternativesSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<MedicineGuideCubit>();
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: SafeArea(
         top: false,
         child: BlocBuilder<MedicineGuideCubit, MedicineGuideState>(
@@ -543,7 +545,7 @@ class _AlternativesSheet extends StatelessWidget {
                 const SizedBox(height: 14),
                 Row(children: [
                   Expanded(
-                      child: Text('البدائل والمثائل المصرية',
+                      child: Text(AppLocalizations.of(context)!.egyptianAlternativesAndEquivalents,
                           style: AppTextStyles.h3
                               .copyWith(color: AppColors.textPrimary))),
                   IconButton(
@@ -561,12 +563,12 @@ class _AlternativesSheet extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('الدواء الأصلي',
+                        Text(AppLocalizations.of(context)!.originalMedicine,
                             style: AppTextStyles.caption
                                 .copyWith(color: AppColors.textSecondary)),
                         const SizedBox(height: 4),
                         Text(
-                            '${original.displayName}${original.hasPrice ? ' · ${_price(original.priceEgp!)} ج.م' : ''}',
+                            '${original.displayName}${original.hasPrice ? ' · ${_price(original.priceEgp!)} ${AppLocalizations.of(context)!.egp}' : ''}',
                             style: AppTextStyles.body.copyWith(
                                 color: AppColors.textPrimary,
                                 fontWeight: FontWeight.w700)),
@@ -584,7 +586,7 @@ class _AlternativesSheet extends StatelessWidget {
                 else if (state.alternatives.isEmpty)
                   Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text('لا توجد بدائل بنفس المادة الفعالة',
+                      child: Text(AppLocalizations.of(context)!.noAlternativesWithTheSame,
                           style: AppTextStyles.bodySecondary))
                 else
                   Flexible(
@@ -615,10 +617,10 @@ class _AlternativesSheet extends StatelessWidget {
                                 Text(
                                     [
                                       alt.hasPrice
-                                          ? '${_price(alt.priceEgp!)} ج.م'
-                                          : 'السعر غير متوفر',
+                                          ? AppLocalizations.of(context)!.egp(_price(alt.priceEgp!))
+                                          : AppLocalizations.of(context)!.priceNotAvailable,
                                       if (saving != null && saving > 0)
-                                        'توفير ${_price(saving)} ج.م',
+                                        AppLocalizations.of(context)!.saveEgp(_price(saving)),
                                     ].join('   ·   '),
                                     style: AppTextStyles.caption.copyWith(
                                         color: AppColors.primary,
@@ -633,14 +635,14 @@ class _AlternativesSheet extends StatelessWidget {
                                           foregroundColor: AppColors.primary,
                                           side: const BorderSide(
                                               color: AppColors.primary)),
-                                      child: const Text('تم الاختيار'),
+                                      child: Text(AppLocalizations.of(context)!.selected3),
                                     )
                                   : ElevatedButton(
                                       onPressed: () => cubit.togglePicked(alt),
                                       style: ElevatedButton.styleFrom(
                                           backgroundColor: AppColors.primary,
                                           foregroundColor: Colors.white),
-                                      child: const Text('اختيار كبديل'),
+                                      child: Text(AppLocalizations.of(context)!.selectAsAlternative),
                                     )),
                         ]),
                       );
@@ -648,7 +650,7 @@ class _AlternativesSheet extends StatelessWidget {
                   )),
                 const SizedBox(height: 10),
                 Text(
-                    'البدائل بنفس المادة الفعالة فقط؛ تأكدي من التركيز والشكل الدوائي. $_disclaimer',
+                    AppLocalizations.of(context)!.alternativesShareTheSameActive(_disclaimer(context)),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.caption),
               ]),

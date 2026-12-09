@@ -11,6 +11,8 @@ import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/section_card.dart';
 import 'doctor_view_records_screen.dart';
 import 'e_prescription_screen.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 
 /// شاشة جلسة الكشف الطبي الحالية
@@ -36,7 +38,7 @@ class _MedicalSessionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: SafeArea(
@@ -60,12 +62,12 @@ class _MedicalSessionView extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                state.errorMessage ?? 'حدث خطأ',
+                                state.errorMessage ?? AppLocalizations.of(context)!.anErrorOccurred,
                                 style: AppTextStyles.bodySecondary,
                               ),
                               const SizedBox(height: 16),
                               CustomButton(
-                                label: 'إعادة المحاولة',
+                                label: AppLocalizations.of(context)!.retry,
                                 onPressed: () =>
                                     context.read<ConsultationCubit>().load(),
                               ),
@@ -80,17 +82,17 @@ class _MedicalSessionView extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('لا يوجد مريض داخل الكشف حاليًا',
+                              Text(AppLocalizations.of(context)!.noPatientIsInThe,
                                   style: AppTextStyles.h2),
                               const SizedBox(height: 8),
-                              const Text(
-                                'هيظهر المريض هنا أول ما المساعد يدخّله الكشف.',
+                              Text(
+                                AppLocalizations.of(context)!.thePatientWillAppearHere,
                                 textAlign: TextAlign.center,
                                 style: AppTextStyles.bodySecondary,
                               ),
                               const SizedBox(height: 16),
                               CustomButton(
-                                label: 'تحديث',
+                                label: AppLocalizations.of(context)!.refresh,
                                 onPressed: () =>
                                     context.read<ConsultationCubit>().load(),
                               ),
@@ -119,12 +121,12 @@ class _MedicalSessionView extends StatelessWidget {
 
     return Column(
       children: [
-        _buildHeader(),
+        _buildHeader(context),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.only(bottom: 12),
             children: [
-              _buildDurationBadge(state),
+              _buildDurationBadge(context, state),
               const SizedBox(height: 14),
               _buildPatientCard(context, patient),
               const SizedBox(height: 12),
@@ -133,11 +135,11 @@ class _MedicalSessionView extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
                   child: Text(
-                    'آخر روشتة صُرفت للمريض',
+                    AppLocalizations.of(context)!.lastPrescriptionIssuedToThe,
                     style: AppTextStyles.h3,
                   ),
                 ),
-                _buildPreviousPrescription(cubit, state, previous),
+                _buildPreviousPrescription(context, cubit, state, previous),
               ],
               const SizedBox(height: 12),
             ],
@@ -148,7 +150,7 @@ class _MedicalSessionView extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Row(
@@ -157,7 +159,7 @@ class _MedicalSessionView extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'جلسة الكشف الطبي الحالية',
+              AppLocalizations.of(context)!.currentConsultationSession,
               style: AppTextStyles.h3.copyWith(
                 color: AppColors.primary,
                 fontWeight: FontWeight.w800,
@@ -169,7 +171,7 @@ class _MedicalSessionView extends StatelessWidget {
     );
   }
 
-  Widget _buildDurationBadge(ConsultationState state) {
+  Widget _buildDurationBadge(BuildContext context, ConsultationState state) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Align(
@@ -181,7 +183,7 @@ class _MedicalSessionView extends StatelessWidget {
             borderRadius: BorderRadius.circular(30),
           ),
           child: Text(
-            '●  مدة الجلسة: ${state.formattedTime} دقيقة',
+            AppLocalizations.of(context)!.sessionTimeMinutes(state.formattedTime),
             style: AppTextStyles.caption.copyWith(
               color: AppColors.primary,
               fontWeight: FontWeight.w700,
@@ -232,10 +234,10 @@ class _MedicalSessionView extends StatelessWidget {
                       spacing: 6,
                       children: [
                         if (patient.age != null)
-                          _PatientTag(label: '${patient.age} سنة'),
+                          _PatientTag(label: AppLocalizations.of(context)!.yearsOld2(patient.age)),
                         if (patient.gender != null &&
                             patient.gender!.isNotEmpty)
-                          _PatientTag(label: patient.gender!),
+                          _PatientTag(label: LocaleCubit.dv(patient.gender!)),
                       ],
                     ),
                   ],
@@ -263,7 +265,7 @@ class _MedicalSessionView extends StatelessWidget {
           ],
           const SizedBox(height: 12),
           CustomButton(
-            label: 'فتح السجل الطبي والأشعة',
+            label: AppLocalizations.of(context)!.openMedicalRecordAndScans,
             icon: Icons.folder_open_outlined,
             variant: ButtonVariant.outline,
             height: 44,
@@ -288,9 +290,9 @@ class _MedicalSessionView extends StatelessWidget {
         children: [
           _PrescriptionActionCard(
             icon: Icons.edit_note_rounded,
-            title: 'كتابة روشتة إلكترونية',
-            subtitle: 'إضافة أدوية، جرعات، وتحاليل مطلوبة',
-            buttonLabel: 'إنشاء روشتة جديدة',
+            title: AppLocalizations.of(context)!.writeAnEPrescription,
+            subtitle: AppLocalizations.of(context)!.addMedicinesDosesAndRequired,
+            buttonLabel: AppLocalizations.of(context)!.createANewPrescription,
             buttonIcon: Icons.note_add_outlined,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -309,6 +311,7 @@ class _MedicalSessionView extends StatelessWidget {
   }
 
   Widget _buildPreviousPrescription(
+    BuildContext context,
     ConsultationCubit cubit,
     ConsultationState state,
     PreviousPrescriptionModel previous,
@@ -334,8 +337,8 @@ class _MedicalSessionView extends StatelessWidget {
           const SizedBox(height: 12),
           CustomButton(
             label: state.isPrescriptionRepeated
-                ? 'تمت الإضافة للروشتة'
-                : 'إعادة تكرار الروشتة السابقة',
+                ? AppLocalizations.of(context)!.addedToThePrescription
+                : AppLocalizations.of(context)!.repeatThePreviousPrescription,
             icon: state.isPrescriptionRepeated
                 ? Icons.check_circle_outline
                 : Icons.repeat_rounded,
@@ -361,16 +364,16 @@ class _MedicalSessionView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             CustomButton(
-              label: 'تحويل للمتابعة / طلب تحاليل',
+              label: AppLocalizations.of(context)!.referForFollowUpRequest,
               icon: Icons.hourglass_bottom_rounded,
               variant: ButtonVariant.outline,
               height: 44,
               onPressed: () =>
-                  cubit.notify('الانتقال إلى طلب التحاليل / المتابعة'),
+                  cubit.notify(AppLocalizations.of(context)!.goToTestRequestsFollow),
             ),
             const SizedBox(height: 8),
             CustomButton(
-              label: 'إنهاء الجلسة واستدعاء المريض التالي',
+              label: AppLocalizations.of(context)!.endSessionAndCallThe,
               icon: Icons.check_circle_outline_rounded,
               height: 48,
               onPressed: () => _confirmFinishSession(context, state),
@@ -390,14 +393,14 @@ class _MedicalSessionView extends StatelessWidget {
 
     final shouldFinish = await showAppBottomSheet<bool>(
       context,
-      title: 'إنهاء جلسة $name؟',
-      message: 'سيتم حفظ الملاحظات واستدعاء المريض التالي في الطابور.',
+      title: AppLocalizations.of(context)!.endTheSessionOf(name),
+      message: AppLocalizations.of(context)!.theNotesWillBeSaved,
       actions: [
         Row(
           children: [
             Expanded(
               child: CustomButton(
-                label: 'رجوع',
+                label: AppLocalizations.of(context)!.back,
                 variant: ButtonVariant.outline,
                 height: 46,
                 onPressed: () => Navigator.of(context).pop(false),
@@ -406,7 +409,7 @@ class _MedicalSessionView extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: CustomButton(
-                label: 'تأكيد الإنهاء',
+                label: AppLocalizations.of(context)!.confirmEnding,
                 height: 46,
                 onPressed: () => Navigator.of(context).pop(true),
               ),
@@ -424,7 +427,7 @@ class _MedicalSessionView extends StatelessWidget {
     final next = state.consultation?.nextPatient;
     final nextText = next == null
         ? ''
-        : ' جارٍ استدعاء المريض التالي: ${next.name} (رقم ${next.queueNumber})';
+        : AppLocalizations.of(context)!.callingTheNextPatientNumber(next.name, next.queueNumber);
 
     return Padding(
       padding: const EdgeInsets.all(28),
@@ -441,23 +444,23 @@ class _MedicalSessionView extends StatelessWidget {
             child: const Icon(Icons.check_rounded, color: Colors.white, size: 44),
           ),
           const SizedBox(height: 18),
-          Text('تم إنهاء الجلسة', style: AppTextStyles.h2),
+          Text(AppLocalizations.of(context)!.sessionEnded, style: AppTextStyles.h2),
           const SizedBox(height: 8),
           Text(
-            'مدة الجلسة ${state.formattedTime} دقيقة.$nextText',
+            AppLocalizations.of(context)!.sessionTimeMinutes2(state.formattedTime, nextText),
             textAlign: TextAlign.center,
             style: AppTextStyles.bodySecondary,
           ),
           const SizedBox(height: 22),
           if (next != null) ...[
             CustomButton(
-              label: 'بدء جلسة المريض التالي',
+              label: AppLocalizations.of(context)!.startTheNextPatientS,
               onPressed: () => context.read<ConsultationCubit>().load(),
             ),
             const SizedBox(height: 12),
           ],
           CustomButton(
-            label: 'عرض الجلسة من جديد',
+            label: AppLocalizations.of(context)!.showTheSessionAgain,
             onPressed: () => context.read<ConsultationCubit>().reopenSession(),
           ),
         ],
