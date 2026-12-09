@@ -62,8 +62,8 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
 
   void search(String text) => emit(state.copyWith(query: text.trim()));
 
-  /// Doctors shown in the share sheet: the published doctors (Firestore),
-  /// otherwise the demo names.
+  /// Doctors shown in the share sheet: the published doctors (Firestore).
+  /// مفيش دكاترة منشورين = قايمة فاضية، والشاشة بتقول كده.
   /// TODO(backend): load the patient's doctors from the API.
   static List<String> get shareDoctors {
     final names = <String>{
@@ -71,9 +71,7 @@ class MedicalRecordsCubit extends Cubit<MedicalRecordsState> {
         if ((d['name']?.toString() ?? '').trim().isNotEmpty)
           d['name'].toString().trim(),
     };
-    return names.isEmpty
-        ? const ['د. أحمد حسام', 'د. سارة منصور']
-        : names.toList();
+    return names.toList();
   }
 
   /// Shares the record with [doctor]. Pass null to stop sharing.

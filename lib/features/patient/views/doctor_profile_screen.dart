@@ -476,45 +476,46 @@ class _AboutTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _SectionTitle('الخدمات المقدمة'),
-              ...profile.services.map(
-                (service) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.primarySoft,
-                          border: Border.all(color: AppColors.badgeBorder),
+        if (profile.services.isNotEmpty)
+          _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _SectionTitle('الخدمات المقدمة'),
+                ...profile.services.map(
+                  (service) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.primarySoft,
+                            border: Border.all(color: AppColors.badgeBorder),
+                          ),
+                          child: const Icon(Icons.check,
+                              size: 16, color: AppColors.primary),
                         ),
-                        child: const Icon(Icons.check,
-                            size: 16, color: AppColors.primary),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          service,
-                          style: const TextStyle(
-                            fontFamily: AppTextStyles.fontAr,
-                            fontSize: 14,
-                            color: AppColors.textPrimary,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            service,
+                            style: const TextStyle(
+                              fontFamily: AppTextStyles.fontAr,
+                              fontSize: 14,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
       ],
     );
   }

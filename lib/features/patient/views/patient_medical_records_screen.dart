@@ -227,12 +227,19 @@ class _RecordsViewState extends State<_RecordsView> {
               const Text('اختر الطبيب المصرح له بالاطلاع على الملف.',
                   style: AppTextStyles.bodySecondary),
               const SizedBox(height: 16),
-              for (final doctor in MedicalRecordsCubit.shareDoctors)
-                _DoctorOption(
-                  name: doctor,
-                  selected: r.sharedWith == doctor,
-                  onTap: () => pick(doctor),
-                ),
+              if (MedicalRecordsCubit.shareDoctors.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text('مفيش دكاترة متاحين للمشاركة دلوقتي.',
+                      style: AppTextStyles.bodySecondary),
+                )
+              else
+                for (final doctor in MedicalRecordsCubit.shareDoctors)
+                  _DoctorOption(
+                    name: doctor,
+                    selected: r.sharedWith == doctor,
+                    onTap: () => pick(doctor),
+                  ),
               Center(
                 child: TextButton(
                   onPressed: () => pick(null),
