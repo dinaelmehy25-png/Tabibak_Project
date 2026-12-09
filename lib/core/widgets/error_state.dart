@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../theme/text_styles.dart';
 import 'custom_button.dart';
+import '../../l10n/app_localizations.dart';
 
 class ErrorState extends StatelessWidget {
   const ErrorState({super.key, required this.message, this.onRetry});
@@ -24,7 +25,7 @@ class ErrorState extends StatelessWidget {
             if (onRetry != null) ...[
               const SizedBox(height: 16),
               CustomButton(
-                label: 'إعادة المحاولة',
+                label: AppLocalizations.of(context)!.retry,
                 onPressed: onRetry,
                 variant: ButtonVariant.outline,
                 expanded: false,

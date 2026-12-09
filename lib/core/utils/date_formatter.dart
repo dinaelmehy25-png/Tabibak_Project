@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import '../../core/localization/locale_cubit.dart';
 
 /// Remember to call `initializeDateFormatting('ar')` once at startup if you
 /// use Arabic month / day names (done in initDependencies).
@@ -19,10 +20,10 @@ class DateFormatter {
 
   static String relative(DateTime d, {DateTime? now}) {
     final diff = (now ?? DateTime.now()).difference(d);
-    if (diff.inMinutes < 1) return 'الآن';
-    if (diff.inMinutes < 60) return 'منذ ${diff.inMinutes} دقيقة';
-    if (diff.inHours < 24) return 'منذ ${diff.inHours} ساعة';
-    if (diff.inDays == 1) return 'أمس';
-    return 'منذ ${diff.inDays} يوم';
+    if (diff.inMinutes < 1) return LocaleCubit.strings.now;
+    if (diff.inMinutes < 60) return LocaleCubit.strings.minutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return LocaleCubit.strings.hoursAgo(diff.inHours);
+    if (diff.inDays == 1) return LocaleCubit.strings.yesterday;
+    return LocaleCubit.strings.daysAgo(diff.inDays);
   }
 }

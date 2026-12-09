@@ -58,7 +58,7 @@ class _MedicalRecordsView extends StatelessWidget {
           );
       },
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: Scaffold(
           backgroundColor: AppColors.background,
           body: AppBackground(

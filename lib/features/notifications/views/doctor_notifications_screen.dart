@@ -11,6 +11,7 @@ import '../../doctor/views/manage_schedule_screen.dart';
 import '../cubit/notifications_cubit.dart';
 import '../models/notification_model.dart';
 import 'notification_kind_ui.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// شاشة تنبيهات الطبيب.
 /// فتحها: `Get.to(() => const DoctorNotificationsScreen())`
@@ -45,8 +46,8 @@ class _NotificationsView extends StatelessWidget {
               builder: (context, state) => switch (state.status) {
                 NotificationsStatus.initial || NotificationsStatus.loading =>
                   const Center(child: CircularProgressIndicator()),
-                NotificationsStatus.failure => const Center(
-                    child: Text('تعذّر تحميل التنبيهات',
+                NotificationsStatus.failure => Center(
+                    child: Text(AppLocalizations.of(context)!.couldNotLoadTheNotifications,
                         style: AppTextStyles.body),
                   ),
                 NotificationsStatus.ready => _Content(state: state),
@@ -148,7 +149,7 @@ class _NotificationsHeader extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                tooltip: 'رجوع',
+                tooltip: AppLocalizations.of(context)!.back,
                 onPressed: onBack,
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.white.withValues(alpha: .14),
@@ -160,7 +161,7 @@ class _NotificationsHeader extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'تنبيهات الطبيب',
+                  AppLocalizations.of(context)!.doctorNotifications,
                   style: AppTextStyles.h2.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
@@ -193,8 +194,8 @@ class _NotificationsHeader extends StatelessWidget {
               Expanded(
                 child: Text(
                   unreadCount > 0
-                      ? 'لديك $unreadCount تنبيهات جديدة'
-                      : 'لا توجد تنبيهات جديدة',
+                      ? AppLocalizations.of(context)!.youHaveNewNotifications(unreadCount)
+                      : AppLocalizations.of(context)!.noNewNotifications,
                   style: AppTextStyles.bodySecondary.copyWith(
                     color: AppColors.blobA,
                     fontWeight: FontWeight.w600,
@@ -204,7 +205,7 @@ class _NotificationsHeader extends StatelessWidget {
               TextButton(
                 onPressed: unreadCount == 0 ? null : onMarkAllRead,
                 child: Text(
-                  'تحديد الكل كمقروء',
+                  AppLocalizations.of(context)!.markAllAsRead,
                   style: AppTextStyles.bodySecondary.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -396,7 +397,7 @@ class _EmptyNotificationsState extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'لا توجد تنبيهات حاليًا',
+              AppLocalizations.of(context)!.noNotificationsRightNow,
               style: AppTextStyles.h3.copyWith(color: AppColors.textPrimary),
             ),
           ],

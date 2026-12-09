@@ -12,6 +12,7 @@ import '../../../../core/storage/hive_service.dart';
 import '../../../auth/models/user_model.dart';
 import '../../models/doctor_publish_model.dart';
 import '../../models/edit_doctor_profile/doctor_profile_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 part 'edit_doctor_profile_state.dart';
 
@@ -112,7 +113,7 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
         clearPhoto: _savedPhoto == null,
       ));
     } catch (_) {
-      _say('تعذّر تحميل البيانات', status: ProfileStatus.failure);
+      _say(LocaleCubit.strings.couldNotLoadTheData, status: ProfileStatus.failure);
     }
   }
 
@@ -181,7 +182,7 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
       // مفيش تعديلات جديدة، بس نعيد النشر على Firestore برضه عشان أي تحديث
       // في طريقة النشر (زي صورة البروفايل) يوصل حتى من غير ما نغيّر حاجة.
       unawaited(DoctorPublishModel.publish());
-      _say('لا توجد تغييرات للحفظ');
+      _say(LocaleCubit.strings.noChangesToSave);
       return;
     }
     emit(state.copyWith(saving: true));
@@ -199,13 +200,13 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
         saving: false,
         savedPhotoVersion: state.photoVersion,
       ));
-      _say('تم حفظ التعديلات');
+      _say(LocaleCubit.strings.changesSaved2);
       // نشر بيانات الدكتور (الاسم والتخصص والسعر والعنوان) على Firestore
       // عشان تظهر للمرضى في دليل الأطباء وشاشة الحجز. فشل النشر صامت.
       unawaited(DoctorPublishModel.publish());
     } catch (_) {
       emit(state.copyWith(saving: false));
-      _say('تعذّر حفظ التعديلات');
+      _say(LocaleCubit.strings.couldNotSaveTheChanges);
     }
   }
 
@@ -219,7 +220,7 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
       photoVersion: state.savedPhotoVersion,
       formVersion: state.formVersion + 1,
     ));
-    _say('تم إلغاء التغييرات');
+    _say(LocaleCubit.strings.changesCancelled);
   }
 
   /// تبديل اللغة (شكل فقط حاليا).

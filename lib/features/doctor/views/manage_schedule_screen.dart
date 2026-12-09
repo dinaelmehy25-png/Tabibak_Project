@@ -12,6 +12,8 @@ import '../../../core/widgets/section_card.dart';
 import '../cubit/manage_schedule_logic/manage_schedule_cubit.dart';
 import 'doctor_navigation.dart';
 import '../models/manage_schedule/schedule_model.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 /// إعدادات جدول عمل الطبيب.
 /// فتحها: `Get.to(() => const ManageScheduleScreen())`
@@ -58,7 +60,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
     final hour = hour24 % 12 == 0 ? 12 : hour24 % 12;
     final min = (minutes % 60).toString().padLeft(2, '0');
     return '${hour.toString().padLeft(2, '0')}:$min '
-        '${hour24 >= 12 ? 'مساءً' : 'صباحًا'}';
+        '${hour24 >= 12 ? LocaleCubit.strings.pm : LocaleCubit.strings.am}';
   }
 
   String _date(DateTime date) {
@@ -69,7 +71,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
       'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
       'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
     ];
-    return '${weekdays[date.weekday - 1]} ${date.day} ${months[date.month - 1]}';
+    return LocaleCubit.dv('${weekdays[date.weekday - 1]} ${date.day} ${months[date.month - 1]}');
   }
 
   // ── Vacation form ───────────────────────────────────────────────────────
@@ -84,9 +86,9 @@ class _ScheduleViewState extends State<_ScheduleView> {
       initialDate: initial,
       firstDate: today,
       lastDate: DateTime(now.year + 5),
-      helpText: 'اختاري تاريخ الإجازة',
-      cancelText: 'إلغاء',
-      confirmText: 'اختيار',
+      helpText: AppLocalizations.of(context)!.chooseTheDayOffDate,
+      cancelText: AppLocalizations.of(context)!.cancel,
+      confirmText: AppLocalizations.of(context)!.select,
     );
   }
 
@@ -116,7 +118,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
         success: state.messageSuccess,
       ),
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: Scaffold(
           backgroundColor: AppColors.background,
           bottomNavigationBar: const DoctorBottomNav(currentIndex: 1),
@@ -125,9 +127,9 @@ class _ScheduleViewState extends State<_ScheduleView> {
               builder: (context, state) => switch (state.status) {
                 ScheduleStatus.initial || ScheduleStatus.loading =>
                   const Center(child: CircularProgressIndicator()),
-                ScheduleStatus.failure => const Center(
+                ScheduleStatus.failure => Center(
                     child:
-                        Text('تعذّر تحميل الجدول', style: AppTextStyles.body),
+                        Text(AppLocalizations.of(context)!.couldNotLoadTheSchedule, style: AppTextStyles.body),
                   ),
                 ScheduleStatus.ready => _content(state),
               },
@@ -205,7 +207,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'إعدادات جدول المواعيد والعمل',
+                AppLocalizations.of(context)!.appointmentAndWorkScheduleSettings,
                 style: AppTextStyles.h2.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.w700,
@@ -214,7 +216,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
             ),
             IconButton(
               onPressed: state.saving ? null : _cubit.save,
-              tooltip: 'حفظ',
+              tooltip: AppLocalizations.of(context)!.save,
               icon: const Icon(Icons.check_rounded, color: AppColors.primary),
             ),
             if (state.dirty)
@@ -224,7 +226,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                   color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(30),
                 ),
-                child: Text('غير محفوظ',
+                child: Text(AppLocalizations.of(context)!.notSaved,
                     style: AppTextStyles.caption
                         .copyWith(color: AppColors.primary)),
               ),
@@ -236,11 +238,11 @@ class _ScheduleViewState extends State<_ScheduleView> {
   Widget _generalSettings(ScheduleModel s) {
     final String hint;
     if (s.maxInvalid) {
-      hint = 'أدخلي رقمًا من 1 إلى 60.';
+      hint = AppLocalizations.of(context)!.enterANumberFrom1;
     } else if (s.maxPatients > s.maxCapacity && s.maxCapacity > 0) {
-      hint = 'الحد الأقصى أكبر من سعة أطول يوم (${s.maxCapacity} موعد).';
+      hint = AppLocalizations.of(context)!.theMaximumIsLargerThan(s.maxCapacity);
     } else {
-      hint = 'يتوقف الحجز تلقائيًا عند الوصول لهذا العدد.';
+      hint = AppLocalizations.of(context)!.bookingStopsAutomaticallyWhenThis;
     }
 
     return Padding(
@@ -249,10 +251,10 @@ class _ScheduleViewState extends State<_ScheduleView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('إعدادات الجلسة العامة',
+            Text(AppLocalizations.of(context)!.generalSessionSettings,
                 style: AppTextStyles.h3.copyWith(color: AppColors.textPrimary)),
             const SizedBox(height: 14),
-            _fieldLabel('مدة الكشف'),
+            _fieldLabel(AppLocalizations.of(context)!.visitDuration),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -267,7 +269,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
               ],
             ),
             const SizedBox(height: 18),
-            _fieldLabel('أقصى عدد كشوفات (مريض/يوم)'),
+            _fieldLabel(AppLocalizations.of(context)!.maximumVisitsPatientsDay),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -333,7 +335,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
-            '$minutes دقيقة',
+            AppLocalizations.of(context)!.minutes(minutes),
             style: AppTextStyles.body.copyWith(
               color: selected ? Colors.white : AppColors.textPrimary,
               fontWeight: FontWeight.w600,
@@ -354,14 +356,13 @@ class _ScheduleViewState extends State<_ScheduleView> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: Text('تحديد أيام وساعات العيادة',
+                child: Text(AppLocalizations.of(context)!.setClinicDaysAndHours,
                     style: AppTextStyles.h3
                         .copyWith(color: AppColors.textPrimary)),
               ),
               const SizedBox(width: 8),
               Text(
-                '${s.activeDays} أيام · '
-                '${hours.toStringAsFixed(hours % 1 == 0 ? 0 : 1)} ساعة أسبوعيًا',
+                AppLocalizations.of(context)!.daysHoursPerWeek(s.activeDays, hours.toStringAsFixed(hours % 1 == 0 ? 0 : 1)),
                 style: AppTextStyles.caption
                     .copyWith(color: AppColors.textSecondary),
               ),
@@ -391,16 +392,16 @@ class _ScheduleViewState extends State<_ScheduleView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(day.name,
+                      Text(LocaleCubit.dv(day.name),
                           style: AppTextStyles.h3
                               .copyWith(color: AppColors.textPrimary)),
                       const SizedBox(height: 3),
                       Text(
                         day.open
-                            ? 'مفتوح للحجز'
+                            ? AppLocalizations.of(context)!.openForBooking
                             : (day.key == 'fri'
-                                ? 'عطلة أسبوعية (مغلق)'
-                                : 'يوم إجازة (مغلق)'),
+                                ? AppLocalizations.of(context)!.weeklyDayOffClosed
+                                : AppLocalizations.of(context)!.dayOffClosed),
                         style: AppTextStyles.caption.copyWith(
                           color: day.open
                               ? AppColors.primary
@@ -425,7 +426,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                 children: [
                   Expanded(
                     child: _TimeField(
-                      label: 'بداية العمل',
+                      label: AppLocalizations.of(context)!.startOfWork,
                       value: day.start,
                       times: _times,
                       format: _time,
@@ -436,7 +437,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _TimeField(
-                      label: 'نهاية العمل',
+                      label: AppLocalizations.of(context)!.endOfWork,
                       value: day.end,
                       times: _times,
                       format: _time,
@@ -452,7 +453,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: Text(
-                      'وقت النهاية لازم يكون بعد وقت البداية.',
+                      AppLocalizations.of(context)!.theEndTimeMustBe,
                       style: AppTextStyles.caption.copyWith(
                           color: AppColors.error, fontWeight: FontWeight.w600),
                     ),
@@ -471,7 +472,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                           borderRadius: BorderRadius.circular(30),
                         ),
                         child: Text(
-                          'يتسع لـ ${day.capacity(s.duration)} موعد كشف',
+                          AppLocalizations.of(context)!.fitsVisitAppointments(day.capacity(s.duration)),
                           style: AppTextStyles.caption.copyWith(
                               color: AppColors.primary,
                               fontWeight: FontWeight.w700),
@@ -482,7 +483,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                       TextButton(
                         onPressed: () => _cubit.applyToOpen(day.key),
                         child: Text(
-                          'تطبيق على كل الأيام المفتوحة',
+                          AppLocalizations.of(context)!.applyToAllOpenDays,
                           style: AppTextStyles.caption.copyWith(
                               color: AppColors.primary,
                               fontWeight: FontWeight.w700),
@@ -504,13 +505,13 @@ class _ScheduleViewState extends State<_ScheduleView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('الإجازات القادمة والاستثناءات',
+            Text(AppLocalizations.of(context)!.upcomingDaysOffAndExceptions,
                 style: AppTextStyles.h3.copyWith(color: AppColors.textPrimary)),
             const SizedBox(height: 12),
             if (s.vacations.isEmpty)
               SectionCard(
                 child: Center(
-                  child: Text('لا توجد إجازات قادمة.',
+                  child: Text(AppLocalizations.of(context)!.noUpcomingDaysOff,
                       style: AppTextStyles.bodySecondary
                           .copyWith(color: AppColors.textSecondary)),
                 ),
@@ -545,7 +546,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                         TextButton(
                           onPressed: () => _cubit.removeVacation(vacation.id),
                           child: Text(
-                            'إلغاء',
+                            AppLocalizations.of(context)!.cancel,
                             style: AppTextStyles.bodySecondary.copyWith(
                                 color: AppColors.error,
                                 fontWeight: FontWeight.w700),
@@ -565,14 +566,14 @@ class _ScheduleViewState extends State<_ScheduleView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('إضافة إجازة جديدة',
+            Text(AppLocalizations.of(context)!.addANewDayOff,
                 style: AppTextStyles.body.copyWith(
                     color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             CustomTextField(
               controller: _vacationTitle,
-              label: 'سبب الإجازة (اختياري)',
-              hint: 'مثال: إجازة شخصية',
+              label: AppLocalizations.of(context)!.reasonForTheDayOff,
+              hint: AppLocalizations.of(context)!.examplePersonalLeave,
               prefixIcon: Icons.edit_calendar_rounded,
             ),
             const SizedBox(height: 10),
@@ -596,7 +597,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                     Expanded(
                       child: Text(
                         _vacationDate == null
-                            ? 'تاريخ الإجازة'
+                            ? AppLocalizations.of(context)!.dayOffDate
                             : _date(_vacationDate!),
                         style: AppTextStyles.body.copyWith(
                           color: _vacationDate == null
@@ -613,7 +614,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
             ),
             const SizedBox(height: 12),
             CustomButton(
-              label: 'إضافة الإجازة',
+              label: AppLocalizations.of(context)!.addDayOff,
               icon: Icons.add_rounded,
               onPressed: _addVacation,
             ),
@@ -642,7 +643,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
         mainAxisSize: MainAxisSize.min,
         children: [
           CustomButton(
-            label: 'إعادة الضبط للافتراضي',
+            label: AppLocalizations.of(context)!.resetToDefault,
             icon: Icons.restart_alt_rounded,
             variant: ButtonVariant.outline,
             onPressed: _cubit.reset,
@@ -650,10 +651,10 @@ class _ScheduleViewState extends State<_ScheduleView> {
           const SizedBox(height: 9),
           CustomButton(
             label: state.saving
-                ? 'جارٍ الحفظ…'
+                ? AppLocalizations.of(context)!.saving2
                 : errors > 0
-                    ? 'راجعي $errors حقل قبل الحفظ'
-                    : 'حفظ وتحديث جدول العمل',
+                    ? AppLocalizations.of(context)!.checkFieldsBeforeSaving(errors)
+                    : AppLocalizations.of(context)!.saveAndUpdateTheWork,
             icon: Icons.save_rounded,
             isLoading: state.saving,
             onPressed: state.saving ? null : _cubit.save,
