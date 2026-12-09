@@ -22,17 +22,29 @@ class ElectronicPrescriptionScreen extends StatelessWidget {
     this.patientId = 'demo',
     this.doctorId = 'me',
     this.diagnosis,
+    this.patientName,
+    this.patientAge,
   });
 
   final String patientId;
   final String doctorId;
   final String? diagnosis;
 
+  /// اسم/عمر المريض من شاشة الكشف (بيتعرضوا لو مفيش سجل طبي مخزّن).
+  final String? patientName;
+  final int? patientAge;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => PrescriptionCubit()
-        ..load(patientId: patientId, doctorId: doctorId, diagnosis: diagnosis),
+        ..load(
+          patientId: patientId,
+          doctorId: doctorId,
+          diagnosis: diagnosis,
+          patientName: patientName,
+          patientAge: patientAge,
+        ),
       child: const _PrescriptionView(),
     );
   }

@@ -95,41 +95,6 @@ class ConsultationModel extends Equatable {
     );
   }
 
-  /// بيانات تجريبية مطابقة للي في الشاشة (لحد ما الـ API يتوصل).
-  factory ConsultationModel.demo({DateTime? now}) {
-    final t = now ?? DateTime.now();
-    return ConsultationModel(
-      id: 'demo-1',
-      startedAt: t.subtract(const Duration(seconds: 525)),
-      patient: const ConsultationPatientModel(
-        id: 'p-1',
-        name: 'أحمد محمود',
-        age: 38,
-        gender: 'ذكر',
-        vitals: [
-          VitalSignModel(
-              icon: '🩸', label: 'ضغط الدم', value: '120/80', unit: 'mmHg'),
-          VitalSignModel(icon: '⚖️', label: 'الوزن', value: '78', unit: 'كجم'),
-          VitalSignModel(
-              icon: '🍬',
-              label: 'السكر العشوائي',
-              value: '110',
-              unit: 'mg/dL'),
-        ],
-        previousPrescription: PreviousPrescriptionModel(
-          issuedLabel: 'منذ 3 أسابيع',
-          doctorName: 'د. محمد السيد',
-          medicines: [
-            ConsultationMedicine(
-                name: 'Augmentin 1g', directions: 'قرص كل 12 ساعة · 7 أيام'),
-            ConsultationMedicine(
-                name: 'Cataflam 50mg', directions: 'قرص بعد الأكل عند اللزوم'),
-          ],
-        ),
-      ),
-      nextPatient: const NextPatientModel(name: 'سارة علي', queueNumber: 4),
-    );
-  }
 }
 
 /// دواء داخل روشتة (الاسم + طريقة الاستخدام).
