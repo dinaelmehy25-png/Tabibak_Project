@@ -2,13 +2,12 @@ import 'package:tabibak/core/services/profile_photo_helper.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 
-import 'booking_ result_model_demo/booking_demo.dart';
 import 'doctor_directory_model.dart';
 import 'slot_hold_model.dart';
 
 /// الدكاترة المنشورين من Firestore (بروفايل + جدول مواعيد).
 /// بيتزامنوا لحظيًا في Hive عن طريق ClinicSyncService (مفتاح published_doctors).
-/// لحد ما دكتور ينشر بياناته، كل دالة بترجع الديمو كاحتياطي.
+/// لحد ما دكتور ينشر بياناته، كل دالة بترجع قايمة فاضية (من غير أي داتا وهمية).
 ///
 /// شكل الدوكيومنت اللي الدكتور بينشره (clinics/main/doctors/{id}):
 ///   id, name, title, specialty, governorate, area, price, address,
@@ -207,11 +206,11 @@ class PublishedDoctorsModel {
     return n;
   }
 
-  /// أيام أسبوع الحجز: من جدول الدكتور المنشور (7 أيام من النهارده)،
-  /// وإلا أيام الديمو. نفس شكل ماب الديمو عشان الشاشة متتغيرش.
+  /// أيام أسبوع الحجز: من جدول الدكتور المنشور (7 أيام من النهارده).
+  /// دكتور من غير جدول منشور = قايمة فاضية، والشاشة بتعرض رسالة فاضية.
   static List<dynamic> daysFor(String doctorId, String doctorName) {
     final doc = scheduleOf(doctorId, doctorName);
-    if (doc == null) return BookingDemo.days;
+    if (doc == null) return const [];
     final times = _slotTimes(doc);
     final now = DateTime.now();
     return [
@@ -238,11 +237,11 @@ class PublishedDoctorsModel {
     };
   }
 
-  /// مواعيد يوم معين: مواعيد الدكتور المنشورة، وإلا مواعيد الديمو.
+  /// مواعيد يوم معين: مواعيد الدكتور المنشورة.
   /// (الجريدة بتشطب الزيادة عن availableCountFor، فبيوم الراحة كله مشطوب)
   static List<dynamic> timesFor(String doctorId, String doctorName) {
     final doc = scheduleOf(doctorId, doctorName);
-    if (doc == null) return BookingDemo.allTimes;
+    if (doc == null) return const [];
     return _slotTimes(doc);
   }
 
@@ -250,7 +249,7 @@ class PublishedDoctorsModel {
   static int availableCountFor(
       String doctorId, String doctorName, String fullDate) {
     final doc = scheduleOf(doctorId, doctorName);
-    if (doc == null) return BookingDemo.availableSlotsForDate(fullDate);
+    if (doc == null) return 0;
     final times = _slotTimes(doc);
     if (times.isEmpty) return 0;
     // أول كلمة في fullDate هي اسم اليوم («الخميس 22 أكتوبر»)
@@ -260,7 +259,7 @@ class PublishedDoctorsModel {
     return _worksOn(doc, weekday) ? times.length : 0;
   }
 
-  /// أول يوم شغال قادم (شاشة الحجز بتفتح عليه)، وإلا null (تستخدم الديمو).
+  /// أول يوم شغال قادم (شاشة الحجز بتفتح عليه)، وإلا null.
   static String? defaultDateFor(String doctorId, String doctorName) {
     final doc = scheduleOf(doctorId, doctorName);
     if (doc == null) return null;
