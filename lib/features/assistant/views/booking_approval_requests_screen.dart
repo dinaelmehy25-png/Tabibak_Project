@@ -1,4 +1,4 @@
-   import 'package:flutter/material.dart';
+    import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -32,7 +32,7 @@ const _reasons = [
 
 /// سطر الموعد في كارت الطلب: تاريخ الطلب نفسه (dateIso) + ميعاد الحجز.
 /// قبل كده كان بياخد «غداً» من الـ state، فكان بيوري تاريخ مش تاريخ الطلب.
-String _scheduleLine(BookingApprovalModel r) {
+String _scheduleLine(BuildContext context, BookingApprovalModel r) {
   final d = BookingApprovalCubit.dateLabel(r.dateIso, fallback: r.date);
   return d.isEmpty ? AppLocalizations.of(context)!.at2(LocaleCubit.dv(r.time)) : AppLocalizations.of(context)!.at3(LocaleCubit.dv(d), LocaleCubit.dv(r.time));
 }
@@ -160,7 +160,7 @@ class BookingApprovalRequestsScreen extends StatelessWidget {
                           border: Border.all(color: AppColors.divider),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(_scheduleLine(r),
+                          Text(_scheduleLine(context, r),
                               style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600)),
                           const SizedBox(height: 8),
                           Text(AppLocalizations.of(context)!.egp3(LocaleCubit.dv(r.type), r.price),
