@@ -7,6 +7,7 @@ import '../../../core/theme/text_styles.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../cubits/admin_cubit.dart';
 import '../cubits/admin_state.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Admin sign-in. Width is limited and centered so it looks right on the web.
 class AdminLoginScreen extends StatefulWidget {
@@ -84,13 +85,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text('تسجيل دخول الأدمن',
+                        Text(AppLocalizations.of(context)!.adminSignIn,
                             textAlign: TextAlign.center,
                             style: AppTextStyles.bodySecondary),
                         const SizedBox(height: 24),
                         CustomTextField(
                           key: ValueKey('email$_fieldsGen'),
-                          label: 'البريد الإلكتروني',
+                          label: AppLocalizations.of(context)!.email,
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
@@ -101,7 +102,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         const SizedBox(height: 16),
                         CustomTextField(
                           key: ValueKey('pw$_fieldsGen'),
-                          label: 'كلمة المرور',
+                          label: AppLocalizations.of(context)!.password,
                           controller: _password,
                           focusNode: _passwordFocus,
                           isPassword: true,
@@ -113,9 +114,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         if (_triedSubmit &&
                             (_email.text.trim().isEmpty ||
                                 _password.text.isEmpty))
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 8),
-                            child: Text('اكتب البريد وكلمة المرور',
+                            child: Text(AppLocalizations.of(context)!.enterTheEmailAndPassword,
                                 style: TextStyle(
                                     fontSize: 12.5, color: AppColors.error)),
                           ),
@@ -128,7 +129,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               height: 22,
                               child: CircularProgressIndicator(
                                   strokeWidth: 2.5, color: Colors.white))
-                              : const Text('دخول'),
+                              : Text(AppLocalizations.of(context)!.signIn),
                         ),
                         if (state.signOutFailed)
                           Padding(
@@ -136,7 +137,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                             child: OutlinedButton(
                               onPressed: () =>
                                   context.read<AdminCubit>().logout(),
-                              child: const Text('إعادة محاولة تسجيل الخروج'),
+                              child: Text(AppLocalizations.of(context)!.retrySignOut),
                             ),
                           ),
                       ],

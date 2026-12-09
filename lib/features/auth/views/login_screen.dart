@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/storage/hive_service.dart';
+import '../../../core/localization/locale_cubit.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/utils/validator_extension.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -16,6 +16,7 @@ import '../cubits/login_logic/login_cubit.dart';
 import '../cubits/login_logic/login_state.dart';
 import 'account_type_screen.dart';
 import 'forgot_password_screen.dart';
+import '../../../l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -30,22 +31,9 @@ class _LoginScreenState extends State<LoginScreen> {
   // مفيش تحقق قبل أول ضغطة على «تسجيل الدخول»؛ بعدها بيتحقق مع الكتابة
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
 
-  // اللغة المختارة («ar» / «en»): بتتحفظ في Hive زي تفضيل البروفايل
-  static const _languageKey = 'app_language';
-  String _language = 'ar';
-
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    // آخر لغة اختارها المستخدم على الجهاز (الافتراضي عربي زي بداية التطبيق)
-    _language =
-        (HiveService.box(HiveService.session).get(_languageKey) as String?) ??
-            'ar';
-  }
 
   @override
   void dispose() {
@@ -90,21 +78,18 @@ class _LoginScreenState extends State<LoginScreen> {
   // «تذكرني» إجبارية: مفيش دخول من غيرها (إيميل أو جوجل أو فيسبوك)
   bool _rememberRequired() {
     if (_remember) return true;
-    AppToast.show(context, 'لازم تعلّم على «تذكرني» الأول عشان تقدر تدخل');
+    AppToast.show(context, AppLocalizations.of(context)!.rememberMeRequired);
     return false;
   }
 
-  // زرار اللغة (كورة العالم): بيبدّل عربي/English ويحفظ الاختيار في Hive.
-  // تبديل نصوص الواجهة نفسه لسه محتاج ملف الترجمة — الاختيار محفوظ للأساس.
+  // زرار اللغة (كورة العالم): بيبدّل عربي/English للتطبيق كله عن طريق
+  // LocaleCubit (بيحفظ الاختيار ويقلب الاتجاه).
   Widget _languageButton() {
-    final isArabic = _language == 'ar';
+    final isArabic = context.watch<LocaleCubit>().isArabic;
     return InkWell(
       borderRadius: BorderRadius.circular(20),
-      onTap: () async {
-        final next = isArabic ? 'en' : 'ar';
-        setState(() => _language = next);
-        await HiveService.box(HiveService.session).put(_languageKey, next);
-      },
+      onTap: () =>
+          context.read<LocaleCubit>().setLanguage(isArabic ? 'en' : 'ar'),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
@@ -192,8 +177,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         // Email
                         AuthTextField(
-                          label: 'البريد الإلكتروني',
-                          hintText: 'أدخل البريد الإلكتروني',
+                          label: AppLocalizations.of(context)!.email,
+                          hintText: AppLocalizations.of(context)!.emailHint,
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
@@ -205,8 +190,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         // Password
                         AuthTextField(
-                          label: 'كلمة المرور',
-                          hintText: 'أدخل كلمة المرور',
+                          label: AppLocalizations.of(context)!.password,
+                          hintText: AppLocalizations.of(context)!.passwordHint,
                           controller: _passwordController,
                           isPassword: true,
                           textInputAction: TextInputAction.done,
@@ -244,7 +229,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             if (state is LoginFailure) {
                               AppToast.show(context, state.message);
                             } else if (state is LoginPendingApproval) {
-                              AppToast.show(context, 'لا يزال حسابك قيد المراجعة');
+                              AppToast.show(context, AppLocalizations.of(context)!.accountUnderReview);
                             } else if (state is LoginSuccess) {
                               Get.offAll(() => state.user.role.homeScreen);
                             }
@@ -253,7 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             final loading = state is LoginLoading;
 
                             return CustomButton(
-                              label: 'تسجيل الدخول',
+                              label: AppLocalizations.of(context)!.login,
                               isLoading: loading,
                               onPressed: _login,
                             );
@@ -261,8 +246,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
 
                         // Social login title
-                        const Text(
-                          'أو تابع باستخدام',
+                        Text(
+                          AppLocalizations.of(context)!.orContinueWith,
                           style: AppTextStyles.bodySecondary,
                         ),
 
@@ -287,20 +272,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           spacing: 5,
                           children: [
-                            const Text(
-                              "ليس لديك حساب؟",
+                            Text(
+                              AppLocalizations.of(context)!.noAccount,
                               style: AppTextStyles.bodySecondary,
                             ),
                             InkWell(
                               onTap: () =>
                                   Get.to(() => const AccountTypeScreen()),
-                              child: const Padding(
+                              child: Padding(
                                 padding: EdgeInsets.symmetric(
                                   vertical: 12,
                                   horizontal: 4,
                                 ),
                                 child: Text(
-                                  'إنشاء حساب',
+                                  AppLocalizations.of(context)!.createAccount,
                                   style: AppTextStyles.body,
                                 ),
                               ),
@@ -345,9 +330,9 @@ class _LoginScreenState extends State<LoginScreen> {
             value: _remember,
             onChanged: (value) => setState(() => _remember = value ?? false),
           ),
-          const Flexible(
+          Flexible(
             child: Text(
-              'تذكرني',
+              AppLocalizations.of(context)!.rememberMe,
               style: AppTextStyles.bodySecondary,
             ),
           ),
@@ -360,10 +345,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _forgotPassword() {
     return InkWell(
       onTap: () => Get.to(() => const ForgotPasswordScreen()),
-      child: const Padding(
+      child: Padding(
         padding: EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Text(
-          'نسيت كلمة المرور؟',
+          AppLocalizations.of(context)!.forgotPassword,
           style: AppTextStyles.body,
         ),
       ),

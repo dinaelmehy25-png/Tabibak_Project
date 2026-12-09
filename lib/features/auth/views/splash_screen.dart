@@ -12,6 +12,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/user_role.dart';
 import '../../../core/storage/hive_service.dart';
 import 'login_screen.dart';
+import '../../../l10n/app_localizations.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -386,13 +387,13 @@ class _SplashScreenState extends State<SplashScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'تعذر التحقق من الجلسة حاليًا',
+                  Text(
+                    AppLocalizations.of(context)!.sessionCheckFailed,
                     textAlign: TextAlign.center,
                   ),
                   TextButton(
                     onPressed: _navigateNext,
-                    child: const Text('إعادة المحاولة'),
+                    child: Text(AppLocalizations.of(context)!.retry),
                   ),
                 ],
               ),

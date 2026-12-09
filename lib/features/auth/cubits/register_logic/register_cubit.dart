@@ -13,6 +13,7 @@ import '../../models/user_model.dart';
 import '../auth_messages.dart';
 import '../auth_session_helper.dart';
 import 'register_state.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 // رسالة خطأ مخصصة
 class _Msg implements Exception {
@@ -74,7 +75,7 @@ class RegisterCubit extends Cubit<RegisterState> {
 
     if (result.status != LoginStatus.success || result.accessToken == null) {
       debugPrint('$tag Facebook status: ${result.status} ${result.message}');
-      _fail('تعذر تسجيل الدخول بفيسبوك، حاول مرة أخرى');
+      _fail(LocaleCubit.strings.errFacebookLoginFailed);
       return null;
     }
 
@@ -111,7 +112,7 @@ class RegisterCubit extends Cubit<RegisterState> {
       created = cred.user;
 
       if (created == null) {
-        _fail('تعذر إنشاء الحساب');
+        _fail(LocaleCubit.strings.errCreateAccount);
         return;
       }
 
@@ -128,7 +129,7 @@ class RegisterCubit extends Cubit<RegisterState> {
 
       if (req.role == UserRole.doctor) {
         if (req.syndicateCard == null) {
-          throw _Msg('يُرجى رفع بطاقة النقابة');
+          throw _Msg(LocaleCubit.strings.errUploadSyndicateCard);
         }
 
         cardUrl = await _uploadCard(req.syndicateCard!);
@@ -164,8 +165,8 @@ class RegisterCubit extends Cubit<RegisterState> {
       } on FirebaseException catch (e) {
         if (e.code == 'permission-denied') {
           throw _Msg(req.role == UserRole.assistant
-              ? 'تعذر ربط حسابك بالدعوة، أو البريد الإلكتروني مستخدم بحساب آخر'
-              : 'هذا البريد الإلكتروني مستخدم بحساب آخر');
+              ? LocaleCubit.strings.errInviteLinkOrEmailUsed
+              : LocaleCubit.strings.errEmailUsedByOther);
         }
         rethrow;
       }
@@ -197,7 +198,7 @@ class RegisterCubit extends Cubit<RegisterState> {
       _fail(await _failedRegistrationMessage(
         created,
         profileSaved,
-        'حدث خطأ أثناء التسجيل، يُرجى المحاولة مرة أخرى',
+        LocaleCubit.strings.errRegister,
       ));
     }
   }
@@ -238,11 +239,11 @@ class RegisterCubit extends Cubit<RegisterState> {
       if (snap.exists) {
         // حساب كامل موجود، نطلع منه بس من غير ما نمسحه
         if (!await _endAuthSession(
-            'هذا الحساب مسجل بالفعل. يُرجى تسجيل الدخول')) {
+            LocaleCubit.strings.errAccountExistsLogin)) {
           return null;
         }
 
-        _fail('هذا الحساب مسجل بالفعل. يُرجى تسجيل الدخول');
+        _fail(LocaleCubit.strings.errAccountExistsLogin);
         return null;
       }
 
@@ -257,7 +258,7 @@ class RegisterCubit extends Cubit<RegisterState> {
       return null;
     } catch (e) {
       debugPrint('startGoogleRegistration error: $e');
-      _fail('حدث خطأ أثناء الاتصال بحساب Google');
+      _fail(LocaleCubit.strings.errGoogleConnect);
       return null;
     }
   }
@@ -294,11 +295,11 @@ class RegisterCubit extends Cubit<RegisterState> {
       if (snap.exists) {
         // حساب كامل موجود، نطلع منه بس من غير ما نمسحه
         if (!await _endAuthSession(
-            'هذا الحساب مسجل بالفعل. يُرجى تسجيل الدخول')) {
+            LocaleCubit.strings.errAccountExistsLogin)) {
           return null;
         }
 
-        _fail('هذا الحساب مسجل بالفعل. يُرجى تسجيل الدخول');
+        _fail(LocaleCubit.strings.errAccountExistsLogin);
         return null;
       }
 
@@ -313,7 +314,7 @@ class RegisterCubit extends Cubit<RegisterState> {
       return null;
     } catch (e) {
       debugPrint('startFacebookRegistration error: $e');
-      _fail('حدث خطأ أثناء الاتصال بحساب فيسبوك');
+      _fail(LocaleCubit.strings.errFacebookConnect);
       return null;
     }
   }
@@ -378,14 +379,14 @@ class RegisterCubit extends Cubit<RegisterState> {
       final created = _auth.currentUser;
 
       if (created == null) {
-        _fail('انتهت جلسة Google، يُرجى المحاولة مرة أخرى');
+        _fail(LocaleCubit.strings.errGoogleSessionExpired);
         return;
       }
 
       // الجلسة لازم تبقى نفس الحساب اللي بدأ التسجيل هنا، وإلا مش هنكتب
       // ملف شخصي على حساب تاني.
       if (created.uid != _pendingSocialUid) {
-        _fail('انتهت جلسة التسجيل، يُرجى البدء من جديد');
+        _fail(LocaleCubit.strings.errRegisterSessionExpired);
         return;
       }
 
@@ -396,9 +397,9 @@ class RegisterCubit extends Cubit<RegisterState> {
           .get(const GetOptions(source: Source.server));
 
       if (existingUser.exists) {
-        if (!await _endAuthSession('هذا الحساب مسجل بالفعل')) return;
+        if (!await _endAuthSession(LocaleCubit.strings.errAccountExists)) return;
 
-        _fail('هذا الحساب مسجل بالفعل');
+        _fail(LocaleCubit.strings.errAccountExists);
         return;
       }
 
@@ -418,7 +419,7 @@ class RegisterCubit extends Cubit<RegisterState> {
 
       if (req.role == UserRole.doctor) {
         if (req.syndicateCard == null) {
-          _fail('يُرجى رفع بطاقة النقابة');
+          _fail(LocaleCubit.strings.errUploadSyndicateCard);
           return;
         }
 
@@ -454,8 +455,8 @@ class RegisterCubit extends Cubit<RegisterState> {
       } on FirebaseException catch (e) {
         if (e.code == 'permission-denied') {
           _fail(_socialFailureMessage(req.role == UserRole.assistant
-              ? 'تعذر ربط حسابك بالدعوة، أو البريد الإلكتروني مستخدم بحساب آخر'
-              : 'هذا البريد الإلكتروني مستخدم بحساب آخر'));
+              ? LocaleCubit.strings.errInviteLinkOrEmailUsed
+              : LocaleCubit.strings.errEmailUsedByOther));
           return;
         }
         rethrow;
@@ -465,7 +466,7 @@ class RegisterCubit extends Cubit<RegisterState> {
 
       // الطبيب ينتظر الموافقة
       if (!user.isApproved) {
-        if (!await _endAuthSession('لا يزال حسابك قيد المراجعة من الإدارة.')) {
+        if (!await _endAuthSession(LocaleCubit.strings.errPendingReview)) {
           return;
         }
 
@@ -483,7 +484,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     } catch (e) {
       debugPrint('registerWithGoogle error: $e');
       _fail(_socialFailureMessage(
-        'حدث خطأ أثناء إكمال التسجيل، يُرجى المحاولة مرة أخرى',
+        LocaleCubit.strings.errCompleteRegistration,
       ));
     }
   }
@@ -491,7 +492,7 @@ class RegisterCubit extends Cubit<RegisterState> {
   /// بعد التسجيل الاجتماعي: لو الملف الشخصي اتكتب فعلاً مينفعش نقول للمستخدمة
   /// تعيد التسجيل، لأن إعادة المحاولة هتلاقي الحساب موجود.
   String _socialFailureMessage(String base) => _profileCommitted
-      ? 'تم إنشاء الحساب لكن حدث خطأ بعد الحفظ. جرّب تسجيل الدخول بنفس طريقة الدخول.'
+      ? LocaleCubit.strings.errCreatedButFailedSocial
       : base;
 
   /// بيحوّل نتيجة الأداة المشتركة لـ RegisterFailure ويرجع false لو لازم الدالة تقف.
@@ -550,14 +551,14 @@ class RegisterCubit extends Cubit<RegisterState> {
       String baseMessage,
       ) async {
     if (profileSaved) {
-      return 'تم إنشاء الحساب لكن حدث خطأ بعد الحفظ. جرّب تسجيل الدخول بنفس البريد الإلكتروني.';
+      return LocaleCubit.strings.errCreatedButFailedEmail;
     }
 
     final cleaned = await _rollback(created);
 
     if (cleaned) return baseMessage;
 
-    return '$baseMessage\nتعذر إلغاء التسجيل الناقص تلقائيًا. تواصل مع فريق التطبيق لمراجعة الحساب.';
+    return LocaleCubit.strings.errCleanupFailed(baseMessage);
   }
 
   // ---------------- رفع كارنيه النقابة ----------------
@@ -582,8 +583,7 @@ class RegisterCubit extends Cubit<RegisterState> {
 
   // ---------------- دعوات المساعدين ----------------
 
-  static const _noInviteMsg =
-      'الإيميل ده مش مدعو من دكتور. اطلب من الدكتور يبعتلك دعوة على نفس الإيميل الأول.';
+  static String get _noInviteMsg => LocaleCubit.strings.errNotInvited;
 
   // الدعوة مفتاحها الإيميل بحروف صغيرة: assistant_invites/{email}
   Future<Map<String, dynamic>?> _readInvite(String email) async {

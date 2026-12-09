@@ -12,6 +12,7 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../cubits/password_logic/password_cubit.dart';
 import '../cubits/password_logic/password_state.dart';
+import '../../../l10n/app_localizations.dart';
 
 class CheckEmailScreen extends StatefulWidget {
   const CheckEmailScreen({
@@ -95,7 +96,7 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
         if (state is PasswordResetEmailSent) {
           _startTimer();
 
-          AppToast.show(context, 'تم إرسال الرابط مرة أخرى');
+          AppToast.show(context, AppLocalizations.of(context)!.linkResent);
         } else if (state is PasswordFailure) {
           AppToast.show(context, state.message);
         }
@@ -169,7 +170,7 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
                             ),
 
                             Text(
-                              'تحقق من بريدك الإلكتروني',
+                              AppLocalizations.of(context)!.checkEmailTitle,
                               textAlign: TextAlign.center,
                               style: AppTextStyles.h1.copyWith(
                                 color: AppColors.primary,
@@ -177,16 +178,13 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
                             ),
 
                             Text(
-                              'أرسلنا رابط إعادة تعيين كلمة المرور إلى\n'
-                                  '${widget.email}',
+                              AppLocalizations.of(context)!.checkEmailSentTo(widget.email),
                               textAlign: TextAlign.center,
                               style: AppTextStyles.bodySecondary,
                             ),
 
-                            const Text(
-                              'افتح الرابط، وأدخل كلمة المرور الجديدة، '
-                                  'ثم عد وسجّل الدخول.\n'
-                                  'وتحقق أيضًا من مجلد الرسائل غير المرغوب فيها.',
+                            Text(
+                              AppLocalizations.of(context)!.checkEmailInstructions,
                               textAlign: TextAlign.center,
                               style: AppTextStyles.caption,
                             ),
@@ -215,15 +213,15 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
                         children: [
                           CustomButton(
                             label: canResend
-                                ? 'إعادة إرسال الرابط'
-                                : 'إعادة الإرسال بعد $_seconds ث',
+                                ? AppLocalizations.of(context)!.resendLink
+                                : AppLocalizations.of(context)!.resendAfter(_seconds),
                             onPressed: canResend ? _resend : null,
                           ),
 
                           GestureDetector(
                             onTap: _backToLogin,
                             child: Text(
-                              'العودة إلى تسجيل الدخول',
+                              AppLocalizations.of(context)!.backToLogin,
                               style: AppTextStyles.bodySecondary.copyWith(
                                 color: AppColors.primary,
                                 decoration: TextDecoration.underline,

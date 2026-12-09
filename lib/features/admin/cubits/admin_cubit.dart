@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/doctor_request.dart';
 import 'admin_state.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 /// Admin screens logic. Security does NOT live here: the admin check below is
 /// only for the screens. The real protection is in Firestore Rules
@@ -58,7 +59,7 @@ class AdminCubit extends Cubit<AdminState> {
     });
   }
 
-  static const _notAdminMsg = 'هذا الحساب غير مصرّح له بدخول لوحة الأدمن.';
+  static String get _notAdminMsg => LocaleCubit.strings.thisAccountIsNotAuthorized;
 
   /// Restores a saved sign-in (web keeps it) and confirms it is an admin.
   Future<void> start() async {
@@ -106,7 +107,7 @@ class AdminCubit extends Cubit<AdminState> {
       if (_stale(e)) return;
       emit(state.copyWith(
           isLoggingIn: false,
-          message: 'تعذّر تسجيل الدخول. حاول مرة أخرى.',
+          message: LocaleCubit.strings.couldNotSignInPlease,
           isError: true));
     }
   }
@@ -114,14 +115,14 @@ class AdminCubit extends Cubit<AdminState> {
   String _loginMessage(String code) {
     switch (code) {
       case 'network-request-failed':
-        return 'تحقق من الاتصال بالإنترنت وحاول مرة أخرى.';
+        return LocaleCubit.strings.checkYourInternetConnectionAnd;
       case 'too-many-requests':
-        return 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
+        return LocaleCubit.strings.tooManyAttemptsWaitA;
       case 'invalid-email':
-        return 'اكتب بريدًا إلكترونيًا صحيحًا.';
+        return LocaleCubit.strings.enterAValidEmailAddress;
       default:
       // wrong password and unknown account get the same text on purpose.
-        return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+        return LocaleCubit.strings.theEmailOrPasswordIs;
     }
   }
 
@@ -155,7 +156,7 @@ class AdminCubit extends Cubit<AdminState> {
       emit(state.copyWith(
           session: AdminSession.signedOut,
           isLoggingIn: false,
-          message: 'تعذّر التحقق من صلاحية الأدمن. حاول مرة أخرى.',
+          message: LocaleCubit.strings.couldNotVerifyAdminPermission,
           isError: true));
     }
   }
@@ -173,7 +174,7 @@ class AdminCubit extends Cubit<AdminState> {
       if (isClosed) return;
       emit(state.copyWith(
           signOutFailed: true,
-          message: 'لم يكتمل تسجيل الخروج، والحساب ما زال مسجّلًا على هذا المتصفح. اضغط «إعادة محاولة تسجيل الخروج».',
+          message: LocaleCubit.strings.signOutDidNotComplete,
           isError: true));
     }
   }
@@ -202,7 +203,7 @@ class AdminCubit extends Cubit<AdminState> {
           requests: const [],
           isLoading: false,
           loadFailed: true,
-          message: 'تعذّر تحميل الطلبات. حاول مرة أخرى.',
+          message: LocaleCubit.strings.couldNotLoadTheRequests2,
           isError: true));
     }
   }
@@ -272,13 +273,13 @@ class AdminCubit extends Cubit<AdminState> {
               clearRejectionReason: true));
       emit(state.copyWith(
           clearBusy: true,
-          message: doneMessage ?? 'تمت الموافقة على الدكتور.'));
+          message: doneMessage ?? LocaleCubit.strings.theDoctorWasApproved));
       return true;
     } catch (_) {
       if (_stale(e)) return false;
       emit(state.copyWith(
           clearBusy: true,
-          message: 'لم تتم الموافقة. حاول مرة أخرى.',
+          message: LocaleCubit.strings.approvalFailedPleaseTryAgain,
           isError: true));
       return false;
     }
@@ -295,7 +296,7 @@ class AdminCubit extends Cubit<AdminState> {
         state.find(uid) == null) {
       if (clean.length > 300) {
         emit(state.copyWith(
-            message: 'يجب أن يكون سبب الرفض أقل من 300 حرف.', isError: true));
+            message: LocaleCubit.strings.theRejectionReasonMustBe, isError: true));
       }
       return false;
     }
@@ -313,13 +314,13 @@ class AdminCubit extends Cubit<AdminState> {
               (d) => d.copyWith(
               status: DoctorRequestStatus.rejected, rejectionReason: clean));
       emit(
-          state.copyWith(clearBusy: true, message: 'تم رفض الطلب وحفظ السبب.'));
+          state.copyWith(clearBusy: true, message: LocaleCubit.strings.theRequestWasRejectedAnd));
       return true;
     } catch (_) {
       if (_stale(e)) return false;
       emit(state.copyWith(
           clearBusy: true,
-          message: 'لم يتم الرفض. حاول مرة أخرى.',
+          message: LocaleCubit.strings.rejectionFailedPleaseTryAgain,
           isError: true));
       return false;
     }
@@ -338,7 +339,7 @@ class AdminCubit extends Cubit<AdminState> {
         state.busyUid != null) {
       if (clean.length > 300) {
         emit(state.copyWith(
-            message: 'يجب أن يكون سبب الإيقاف أقل من 300 حرف.', isError: true));
+            message: LocaleCubit.strings.theSuspensionReasonMustBe, isError: true));
       }
       return false;
     }
@@ -355,13 +356,13 @@ class AdminCubit extends Cubit<AdminState> {
           uid,
               (d) => d.copyWith(
               status: DoctorRequestStatus.suspended, rejectionReason: clean));
-      emit(state.copyWith(clearBusy: true, message: 'تم إيقاف حساب الدكتور.'));
+      emit(state.copyWith(clearBusy: true, message: LocaleCubit.strings.theDoctorAccountWasSuspended));
       return true;
     } catch (_) {
       if (_stale(e)) return false;
       emit(state.copyWith(
           clearBusy: true,
-          message: 'لم يتم الإيقاف. حاول مرة أخرى.',
+          message: LocaleCubit.strings.suspensionFailedPleaseTryAgain,
           isError: true));
       return false;
     }
@@ -370,7 +371,7 @@ class AdminCubit extends Cubit<AdminState> {
   /// Lifts a suspension: same write as an approval, only from suspended.
   Future<bool> reactivate(String uid) async {
     if (state.find(uid)?.status != DoctorRequestStatus.suspended) return false;
-    return approve(uid, doneMessage: 'تمت إعادة تفعيل الدكتور.');
+    return approve(uid, doneMessage: LocaleCubit.strings.theDoctorWasReactivated);
   }
 
   void setQuery(String q) {

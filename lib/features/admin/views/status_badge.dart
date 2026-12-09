@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../models/doctor_request.dart';
+import '../../../l10n/app_localizations.dart';
 
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status});
@@ -12,25 +13,25 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, fg, bg, border) = switch (status) {
       DoctorRequestStatus.pending => (
-      'قيد المراجعة',
+      AppLocalizations.of(context)!.underReview,
       AppColors.primary,
       AppColors.primarySoft,
       AppColors.badgeBorder
       ),
       DoctorRequestStatus.approved => (
-      'مقبول',
+      AppLocalizations.of(context)!.approved2,
       Colors.white,
       AppColors.primary,
       AppColors.primary
       ),
       DoctorRequestStatus.rejected => (
-      'مرفوض',
+      AppLocalizations.of(context)!.rejected2,
       AppColors.error,
       Colors.white,
       AppColors.error
       ),
       DoctorRequestStatus.suspended => (
-      'موقوف',
+      AppLocalizations.of(context)!.suspended2,
       AppColors.error,
       Color(0xFFFDECEA),
       AppColors.error

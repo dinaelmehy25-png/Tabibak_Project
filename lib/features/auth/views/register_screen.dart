@@ -22,6 +22,7 @@ import '../cubits/register_logic/register_cubit.dart';
 import '../cubits/register_logic/register_state.dart';
 import 'account_type_screen.dart';
 import 'terms_and_conditions_screen.dart';
+import '../../../l10n/app_localizations.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, required this.role});
@@ -300,9 +301,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('تم إرسال طلبك'),
-        content: const Text(
-          'سنراجع بياناتك وبطاقة النقابة، وسيُفعَّل حسابك خلال 24 ساعة.',
+        title: Text(AppLocalizations.of(context)!.requestSentTitle),
+        content: Text(
+          AppLocalizations.of(context)!.requestSentBody,
         ),
         actions: [
           TextButton(
@@ -310,7 +311,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Navigator.of(dialogContext).pop();
               Get.until((r) => r.isFirst);
             },
-            child: const Text('حسنًا'),
+            child: Text(AppLocalizations.of(context)!.ok),
           ),
         ],
       ),
@@ -363,8 +364,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         // Username
                         AuthTextField(
-                          label: 'اسم المستخدم',
-                          hintText: 'أدخل الاسم',
+                          label: AppLocalizations.of(context)!.username,
+                          hintText: AppLocalizations.of(context)!.usernameHint,
                           controller: _nameController,
                           textInputAction: TextInputAction.next,
                           validator: (v) => v.validateRequired,
@@ -372,8 +373,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         // Email
                         AuthTextField(
-                          label: 'البريد الإلكتروني',
-                          hintText: 'أدخل البريد الإلكتروني',
+                          label: AppLocalizations.of(context)!.email,
+                          hintText: AppLocalizations.of(context)!.emailHint,
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
@@ -384,8 +385,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         // Age
                         AuthTextField(
-                          label: 'العمر',
-                          hintText: 'أدخل العمر',
+                          label: AppLocalizations.of(context)!.age,
+                          hintText: AppLocalizations.of(context)!.ageHint,
                           controller: _ageController,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.next,
@@ -394,17 +395,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             FilteringTextInputFormatter.digitsOnly,
                           ],
                           validator: (v) =>
-                              v.validateIntBetween(18, 100, 'أدخل عمرًا صحيحًا'),
+                              v.validateIntBetween(18, 100, AppLocalizations.of(context)!.ageInvalid),
                         ),
 
                         // Gender
                         _selectField(
-                          label: 'النوع',
-                          hint: 'اختر النوع',
+                          label: AppLocalizations.of(context)!.gender,
+                          hint: AppLocalizations.of(context)!.genderHint,
                           items: const ['Male', 'Female'],
                           value: _gender,
                           onSelected: (v) => setState(() => _gender = v),
-                          errorMessage: 'يرجى اختيار النوع',
+                          errorMessage: AppLocalizations.of(context)!.genderRequired,
                         ),
 
                         // Doctor only
@@ -413,8 +414,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // Password fields: normal registration only
                         if (!_isGoogleSignUp) ...[
                           AuthTextField(
-                            label: 'كلمة المرور',
-                            hintText: 'أدخل كلمة المرور',
+                            label: AppLocalizations.of(context)!.password,
+                            hintText: AppLocalizations.of(context)!.passwordHint,
                             controller: _passwordController,
                             isPassword: true,
                             textInputAction: TextInputAction.next,
@@ -423,8 +424,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                           // Confirm password
                           AuthTextField(
-                            label: 'تأكيد كلمة المرور',
-                            hintText: 'أعد إدخال كلمة المرور',
+                            label: AppLocalizations.of(context)!.confirmPassword,
+                            hintText: AppLocalizations.of(context)!.confirmPasswordHint,
                             controller: _confirmController,
                             isPassword: true,
                             textInputAction: TextInputAction.done,
@@ -435,7 +436,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                               return v.validateMatches(
                                 _passwordController.text,
-                                'كلمتا المرور غير متطابقتين',
+                                AppLocalizations.of(context)!.passwordsMismatch,
                               );
                             },
                           ),
@@ -446,7 +447,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Text(
-                              'التسجيل كمساعد بالدعوة فقط: استخدم نفس البريد الإلكتروني الذي أرسل له الطبيب الدعوة.',
+                              AppLocalizations.of(context)!.assistantInviteOnly,
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
@@ -473,7 +474,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             final loading = state is RegisterLoading;
 
                             return CustomButton(
-                              label: 'إنشاء حساب',
+                              label: AppLocalizations.of(context)!.createAccount,
                               isLoading: loading,
                               onPressed: _submit,
                             );
@@ -481,8 +482,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
 
                         // Social login title
-                        const Text(
-                          'أو تابع باستخدام',
+                        Text(
+                          AppLocalizations.of(context)!.orContinueWith,
                           style: AppTextStyles.bodySecondary,
                         ),
 
@@ -504,16 +505,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           spacing: 5,
                           children: [
-                            const Text(
-                              'لديك حساب بالفعل؟',
+                            Text(
+                              AppLocalizations.of(context)!.haveAccount,
                               style: AppTextStyles.bodySecondary,
                             ),
                             GestureDetector(
                               onTap: _busy
                                   ? null
                                   : () => Get.until((r) => r.isFirst),
-                              child: const Text(
-                                'تسجيل الدخول',
+                              child: Text(
+                                AppLocalizations.of(context)!.login,
                                 style: AppTextStyles.body,
                               ),
                             ),
@@ -539,38 +540,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: Text(
-          'البيانات المهنية',
+          AppLocalizations.of(context)!.professionalInfo,
           style: AppTextStyles.h3.copyWith(
             color: AppColors.accent,
           ),
         ),
       ),
       _selectField(
-        label: 'التخصص',
-        hint: 'اختر التخصص',
+        label: AppLocalizations.of(context)!.specialty,
+        hint: AppLocalizations.of(context)!.specialtyHint,
         items: _specialties,
         value: _specialty,
         onSelected: (v) => setState(() => _specialty = v),
-        errorMessage: 'يرجى اختيار التخصص',
+        errorMessage: AppLocalizations.of(context)!.specialtyRequired,
       ),
       _selectField(
-        label: 'الدرجة العلمية',
-        hint: 'اختر الدرجة العلمية',
+        label: AppLocalizations.of(context)!.degree,
+        hint: AppLocalizations.of(context)!.degreeHint,
         items: _degrees,
         value: _degree,
         onSelected: (v) => setState(() => _degree = v),
-        errorMessage: 'يرجى اختيار الدرجة العلمية',
+        errorMessage: AppLocalizations.of(context)!.degreeRequired,
       ),
       AuthTextField(
-        label: 'رقم ترخيص النقابة',
-        hintText: 'مثال: 129845',
+        label: AppLocalizations.of(context)!.licenseNumber,
+        hintText: AppLocalizations.of(context)!.licenseNumberHint,
         controller: _licenseController,
         textInputAction: TextInputAction.next,
         validator: (v) => v.validateLicenseNumber,
       ),
       AuthTextField(
-        label: 'سنوات الخبرة',
-        hintText: 'أدخل عدد السنوات',
+        label: AppLocalizations.of(context)!.experienceYears,
+        hintText: AppLocalizations.of(context)!.experienceYearsHint,
         controller: _experienceController,
         keyboardType: TextInputType.number,
         textInputAction: TextInputAction.next,
@@ -581,9 +582,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         validator: (v) => v.validateIntBetween(0, 60),
       ),
       _cardUpload(),
-      const Text(
-        'تُراجع حسابات الأطباء قبل التفعيل. نتحقق من رقم الترخيص '
-            'وبطاقة النقابة، وعادةً يستغرق ذلك 24 ساعة.',
+      Text(
+        AppLocalizations.of(context)!.doctorReviewNote,
         style: AppTextStyles.caption,
       ),
     ];
@@ -599,7 +599,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'بطاقة النقابة',
+          AppLocalizations.of(context)!.syndicateCard,
           style: AppTextStyles.bodySecondary.copyWith(
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -619,7 +619,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Expanded(
                   child: Text(
                     _card?.path.split(RegExp(r'[\\/]')).last ??
-                        'لم يتم اختيار ملف (صورة أو PDF، بحد أقصى 5 ميجابايت)',
+                        AppLocalizations.of(context)!.noFileSelected,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodySecondary.copyWith(
@@ -645,7 +645,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       borderRadius: BorderRadius.circular(9),
                     ),
                   ),
-                  child: const Text('رفع'),
+                  child: Text(AppLocalizations.of(context)!.upload),
                 ),
               ],
             ),
@@ -655,7 +655,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Padding(
             padding: const EdgeInsetsDirectional.only(top: 6, start: 12),
             child: Text(
-              'يرجى رفع بطاقة النقابة',
+              AppLocalizations.of(context)!.syndicateCardRequired,
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.error,
               ),
@@ -800,14 +800,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 });
               },
             ),
-            const Text(
-              'أوافق على ',
+            Text(
+              AppLocalizations.of(context)!.iAgreeTo,
               style: AppTextStyles.bodySecondary,
             ),
             GestureDetector(
               onTap: () => Get.to(() => const TermsAndConditionsScreen()),
               child: Text(
-                'الشروط والأحكام',
+                AppLocalizations.of(context)!.termsAndConditions,
                 style: AppTextStyles.body.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.w600,
@@ -821,7 +821,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 12),
             child: Text(
-              'يرجى الموافقة على الشروط والأحكام',
+              AppLocalizations.of(context)!.termsRequired,
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.error,
               ),

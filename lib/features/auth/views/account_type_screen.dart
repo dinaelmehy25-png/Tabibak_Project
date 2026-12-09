@@ -7,6 +7,7 @@ import '../../../core/widgets/account_type_card.dart';
 import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../../../l10n/app_localizations.dart';
 
 enum AccountType { patient, doctor, assistant }
 
@@ -23,7 +24,7 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
 
   void _onNext() {
     if (_selected == null) {
-      AppToast.show(context, 'يُرجى اختيار نوع الحساب أولًا');
+      AppToast.show(context, AppLocalizations.of(context)!.pickAccountTypeFirst);
       return;
     }
 
@@ -63,7 +64,7 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
                   children: [
                     // Title
                     Text(
-                      "كيف ستستخدم طبيبك؟",
+                      AppLocalizations.of(context)!.accountTypeTitle,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.h1.copyWith(
                         fontSize: isSmallWidth ? 24 : null,
@@ -72,16 +73,16 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
 
                     // Subtitle
                     Text(
-                      "اختر نوع حسابك للبدء.",
+                      AppLocalizations.of(context)!.accountTypeSubtitle,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodySecondary,
                     ),
 
                     // Patient
                     AccountTypeCard(
-                      title: "مريض",
+                      title: AppLocalizations.of(context)!.rolePatient,
                       description:
-                      "أدِر سجلّك الصحي، واحجز المواعيد، وتواصل مع فريقك الطبي.",
+                      AppLocalizations.of(context)!.rolePatientDesc,
                       icon: Icons.group,
                       isSelected: _selected == AccountType.patient,
                       onTap: () {
@@ -93,9 +94,9 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
 
                     // Doctor
                     AccountTypeCard(
-                      title: "طبيب",
+                      title: AppLocalizations.of(context)!.roleDoctor,
                       description:
-                      "اطّلع على ملفات المرضى، وأدِر المواعيد، ونسّق الرعاية داخل الشبكة.",
+                      AppLocalizations.of(context)!.roleDoctorDesc,
                       icon: Icons.local_hospital_outlined,
                       isSelected: _selected == AccountType.doctor,
                       onTap: () {
@@ -107,9 +108,9 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
 
                     // Assistant
                     AccountTypeCard(
-                      title: "مساعد",
+                      title: AppLocalizations.of(context)!.roleAssistant,
                       description:
-                      "أدِر قائمة انتظار العيادة، واستقبل الحجوزات المباشرة، ونظّم جدول الطبيب اليومي.",
+                      AppLocalizations.of(context)!.roleAssistantDesc,
                       icon: Icons.assignment_ind_outlined,
                       isSelected: _selected == AccountType.assistant,
                       onTap: () {
@@ -121,7 +122,7 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
 
                     // Next button
                     CustomButton(
-                      label: 'التالي',
+                      label: AppLocalizations.of(context)!.next,
                       onPressed: _onNext,
                     ),
                   ],
