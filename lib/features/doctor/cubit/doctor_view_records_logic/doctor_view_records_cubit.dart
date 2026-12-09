@@ -7,7 +7,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../models/doctor_view_records/medical_document_model.dart';
-import '../../models/doctor_view_records/medical_records_demo.dart';
 import '../../models/doctor_view_records/patient_brief_model.dart';
 part 'doctor_view_records_state.dart';
 
@@ -20,7 +19,7 @@ part 'doctor_view_records_state.dart';
 ///   patient_docs_remote:<id> -> List<Map> (مستندات المريض من Firestore)
 ///   notes:<id> -> Map<String,String> (ملاحظات الدكتور)
 ///   notes_remote:<id> -> Map<String,String> (نسخة الملاحظات الجاية من السيرفر)
-/// لو مفيش سجل منشور لسه بنرجع لبيانات الديمو زي الأول.
+/// لو مفيش سجل منشور ولا كاش، الشاشة بتفتح فاضية (من غير أي بيانات وهمية).
 class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
   DoctorViewRecordsCubit() : super(const DoctorViewRecordsState());
 
@@ -48,13 +47,14 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
       // أول مرة: غير كده أي مستند جديد المريض شاركه مش بيظهر غير لو
       // الـ listener الخلفي حدث الكاش وهو شغال.
       await _fetchRemote();
-      await _seedIfEmpty();
 
-      final patient = PatientBriefModel.fromMap(
-          Map<String, dynamic>.from(_box.get(_patientKey) as Map));
+      // مفيش سجل مخزّن للمريض: بيانات فاضية بدل أي داتا وهمية.
+      final rawPatient = _box.get(_patientKey);
+      final patient = rawPatient is Map
+          ? PatientBriefModel.fromMap(Map<String, dynamic>.from(rawPatient))
+          : PatientBriefModel(id: _patientId, name: '', age: 0, gender: '');
 
-      // المستندات: اللي المريض نشره على Firestore أولاً، ولو مفيش نرجع
-      // للمحلي (الديمو عند أول تشغيل).
+      // المستندات: اللي المريض نشره على Firestore أولاً، ولو مفيش نرجع للمحلي.
       final remoteRaw = (_box.get(_remoteDocsKey) as List?) ?? const [];
       final docs = remoteRaw.isNotEmpty
           ? [
@@ -129,17 +129,6 @@ class DoctorViewRecordsCubit extends Cubit<DoctorViewRecordsState> {
     } catch (_) {
       // مفيش نت أو سجل منشور: نكمل على الكاش الموجود
     }
-  }
-
-  Future<void> _seedIfEmpty() async {
-    if (_box.containsKey(_patientKey)) return;
-    // مفيش سجل منشور ولا كاش: ديمو لأول تشغيل.
-    await _box.put(_patientKey, MedicalRecordsDemo.patient(_patientId).toMap());
-    await _box.put(
-        _docsKey, MedicalRecordsDemo.documents.map((d) => d.toMap()).toList());
-    await _box.put(_notesKey, {
-      for (final e in MedicalRecordsDemo.notes.entries) '${e.key}': e.value,
-    });
   }
 
   // ── UI actions ──────────────────────────────────────────────────────────

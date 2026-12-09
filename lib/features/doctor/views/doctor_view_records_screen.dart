@@ -19,6 +19,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../cubit/doctor_view_records_logic/doctor_view_records_cubit.dart';
 import '../models/doctor_view_records/medical_document_model.dart';
 import '../models/doctor_view_records/patient_brief_model.dart';
+import 'package:tabibak/core/widgets/empty_state.dart';
 
 /// شاشة السجل الطبي للمريض (جهة الطبيب).
 /// فتحها: `Get.to(() => MedicalRecordsScreen(patientId: id))`
@@ -104,12 +105,19 @@ class _Content extends StatelessWidget {
                         const SizedBox(height: 18),
                         _filters(cubit),
                         const SizedBox(height: 14),
-                        ...state.visible.map(
-                          (doc) => Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                            child: _documentCard(doc, patient, cubit),
+                        if (state.visible.isEmpty)
+                          const EmptyState(
+                            title: 'مفيش مستندات في القسم ده',
+                            message: 'المريض لسه مارفعلش أي مستند هنا.',
+                            icon: Icons.folder_open_outlined,
+                          )
+                        else
+                          ...state.visible.map(
+                            (doc) => Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              child: _documentCard(doc, patient, cubit),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -167,9 +175,10 @@ class _Content extends StatelessWidget {
                         Text(patient.name,
                             style: AppTextStyles.body
                                 .copyWith(fontWeight: FontWeight.w800)),
-                        Text(patient.ageGender,
-                            style: AppTextStyles.bodySecondary
-                                .copyWith(color: AppColors.textSecondary)),
+                        if (patient.age > 0 || patient.gender.trim().isNotEmpty)
+                          Text(patient.ageGender,
+                              style: AppTextStyles.bodySecondary
+                                  .copyWith(color: AppColors.textSecondary)),
                       ],
                     ),
                   ),
@@ -550,57 +559,37 @@ class _Paper extends StatelessWidget {
           color: Color(0xFF080C0E), child: CustomPaint(painter: _XrayPainter()));
     }
     if (document.kind == DocKind.rx) {
-      // TODO: show the real prescription (doctor, drugs, instructions) when
-      // prescriptions are stored; this is demo content.
+      // مفيش ملف روشتة محفوظ لسه: بنعرض بيانات المستند الحقيقية بس،
+      // من غير أي روشتة أو اسم دكتور وهمي.
       return Container(
         padding: const EdgeInsets.all(16),
         color: Colors.white,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('د. أحمد حسام',
-                  style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14)),
-              Text('استشاري الباطنية',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 9)),
-            ]),
-            Text('طبيبك',
-                style: TextStyle(
-                    color: AppColors.primary,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(document.title,
+                style: const TextStyle(
+                    color: AppColors.textPrimary,
                     fontWeight: FontWeight.w800,
-                    fontSize: 19)),
-          ]),
-          const Divider(color: AppColors.primary, thickness: 2),
-          Text('المريض: ${patient.name} · ${document.date}',
-              style: const TextStyle(fontSize: 9, color: AppColors.textSecondary)),
-          const SizedBox(height: 12),
-          const Text('℞', style: TextStyle(fontSize: 28, color: AppColors.primary)),
-          const Text('1. جلوكوفاج 500 مجم - Glucophage 500mg Tablets',
-              style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          const Text('كل 12 ساعة (مرتين يومياً) · لمدة 30 يوماً · بعد الأكل 🍽️',
-              style: TextStyle(fontSize: 9, color: AppColors.textSecondary)),
-          const SizedBox(height: 18),
-          const Divider(color: AppColors.divider),
-          const Text('تعليمات الطبيب',
-              style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
-          const Text(
-              'الالتزام بالنظام الغذائي وقياس السكر صباحاً، والمراجعة بعد شهر بنتيجة تحليل سكر تراكمي.',
-              style: TextStyle(
-                  fontSize: 9, height: 1.5, color: AppColors.textPrimary)),
-          const Spacer(),
-          const Text('نموذج تجريبي للعرض',
-              style: TextStyle(fontSize: 8, color: AppColors.textDisabled)),
-        ]),
+                    fontSize: 13)),
+            const SizedBox(height: 4),
+            Text('${document.source} · ${document.date}',
+                style: const TextStyle(
+                    fontSize: 9, color: AppColors.textSecondary)),
+            const Divider(color: AppColors.primary, thickness: 2),
+            Text('المريض: ${patient.name}',
+                style: const TextStyle(
+                    fontSize: 9, color: AppColors.textSecondary)),
+            const Spacer(),
+            const Center(
+              child: Text('الروشتة مش متاحة للعرض',
+                  textAlign: TextAlign.center,
+                  style:
+                      TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            ),
+            const Spacer(),
+          ],
+        ),
       );
     }
 
