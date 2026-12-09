@@ -551,7 +551,7 @@ class _DoctorCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                         AppLocalizations.of(context)!
-                            .expectedWaitMinutes(d.waitMinutes),
+                            .expectedWaitMinutes(d.waitMinutes!),
                         style: _text(14, color: AppColors.textSecondary)),
                   ],
                 ),

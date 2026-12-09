@@ -20,8 +20,8 @@ import '../cubit/medical_record_logic/medical_record_state.dart'
     show MedicalRecordsState, MedicalRecordsStatus, RecordSort;
 import 'patient_navigation.dart';
 import '../../notifications/views/patient_notifications_screen.dart'
-import '../../../l10n/app_localizations.dart';
     show PatientPrescriptionView;
+import '../../../l10n/app_localizations.dart';
 
 /// السجل الطبي والتحاليل
 class PatientMedicalRecordsScreen extends StatelessWidget {
@@ -86,7 +86,8 @@ class _RecordsViewState extends State<_RecordsView> {
     }
     if (state.status == MedicalRecordsStatus.error) {
       return ErrorState(
-        message: state.errorMessage ?? AppLocalizations.of(context)!.anUnexpectedErrorOccurred,
+        message: state.errorMessage ??
+            AppLocalizations.of(context)!.anUnexpectedErrorOccurred,
         onRetry: cubit.load,
       );
     }
@@ -99,7 +100,8 @@ class _RecordsViewState extends State<_RecordsView> {
           TextField(
             autofocus: true,
             onChanged: cubit.search,
-            decoration: InputDecoration(hintText: AppLocalizations.of(context)!.searchForADocument),
+            decoration: InputDecoration(
+                hintText: AppLocalizations.of(context)!.searchForADocument),
           ),
           const SizedBox(height: 12),
         ],
@@ -114,7 +116,8 @@ class _RecordsViewState extends State<_RecordsView> {
         Row(
           children: [
             Expanded(
-              child: Text(AppLocalizations.of(context)!.savedDocuments(records.length),
+              child: Text(
+                  AppLocalizations.of(context)!.savedDocuments(records.length),
                   style: AppTextStyles.h2.copyWith(fontSize: 18)),
             ),
             _SortMenu(sort: state.sort, onSelected: cubit.setSort),
@@ -157,15 +160,16 @@ class _RecordsViewState extends State<_RecordsView> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(AppLocalizations.of(context)!.deleteTheDocument),
-        content: Text(AppLocalizations.of(context)!.willBePermanentlyDeletedFrom(r.title)),
+        content: Text(AppLocalizations.of(context)!
+            .willBePermanentlyDeletedFrom(r.title)),
         actions: [
           TextButton(
               onPressed: () => Get.back(result: false),
               child: Text(AppLocalizations.of(context)!.cancel)),
           TextButton(
               onPressed: () => Get.back(result: true),
-              child:
-                  Text(AppLocalizations.of(context)!.delete, style: TextStyle(color: AppColors.error))),
+              child: Text(AppLocalizations.of(context)!.delete,
+                  style: TextStyle(color: AppColors.error))),
         ],
       ),
     );
@@ -189,7 +193,8 @@ class _RecordsViewState extends State<_RecordsView> {
       return;
     }
     if (!File(path).existsSync()) {
-      AppToast.show(context, AppLocalizations.of(context)!.theFileNoLongerExists);
+      AppToast.show(
+          context, AppLocalizations.of(context)!.theFileNoLongerExists);
       return;
     }
     // PDF بيتعرض جوه DocumentPreviewScreen بـ pdfx، والصور زي ما هي
@@ -205,7 +210,9 @@ class _RecordsViewState extends State<_RecordsView> {
       cubit.share(r.id, doctor);
       AppToast.show(
         context,
-        doctor == null ? AppLocalizations.of(context)!.sharingStopped : AppLocalizations.of(context)!.documentSharedWith(doctor),
+        doctor == null
+            ? AppLocalizations.of(context)!.sharingStopped
+            : AppLocalizations.of(context)!.documentSharedWith(doctor),
       );
     }
 
@@ -231,7 +238,8 @@ class _RecordsViewState extends State<_RecordsView> {
               if (MedicalRecordsCubit.shareDoctors.isEmpty)
                 Padding(
                   padding: EdgeInsets.only(bottom: 8),
-                  child: Text(AppLocalizations.of(context)!.noDoctorsAreAvailableTo,
+                  child: Text(
+                      AppLocalizations.of(context)!.noDoctorsAreAvailableTo,
                       style: AppTextStyles.bodySecondary),
                 )
               else
@@ -595,7 +603,9 @@ class _ShareChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTheme.radius),
       ),
       child: Text(
-        shared ? AppLocalizations.of(context)!.sharedWith(sharedWith) : AppLocalizations.of(context)!.notSharedYet,
+        shared
+            ? AppLocalizations.of(context)!.sharedWith(sharedWith!)
+            : AppLocalizations.of(context)!.notSharedYet,
         style: AppTextStyles.badge.copyWith(
             fontSize: 12,
             color: shared ? AppColors.primary : AppColors.textSecondary),
