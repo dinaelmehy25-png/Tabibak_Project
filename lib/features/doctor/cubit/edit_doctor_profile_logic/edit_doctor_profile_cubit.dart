@@ -11,7 +11,6 @@ import '../../../../core/services/file_picker_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../../auth/models/user_model.dart';
 import '../../models/doctor_publish_model.dart';
-import '../../models/edit_doctor_profile/doctor_profile_demo.dart';
 import '../../models/edit_doctor_profile/doctor_profile_model.dart';
 
 part 'edit_doctor_profile_state.dart';
@@ -97,11 +96,12 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
         await DoctorPublishModel.pull();
       }
       syncWithCurrentUser(_doctorId);
-      if (!_box.containsKey(_key)) {
-        await _box.put(_key, DoctorProfileDemo.profile(_doctorId).toMap());
-      }
-      final profile = DoctorProfileModel.fromMap(
-          Map<String, dynamic>.from(_box.get(_key) as Map));
+      // مفيش بروفايل محفوظ ولا منشور: بروفايل فاضي بيكمله الدكتور بنفسه
+      // (من غير أي بيانات وهمية).
+      final rawProfile = _box.get(_key);
+      final profile = rawProfile is Map
+          ? DoctorProfileModel.fromMap(Map<String, dynamic>.from(rawProfile))
+          : _emptyProfile(_doctorId);
       final raw = _box.get(_photoKey);
       _savedPhoto = raw is Uint8List ? raw : null;
       emit(state.copyWith(
@@ -115,6 +115,22 @@ class EditDoctorProfileCubit extends Cubit<EditDoctorProfileState> {
       _say('تعذّر تحميل البيانات', status: ProfileStatus.failure);
     }
   }
+
+  /// بروفايل فاضي (من غير بيانات وهمية) لحد ما الدكتور يكمّل بياناته.
+  static DoctorProfileModel _emptyProfile(String id) => DoctorProfileModel(
+        id: id,
+        name: '',
+        phone: '',
+        email: '',
+        nationalId: '',
+        gender: '',
+        specialty: '',
+        degree: '',
+        licenseNumber: '',
+        consultationFee: 0,
+        followUpFee: 0,
+        clinicAddress: '',
+      );
 
   // ── Editing ─────────────────────────────────────────────────────────────
   /// Update any field: `cubit.edit((p) => p.copyWith(name: value));`
