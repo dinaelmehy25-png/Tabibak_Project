@@ -12,6 +12,8 @@ import '../models/slot_hold_model.dart';
 import 'patient_navigation.dart';
 import 'payment_screen.dart';
 import 'package:tabibak/core/widgets/empty_state.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 class BookAppointmentScreen extends StatelessWidget {
   const BookAppointmentScreen(
@@ -77,10 +79,11 @@ class BookAppointmentScreen extends StatelessWidget {
                             children: [
                               _buildDoctorMiniCard(doctor ?? _emptyDoctor),
                               const SizedBox(height: 20),
-                              const Align(
+                              Align(
                                 alignment: Alignment.centerRight,
                                 child: Text(
-                                  'اختر اليوم المناسب',
+                                  AppLocalizations.of(context)!
+                                      .chooseASuitableDay,
                                   textAlign: TextAlign.right,
                                   style: TextStyle(
                                     color: AppColors.primary,
@@ -94,7 +97,8 @@ class BookAppointmentScreen extends StatelessWidget {
                               _buildDaysHorizontalList(
                                   context, state, state.selectedDate),
                               const SizedBox(height: 20),
-                              _buildSectionHeaderWithDate(state.selectedDate),
+                              _buildSectionHeaderWithDate(
+                                  context, state.selectedDate),
                               const SizedBox(height: 12),
                               // يتحدث لحظيًا لما حجز مؤقت يتزامن من جهاز تاني
                               StreamBuilder<dynamic>(
@@ -108,18 +112,18 @@ class BookAppointmentScreen extends StatelessWidget {
                                     state.selectedTime),
                               ),
                               const SizedBox(height: 12),
-                              _buildLegend(),
+                              _buildLegend(context),
                               if (!clinicOpen) ...[
                                 const SizedBox(height: 16),
-                                _buildClinicClosedBanner(),
+                                _buildClinicClosedBanner(context),
                               ],
                               const SizedBox(height: 20),
                               _buildSmartWaitlistBanner(context, state),
                               const SizedBox(height: 24),
-                              const Align(
+                              Align(
                                 alignment: Alignment.centerRight,
                                 child: Text(
-                                  'نوع الكشف',
+                                  AppLocalizations.of(context)!.visitType,
                                   textAlign: TextAlign.right,
                                   style: TextStyle(
                                     color: AppColors.primary,
@@ -160,9 +164,9 @@ class BookAppointmentScreen extends StatelessWidget {
   /// رسالة موحدة لما الحجز يتحاول والعيادة مقفولة.
   void _showClinicClosedSnack(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'العيادة مقفولة مؤقتًا، الحجز هيفتح لما الدكتور يفتحها تاني',
+          AppLocalizations.of(context)!.theClinicIsTemporarilyClosed,
           style: TextStyle(fontFamily: 'Cairo'),
         ),
       ),
@@ -180,7 +184,7 @@ class BookAppointmentScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
@@ -203,9 +207,9 @@ class BookAppointmentScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Text(
-                    'حجز موعد جديد',
-                    textDirection: TextDirection.rtl,
+                  Text(
+                    AppLocalizations.of(context)!.bookANewAppointment,
+                    textDirection: Directionality.of(context),
                     style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 18,
@@ -281,7 +285,7 @@ class BookAppointmentScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  d.specialty,
+                  LocaleCubit.dv(d.specialty),
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: Color(0xFF5A6B6B),
@@ -339,9 +343,9 @@ class BookAppointmentScreen extends StatelessWidget {
     final days = PublishedDoctorsModel.daysFor(d.id, d.name);
 
     if (days.isEmpty) {
-      return const EmptyState(
-        title: 'مفيش مواعيد متاحة للحجز',
-        message: 'الدكتور لسه منشرش جدول مواعيده. جرّب تاني بعدين.',
+      return EmptyState(
+        title: AppLocalizations.of(context)!.noAppointmentsAvailableToBook,
+        message: AppLocalizations.of(context)!.theDoctorHasNotPublished,
         icon: Icons.event_busy_outlined,
       );
     }
@@ -349,7 +353,7 @@ class BookAppointmentScreen extends StatelessWidget {
     return SizedBox(
       height: 112,
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -388,7 +392,7 @@ class BookAppointmentScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      item['day'] as String,
+                      LocaleCubit.dv(item['day'] as String),
                       style: TextStyle(
                         color: isSelected ? Colors.white : Colors.grey[700],
                         fontSize: 12,
@@ -408,7 +412,7 @@ class BookAppointmentScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      item['month'] as String,
+                      LocaleCubit.dv(item['month'] as String),
                       style: TextStyle(
                         color: isSelected ? Colors.white70 : Colors.grey,
                         fontSize: 10,
@@ -428,7 +432,7 @@ class BookAppointmentScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        item['status'] as String,
+                        LocaleCubit.dv(item['status'] as String),
                         style: TextStyle(
                           color: isSelected
                               ? Colors.white
@@ -449,18 +453,19 @@ class BookAppointmentScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeaderWithDate(String selectedDate) {
+  Widget _buildSectionHeaderWithDate(
+      BuildContext context, String selectedDate) {
     final String displayDate = selectedDate == '17 أكتوبر'
         ? BookingAppointmentModel.fallbackDateLabel
         : selectedDate;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            'المواعيد المتاحة',
-            textDirection: TextDirection.rtl,
+          Text(
+            AppLocalizations.of(context)!.availableTimes,
+            textDirection: Directionality.of(context),
             style: TextStyle(
               color: AppColors.primary,
               fontSize: 16,
@@ -470,7 +475,7 @@ class BookAppointmentScreen extends StatelessWidget {
           ),
           Text(
             displayDate,
-            textDirection: TextDirection.rtl,
+            textDirection: Directionality.of(context),
             style: const TextStyle(
               color: Color(0xFF8E9BAE),
               fontSize: 13,
@@ -491,15 +496,15 @@ class BookAppointmentScreen extends StatelessWidget {
         PublishedDoctorsModel.availableCountFor(d.id, d.name, selectedDate);
 
     if (allTimes.isEmpty) {
-      return const EmptyState(
-        title: 'مفيش مواعيد متاحة في اليوم ده',
-        message: 'اختار يوم تاني أو راجع جدول الدكتور.',
+      return EmptyState(
+        title: AppLocalizations.of(context)!.noTimesAvailableOnThis,
+        message: AppLocalizations.of(context)!.pickAnotherDayOrCheck,
         icon: Icons.schedule_outlined,
       );
     }
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -589,17 +594,22 @@ class BookAppointmentScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLegend() {
+  Widget _buildLegend(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          _legendItem('متاح', AppColors.primary, isOutline: true),
+          _legendItem(
+              AppLocalizations.of(context)!.available, AppColors.primary,
+              isOutline: true),
           const SizedBox(width: 14),
-          _legendItem('محدد', AppColors.primary, isFilled: true),
+          _legendItem(AppLocalizations.of(context)!.selected, AppColors.primary,
+              isFilled: true),
           const SizedBox(width: 14),
-          _legendItem('محجوز', const Color(0xFFE5ECEC), isFilled: true),
+          _legendItem(
+              AppLocalizations.of(context)!.booked, const Color(0xFFE5ECEC),
+              isFilled: true),
         ],
       ),
     );
@@ -634,7 +644,7 @@ class BookAppointmentScreen extends StatelessWidget {
   }
 
   /// بانر واضح إن العيادة مقفولة مؤقتًا (الحالة متزامنة من دوكيومنت الطابور).
-  Widget _buildClinicClosedBanner() {
+  Widget _buildClinicClosedBanner(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -643,7 +653,7 @@ class BookAppointmentScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFFFD8A8), width: 1),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Row(
@@ -652,7 +662,7 @@ class BookAppointmentScreen extends StatelessWidget {
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'العيادة مقفولة مؤقتًا',
+                  AppLocalizations.of(context)!.clinicTemporarilyClosed,
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: Color(0xFFB26A00),
@@ -667,7 +677,7 @@ class BookAppointmentScreen extends StatelessWidget {
           ),
           SizedBox(height: 6),
           Text(
-            'الدكتور قافل الحجز مؤقتًا، فمش متاح حجز جديد ولا انضمام لقائمة الانتظار دلوقتي. مواعيدك المؤكدة زي ما هي، وقائمة الانتظار الحالية مش بتتأثر.',
+            AppLocalizations.of(context)!.theDoctorHasTemporarilyClosed,
             textAlign: TextAlign.right,
             style: TextStyle(
               color: Color(0xFF8A6A3B),
@@ -706,10 +716,10 @@ class BookAppointmentScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               Expanded(
                 child: Text(
-                  'الموعد المطلوب مكتمل؟ انضم لقائمة الانتظار الذكية',
+                  AppLocalizations.of(context)!.isTheTimeYouWant,
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: AppColors.primary,
@@ -724,8 +734,8 @@ class BookAppointmentScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'سنرسل لك إشعاراً فورياً بمجرد إلغاء أي مريض لحجزه، لتأكيد دخولك تلقائياً.',
+          Text(
+            AppLocalizations.of(context)!.weWillSendYouAn,
             textAlign: TextAlign.right,
             style: TextStyle(
               color: Color(0xFF5A6B6B),
@@ -753,9 +763,10 @@ class BookAppointmentScreen extends StatelessWidget {
                           doctor: doctor);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                             content: Text(
-                              'تم الانضمام لقائمة الانتظار الذكية وحفظها في مواعيدي',
+                              AppLocalizations.of(context)!
+                                  .youJoinedTheSmartWaitlist,
                               style: TextStyle(fontFamily: 'Cairo'),
                             ),
                           ),
@@ -764,9 +775,9 @@ class BookAppointmentScreen extends StatelessWidget {
                     },
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
+                children: [
                   Text(
-                    'الانضمام لقائمة الانتظار الذكية',
+                    AppLocalizations.of(context)!.joinTheSmartWaitlist,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 13,
@@ -873,7 +884,7 @@ class BookAppointmentScreen extends StatelessWidget {
   Widget _buildConsultationTypeSelector(
       BuildContext context, BookingLoaded state, String currentType) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -885,8 +896,8 @@ class BookAppointmentScreen extends StatelessWidget {
                 isSelected: currentType == 'clinic',
                 typeKey: 'clinic',
                 fee: (doctor ?? _emptyDoctor).price.toDouble(),
-                title: 'كشف في العيادة',
-                subtitle: 'الدفع أونلاين',
+                title: AppLocalizations.of(context)!.clinicVisit,
+                subtitle: AppLocalizations.of(context)!.payOnline,
                 leadingIcon: Icons.apartment,
               ),
             ),
@@ -898,8 +909,8 @@ class BookAppointmentScreen extends StatelessWidget {
                 isSelected: currentType == 'clinic_pay_at_clinic',
                 typeKey: 'clinic_pay_at_clinic',
                 fee: (doctor ?? _emptyDoctor).price.toDouble(),
-                title: 'كشف في العيادة',
-                subtitle: 'الدفع في العيادة',
+                title: AppLocalizations.of(context)!.clinicVisit,
+                subtitle: AppLocalizations.of(context)!.payAtTheClinic,
                 leadingIcon: Icons.apartment,
               ),
             ),
@@ -934,8 +945,8 @@ class BookAppointmentScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'الموعد المحدد',
+                  Text(
+                    AppLocalizations.of(context)!.selectedTime,
                     style: TextStyle(
                         color: Colors.grey, fontSize: 11, fontFamily: 'Cairo'),
                   ),
@@ -945,7 +956,7 @@ class BookAppointmentScreen extends StatelessWidget {
                       Text(
                         state.selectedTime != null
                             ? '${state.selectedDate} - ${state.selectedTime}'
-                            : 'لم يتم التحديد بعد',
+                            : AppLocalizations.of(context)!.notSelectedYet,
                         style: const TextStyle(
                             color: AppColors.primary,
                             fontSize: 12,
@@ -962,13 +973,14 @@ class BookAppointmentScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'الإجمالي',
+                  Text(
+                    AppLocalizations.of(context)!.total,
                     style: TextStyle(
                         color: Colors.grey, fontSize: 11, fontFamily: 'Cairo'),
                   ),
                   Text(
-                    '${state.totalAmount.toInt()} ج.م',
+                    AppLocalizations.of(context)!
+                        .egp(state.totalAmount.toInt()),
                     style: const TextStyle(
                         color: AppColors.primary,
                         fontSize: 20,
@@ -1006,9 +1018,10 @@ class BookAppointmentScreen extends StatelessWidget {
                           return;
                         }
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                             content: Text(
-                              'تم إرسال طلب الحجز للعيادة، وهيوصلك إشعار بالتأكيد',
+                              AppLocalizations.of(context)!
+                                  .theBookingRequestWasSent,
                               style: TextStyle(fontFamily: 'Cairo'),
                             ),
                           ),
@@ -1042,15 +1055,19 @@ class BookAppointmentScreen extends StatelessWidget {
                 children: [
                   Text(
                     !clinicOpen
-                        ? 'العيادة مقفولة مؤقتًا'
+                        ? AppLocalizations.of(context)!.clinicTemporarilyClosed
                         : _isPastSelection(state)
-                            ? 'المعاد ده عدّى، اختر موعداً تاني'
+                            ? AppLocalizations.of(context)!
+                                .thisTimeHasPassedChoose
                             : state.selectedTime == null
-                                ? 'اختر موعداً للمتابعة'
+                                ? AppLocalizations.of(context)!
+                                    .chooseATimeToContinue
                                 : (state.consultationType ==
                                         'clinic_pay_at_clinic'
-                                    ? 'تأكيد الحجز'
-                                    : 'تأكيد الحجز والإحالة للدفع'),
+                                    ? AppLocalizations.of(context)!
+                                        .confirmBooking
+                                    : AppLocalizations.of(context)!
+                                        .confirmBookingAndGoTo),
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 14,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/booking_ result_model_demo/booking_result_model.dart';
 import 'my_appointments_waitlist_screen.dart';
+import '../../../l10n/app_localizations.dart';
 
 class BookingResultScreen extends StatefulWidget {
   final String doctorName;
@@ -114,8 +115,8 @@ class _BookingResultScreenState extends State<BookingResultScreen> {
                       ),
                     );
                   },
-                  child: const Text(
-                    'عرض مواعيدي',
+                  child: Text(
+                    AppLocalizations.of(context)!.viewMyAppointments,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15,

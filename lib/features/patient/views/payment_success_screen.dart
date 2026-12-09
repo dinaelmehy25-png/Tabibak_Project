@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/paymemt_sccess_model_demo/payment_success_model.dart';
 import 'patient_navigation.dart';
+import '../../../l10n/app_localizations.dart';
 
 class PaymentSuccessScreen extends StatefulWidget {
   final String doctorName;
@@ -86,8 +87,8 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                 ),
               ),
               const SizedBox(height: 28),
-              const Text(
-                'تم الدفع بنجاح',
+              Text(
+                AppLocalizations.of(context)!.paymentSuccessful,
                 style: TextStyle(
                   color: AppColors.primary,
                   fontSize: 26,
@@ -97,7 +98,10 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'تم تأكيد حجزك مع ${_appointmentModel.doctorName} يوم ${_appointmentModel.dateText} - ${_appointmentModel.timeText}.',
+                AppLocalizations.of(context)!.yourBookingWithOnIs(
+                    _appointmentModel.doctorName,
+                    _appointmentModel.dateText,
+                    _appointmentModel.timeText),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Color(0xFF5A6B6B),
@@ -129,8 +133,8 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     ),
                   ),
                   onPressed: PatientNavigation.openMyAppointmentsAfterFlow,
-                  child: const Text(
-                    'عرض مواعيدي',
+                  child: Text(
+                    AppLocalizations.of(context)!.viewMyAppointments,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15,

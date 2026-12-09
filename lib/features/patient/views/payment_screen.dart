@@ -7,6 +7,8 @@ import 'package:tabibak/features/patient/cubit/payment_cuibt_state/payment_state
 import '../models/paymemt_sccess_model_demo/payment_model.dart';
 import 'paymob_webview_screen.dart';
 import 'package:tabibak/core/constants/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 class PaymentScreen extends StatelessWidget {
   final String selectedDate;
@@ -47,7 +49,7 @@ class PaymentScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: BlocProvider(
         create: (context) => PaymentCubit(amount: consultationFee),
         child: Scaffold(
@@ -79,7 +81,7 @@ class PaymentScreen extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      _buildSummaryCard(state),
+                                      _buildSummaryCard(context, state),
                                       const SizedBox(height: 16),
                                       _buildPaymentMethodsList(context, state),
                                       const SizedBox(height: 16),
@@ -92,7 +94,7 @@ class PaymentScreen extends StatelessWidget {
                                         _buildWalletForm(),
                                         const SizedBox(height: 16),
                                       ],
-                                      _buildSecurityNotice(),
+                                      _buildSecurityNotice(context),
                                       const SizedBox(height: 20),
                                     ],
                                   ),
@@ -140,11 +142,11 @@ class PaymentScreen extends StatelessWidget {
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
+                    children: [
                       Text('🔐', style: TextStyle(fontSize: 10)),
                       SizedBox(width: 3),
                       Text(
-                        'bit-256 مشفر',
+                        AppLocalizations.of(context)!.s256BitEncrypted,
                         style: TextStyle(
                           color: _primaryTeal,
                           fontSize: 11,
@@ -161,10 +163,11 @@ class PaymentScreen extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
+                      children: [
                         Flexible(
                           child: Text(
-                            'إتمام الدفع الآمن عبر Paymob',
+                            AppLocalizations.of(context)!
+                                .completeSecurePaymentViaPaymob,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: _primaryTeal,
@@ -209,7 +212,7 @@ class PaymentScreen extends StatelessWidget {
       isScrollControlled: true,
       builder: (context) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             decoration: const BoxDecoration(
@@ -228,8 +231,8 @@ class PaymentScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'إلغاء عملية الدفع؟',
+                Text(
+                  AppLocalizations.of(context)!.cancelThePayment,
                   style: TextStyle(
                     color: _darkTeal,
                     fontSize: 20,
@@ -238,8 +241,8 @@ class PaymentScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'سيتم الاحتفاظ بموعدك لمدة 10 دقائق فقط قبل إتاحته لمريض آخر.',
+                Text(
+                  AppLocalizations.of(context)!.yourTimeWillBeHeld,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: _mutedText,
@@ -263,8 +266,8 @@ class PaymentScreen extends StatelessWidget {
                             ),
                           ),
                           onPressed: () => Navigator.pop(context),
-                          child: const Text(
-                            'متابعة الدفع',
+                          child: Text(
+                            AppLocalizations.of(context)!.continuePayment,
                             style: TextStyle(
                               color: _primaryTeal,
                               fontSize: 15,
@@ -291,8 +294,8 @@ class PaymentScreen extends StatelessWidget {
                             Navigator.pop(context);
                             Navigator.pop(context);
                           },
-                          child: const Text(
-                            'نعم، إلغاء',
+                          child: Text(
+                            AppLocalizations.of(context)!.yesCancel,
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 15,
@@ -313,7 +316,7 @@ class PaymentScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSummaryCard(PaymentInitial state) {
+  Widget _buildSummaryCard(BuildContext context, PaymentInitial state) {
     final model = _currentModel(state);
 
     return Container(
@@ -364,7 +367,7 @@ class PaymentScreen extends StatelessWidget {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            '(${model.specialty})',
+                            '(${LocaleCubit.dv(model.specialty)})',
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: _mutedText,
@@ -382,7 +385,9 @@ class PaymentScreen extends StatelessWidget {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            '${model.dateText} - الساعة ${model.timeText}',
+                            AppLocalizations.of(context)!.at(
+                                LocaleCubit.dv(model.dateText),
+                                LocaleCubit.dv(model.timeText)),
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: _mutedText,
@@ -404,9 +409,9 @@ class PaymentScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'رسم الكشف',
+                  AppLocalizations.of(context)!.consultationFee2,
                   style: TextStyle(
                     color: _mutedText,
                     fontSize: 14,
@@ -416,7 +421,8 @@ class PaymentScreen extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '${state.consultationFee.toInt()} ج.م',
+                AppLocalizations.of(context)!
+                    .egp(state.consultationFee.toInt()),
                 style: const TextStyle(
                   color: _darkTeal,
                   fontSize: 16,
@@ -430,9 +436,9 @@ class PaymentScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'رسوم الخدمة الإلكترونية',
+                  AppLocalizations.of(context)!.electronicServiceFee,
                   style: TextStyle(
                     color: _mutedText,
                     fontSize: 14,
@@ -442,7 +448,7 @@ class PaymentScreen extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '${state.serviceFee.toInt()} ج.م',
+                AppLocalizations.of(context)!.egp(state.serviceFee.toInt()),
                 style: const TextStyle(
                   color: _darkTeal,
                   fontSize: 16,
@@ -470,9 +476,9 @@ class PaymentScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'الإجمالي المطلوب',
+                  AppLocalizations.of(context)!.totalDue,
                   style: TextStyle(
                     color: _darkTeal,
                     fontSize: 17,
@@ -483,7 +489,7 @@ class PaymentScreen extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '${state.totalAmount.toInt()} ج.م',
+                AppLocalizations.of(context)!.egp(state.totalAmount.toInt()),
                 style: const TextStyle(
                   color: _primaryTeal,
                   fontSize: 22,
@@ -505,7 +511,7 @@ class PaymentScreen extends StatelessWidget {
           context: context,
           state: state,
           id: 'card',
-          title: 'بطاقات الخصم / الائتمان',
+          title: AppLocalizations.of(context)!.debitCreditCards,
           subtitle: 'Visa / Mastercard',
           iconWidget: const Text('💳', style: TextStyle(fontSize: 22)),
           isSelected: state.selectedMethod == 'card',
@@ -515,7 +521,7 @@ class PaymentScreen extends StatelessWidget {
           context: context,
           state: state,
           id: 'wallet',
-          title: 'المحافظ الإلكترونية',
+          title: AppLocalizations.of(context)!.eWallets,
           subtitle: '...Vodafone Cash, InstaPay',
           iconWidget: const Text('📱', style: TextStyle(fontSize: 22)),
           isSelected: state.selectedMethod == 'wallet',
@@ -621,7 +627,7 @@ class PaymentScreen extends StatelessWidget {
     return const _WalletFormWidget();
   }
 
-  Widget _buildSecurityNotice() {
+  Widget _buildSecurityNotice(BuildContext context) {
     return Column(
       children: [
         Wrap(
@@ -637,8 +643,8 @@ class PaymentScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        const Text(
-          'جميع المعاملات المالية تتم بأمان تام عبر بوابة Paymob المعتمدة من البنك المركزى المصري',
+        Text(
+          AppLocalizations.of(context)!.allFinancialTransactionsAreFully,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: Color(0xFF6B7A7E),
@@ -648,8 +654,8 @@ class PaymentScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'هذا نموذج تصميمي تجريبي — لا تُدخل بيانات بطاقة حقيقية.',
+        Text(
+          AppLocalizations.of(context)!.thisIsADemoDesign,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: Color(0xFF8E9BAE),
@@ -731,9 +737,9 @@ class PaymentScreen extends StatelessWidget {
                 } else {
                   HapticFeedback.heavyImpact();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text(
-                        'يرجى التأكد من صحة المدخلات في الحقول المحددة',
+                        AppLocalizations.of(context)!.pleaseCheckTheEntriesIn,
                         style: TextStyle(fontFamily: 'Cairo'),
                       ),
                       backgroundColor: Colors.redAccent,
@@ -748,7 +754,8 @@ class PaymentScreen extends StatelessWidget {
                   const Text('🔓', style: TextStyle(fontSize: 15)),
                   const SizedBox(width: 8),
                   Text(
-                    'ادفع ${state.totalAmount.toInt()} ج.م الآن',
+                    AppLocalizations.of(context)!
+                        .payEgpNow(state.totalAmount.toInt()),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -763,8 +770,8 @@ class PaymentScreen extends StatelessWidget {
           const SizedBox(height: 12),
           GestureDetector(
             onTap: () => _showCancelConfirmationDialog(context),
-            child: const Text(
-              '✕ إلغاء العملية والعودة للمواعيد',
+            child: Text(
+              AppLocalizations.of(context)!.cancelAndReturnToAppointments,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: _bodyText,
@@ -780,7 +787,7 @@ class PaymentScreen extends StatelessWidget {
   }
 }
 
-Widget _buildPaymobFormHeader() {
+Widget _buildPaymobFormHeader(BuildContext context) {
   return Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
@@ -796,8 +803,8 @@ Widget _buildPaymobFormHeader() {
                 const Icon(Icons.lock_rounded, size: 10, color: Colors.white),
           ),
           const SizedBox(width: 6),
-          const Text(
-            'نموذج دفع مضمّن (Paymob)',
+          Text(
+            AppLocalizations.of(context)!.embeddedPaymentFormPaymob,
             style: TextStyle(
               color: PaymentScreen._bodyText,
               fontSize: 12,
@@ -849,10 +856,10 @@ class _CardEmbeddedFormWidgetState extends State<_CardEmbeddedFormWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildPaymobFormHeader(),
+          _buildPaymobFormHeader(context),
           const SizedBox(height: 16),
-          const Text(
-            'اسم صاحب البطاقة',
+          Text(
+            AppLocalizations.of(context)!.cardholderName,
             style: TextStyle(
               color: PaymentScreen._primaryTeal,
               fontSize: 12,
@@ -869,14 +876,14 @@ class _CardEmbeddedFormWidgetState extends State<_CardEmbeddedFormWidget> {
             keyboardType: TextInputType.name,
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return 'اسم صاحب البطاقة مطلوب';
+                return AppLocalizations.of(context)!.cardholderNameIsRequired;
               }
               return null;
             },
           ),
           const SizedBox(height: 12),
-          const Text(
-            'رقم البطاقة',
+          Text(
+            AppLocalizations.of(context)!.cardNumber,
             style: TextStyle(
               color: PaymentScreen._primaryTeal,
               fontSize: 12,
@@ -931,12 +938,12 @@ class _CardEmbeddedFormWidgetState extends State<_CardEmbeddedFormWidget> {
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return 'رقم البطاقة مطلوب';
+                return AppLocalizations.of(context)!.cardNumberIsRequired;
               }
               String cleanNumber = value.replaceAll(' ', '');
               if (cleanNumber.length != 16 ||
                   int.tryParse(cleanNumber) == null) {
-                return 'رقم البطاقة يجب أن يكون 16 رقماً';
+                return AppLocalizations.of(context)!.cardNumberMustBe16;
               }
               return null;
             },
@@ -949,8 +956,8 @@ class _CardEmbeddedFormWidgetState extends State<_CardEmbeddedFormWidget> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'تاريخ الانتهاء (MM/YY)',
+                    Text(
+                      AppLocalizations.of(context)!.expiryDateMmYy,
                       style: TextStyle(
                         color: PaymentScreen._primaryTeal,
                         fontSize: 12,
@@ -969,7 +976,7 @@ class _CardEmbeddedFormWidgetState extends State<_CardEmbeddedFormWidget> {
                         if (value == null ||
                             !value.contains('/') ||
                             value.length != 5) {
-                          return 'تاريخ غير صالح';
+                          return AppLocalizations.of(context)!.invalidDate;
                         }
                         return null;
                       },
@@ -982,8 +989,8 @@ class _CardEmbeddedFormWidgetState extends State<_CardEmbeddedFormWidget> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'رمز الأمان CVV',
+                    Text(
+                      AppLocalizations.of(context)!.securityCodeCvv,
                       style: TextStyle(
                         color: PaymentScreen._primaryTeal,
                         fontSize: 12,
@@ -1003,7 +1010,7 @@ class _CardEmbeddedFormWidgetState extends State<_CardEmbeddedFormWidget> {
                         if (value == null ||
                             value.length != 3 ||
                             int.tryParse(value) == null) {
-                          return 'رمز غير صحيح';
+                          return AppLocalizations.of(context)!.invalidCode;
                         }
                         return null;
                       },
@@ -1044,9 +1051,9 @@ class _CardEmbeddedFormWidgetState extends State<_CardEmbeddedFormWidget> {
                       : null,
                 ),
                 const SizedBox(width: 8),
-                const Flexible(
+                Flexible(
                   child: Text(
-                    'حفظ بيانات البطاقة للتسهيل لاحقاً',
+                    AppLocalizations.of(context)!.saveCardDetailsForLater,
                     style: TextStyle(
                       color: PaymentScreen._bodyText,
                       fontSize: 12,
@@ -1075,11 +1082,11 @@ class _WalletFormWidgetState extends State<_WalletFormWidget> {
   String selectedWallet = 'vodafone';
 
   // عناوين حقول المحافظ (نصوص واجهة، مش بيانات تجريبية).
-  final Map walletLabels = const {
-    'vodafone': 'رقم محفظة فودافون كاش (010)',
-    'instapay': 'عنوان أو رقم إنستا باي (IPA)',
-    'orange': 'رقم محفظة أورانج كاش (012)',
-    'etisalat': 'رقم محفظة اتصالات كاش (011)',
+  final Map walletLabels = {
+    'vodafone': AppLocalizations.of(context)!.vodafoneCashWalletNumber010,
+    'instapay': AppLocalizations.of(context)!.instapayAddressOrNumberIpa,
+    'orange': AppLocalizations.of(context)!.orangeCashWalletNumber012,
+    'etisalat': AppLocalizations.of(context)!.etisalatCashWalletNumber011,
   };
 
   @override
@@ -1094,14 +1101,14 @@ class _WalletFormWidgetState extends State<_WalletFormWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildPaymobFormHeader(),
+          _buildPaymobFormHeader(context),
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: _buildWalletOptionTile(
                   id: 'vodafone',
-                  title: 'فودافون كاش',
+                  title: AppLocalizations.of(context)!.vodafoneCash,
                   isSelected: selectedWallet == 'vodafone',
                 ),
               ),
@@ -1109,7 +1116,7 @@ class _WalletFormWidgetState extends State<_WalletFormWidget> {
               Expanded(
                 child: _buildWalletOptionTile(
                   id: 'instapay',
-                  title: 'إنستا باي',
+                  title: AppLocalizations.of(context)!.instapay,
                   isSelected: selectedWallet == 'instapay',
                 ),
               ),
@@ -1121,7 +1128,7 @@ class _WalletFormWidgetState extends State<_WalletFormWidget> {
               Expanded(
                 child: _buildWalletOptionTile(
                   id: 'orange',
-                  title: 'أورانج كاش',
+                  title: AppLocalizations.of(context)!.orangeCash,
                   isSelected: selectedWallet == 'orange',
                 ),
               ),
@@ -1129,7 +1136,7 @@ class _WalletFormWidgetState extends State<_WalletFormWidget> {
               Expanded(
                 child: _buildWalletOptionTile(
                   id: 'etisalat',
-                  title: 'اتصالات كاش',
+                  title: AppLocalizations.of(context)!.etisalatCash,
                   isSelected: selectedWallet == 'etisalat',
                 ),
               ),
@@ -1138,7 +1145,7 @@ class _WalletFormWidgetState extends State<_WalletFormWidget> {
           const SizedBox(height: 16),
           Text(
             walletLabels[selectedWallet]?.toString() ??
-                'رقم محفظة الهاتف المحمول',
+                AppLocalizations.of(context)!.mobileWalletNumber,
             style: const TextStyle(
               color: PaymentScreen._primaryTeal,
               fontSize: 12,
@@ -1164,27 +1171,31 @@ class _WalletFormWidgetState extends State<_WalletFormWidget> {
             maxLength: selectedWallet == 'instapay' ? 30 : 11,
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return 'يرجى إدخال البيانات المطلوبة';
+                return AppLocalizations.of(context)!
+                    .pleaseEnterTheRequiredDetails;
               }
               final cleanVal = value.trim();
               if (selectedWallet == 'vodafone') {
                 final vfRegExp = RegExp(r'^010[0-9]{8}$');
                 if (!vfRegExp.hasMatch(cleanVal)) {
-                  return 'يرجى إدخال رقم فودافون صحيح يبدأ بـ 010 ومكون من 11 رقم';
+                  return AppLocalizations.of(context)!
+                      .pleaseEnterAValidVodafone;
                 }
               } else if (selectedWallet == 'orange') {
                 final orangeRegExp = RegExp(r'^012[0-9]{8}$');
                 if (!orangeRegExp.hasMatch(cleanVal)) {
-                  return 'يرجى إدخال رقم أورانج صحيح يبدأ بـ 012 ومكون من 11 رقم';
+                  return AppLocalizations.of(context)!.pleaseEnterAValidOrange;
                 }
               } else if (selectedWallet == 'etisalat') {
                 final etisalatRegExp = RegExp(r'^011[0-9]{8}$');
                 if (!etisalatRegExp.hasMatch(cleanVal)) {
-                  return 'يرجى إدخال رقم اتصالات صحيح يبدأ بـ 011 ومكون من 11 رقم';
+                  return AppLocalizations.of(context)!
+                      .pleaseEnterAValidEtisalat;
                 }
               } else if (selectedWallet == 'instapay') {
                 if (cleanVal.length < 5) {
-                  return 'يرجى إدخال عنوان إنستا باي أو رقم هاتف صحيح';
+                  return AppLocalizations.of(context)!
+                      .pleaseEnterAValidInstapay;
                 }
               }
               return null;
@@ -1196,8 +1207,8 @@ class _WalletFormWidgetState extends State<_WalletFormWidget> {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'ستصلك رسالة على المحفظة لتأكيد العملية بالرقم السري.',
+          Text(
+            AppLocalizations.of(context)!.youWillGetAMessage,
             style: TextStyle(
               color: PaymentScreen._bodyText,
               fontSize: 11,

@@ -5,6 +5,7 @@ import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
 import 'package:tabibak/features/notifications/models/notification_model.dart';
 import '../published_doctors_model.dart';
 import '../slot_hold_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 class MyAppointmentsModel {
   int selectedTabIndex;
@@ -312,8 +313,8 @@ class MyAppointmentsModel {
   static const int cancelCutoffMinutes = 120;
 
   /// الرسالة الموحّدة اللي بتتعرض للمريض لما الإلغاء مرفوض.
-  static const String cancelCutoffMessage =
-      'مش ممكن تلغي الموعد قبل معاده بأقل من ساعتين';
+  static String get cancelCutoffMessage =>
+      LocaleCubit.strings.youCannotCancelAnAppointment;
 
   /// سبب منع إلغاء الموعد (نص جاهز للعرض)، أو null لو الإلغاء مسموح.
   /// المواعيد القديمة اللي مفيهاش dateIso أو وقت مفهوم بتفضل مسموحة.
