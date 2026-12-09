@@ -11,6 +11,8 @@ import '../models/myoppintment_model_demo/my_appointments_model.dart';
 import 'live_queue_tracking_screen.dart';
 import 'patient_navigation.dart';
 import 'payment_screen.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 /// «دورك الحالي: رقم 7» → «7»
 String? _queueNumberFromText(String? text) {
@@ -72,7 +74,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'تم إلغاء موعدك مع ${MyAppointmentsModel.safeStr(appointment['doctorName'], 'الطبيب')} ونقله للمواعيد السابقة/الملغاة',
+          AppLocalizations.of(context)!.yourAppointmentWithWasCancelled(
+              MyAppointmentsModel.safeStr(appointment['doctorName'], 'الطبيب')),
           style: const TextStyle(fontFamily: 'Cairo'),
         ),
         backgroundColor: AppColors.primary,
@@ -89,7 +92,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'تم الخروج من قائمة انتظار ${MyAppointmentsModel.safeStr(queueItem['doctorName'], 'الطبيب')}',
+          AppLocalizations.of(context)!.youLeftTheWaitlistOf(
+              MyAppointmentsModel.safeStr(queueItem['doctorName'], 'الطبيب')),
           style: const TextStyle(fontFamily: 'Cairo'),
         ),
         backgroundColor: const Color(0xFFC02B2B),
@@ -102,17 +106,17 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
   Widget build(BuildContext context) {
     final List tabs = [
       {
-        'title': 'المواعيد القادمة',
+        'title': AppLocalizations.of(context)!.upcomingAppointments,
         'badge': _model.upcomingAppointments.isEmpty
             ? null
             : _model.upcomingAppointments.length
       },
       {
-        'title': 'قائمة الانتظار النشطة',
+        'title': AppLocalizations.of(context)!.activeWaitlist,
         'badge': _model.activeQueues.isEmpty ? null : _model.activeQueues.length
       },
       {
-        'title': 'المواعيد السابقة / الملغاة',
+        'title': AppLocalizations.of(context)!.pastCancelledAppointments,
         'badge': _model.cancelledAppointments.isEmpty
             ? null
             : _model.cancelledAppointments.length
@@ -135,10 +139,14 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
               child: Text(
                 _model.selectedTabIndex == 0
-                    ? 'المواعيد القادمة (${_model.upcomingAppointments.length})'
+                    ? AppLocalizations.of(context)!.upcomingAppointments2(
+                        _model.upcomingAppointments.length)
                     : _model.selectedTabIndex == 1
-                        ? 'قائمة الانتظار النشطة (${_model.activeQueues.length})'
-                        : 'المواعيد السابقة / الملغاة (${_model.cancelledAppointments.length})',
+                        ? AppLocalizations.of(context)!
+                            .activeWaitlist2(_model.activeQueues.length)
+                        : AppLocalizations.of(context)!
+                            .pastCancelledAppointments2(
+                                _model.cancelledAppointments.length),
                 style: const TextStyle(
                   color: AppColors.primary,
                   fontSize: 16,
@@ -159,8 +167,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     if (_model.selectedTabIndex == 0) {
       if (_model.upcomingAppointments.isEmpty) {
         return _buildEmptyState(
-          title: 'لا توجد مواعيد قادمة',
-          subtitle: 'احجز كشفك الأول مع أفضل الأطباء بالقرب منك.',
+          title: AppLocalizations.of(context)!.noUpcomingAppointments,
+          subtitle: AppLocalizations.of(context)!.bookYourFirstVisitWith,
         );
       }
       return ListView.builder(
@@ -207,9 +215,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     } else if (_model.selectedTabIndex == 1) {
       if (_model.activeQueues.isEmpty) {
         return _buildEmptyState(
-          title: 'لا توجد قوائم انتظار نشطة',
-          subtitle:
-              'عند امتلاء مواعيد طبيب، انضم لقائمة الانتظار وسنخبرك فور توفر موعد.',
+          title: AppLocalizations.of(context)!.noActiveWaitlists,
+          subtitle: AppLocalizations.of(context)!.whenADoctorSTimes,
         );
       }
       return ListView.builder(
@@ -218,11 +225,11 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
         itemCount: _model.activeQueues.length + 1,
         itemBuilder: (context, index) {
           if (index == _model.activeQueues.length) {
-            return const Padding(
+            return Padding(
               padding: EdgeInsets.symmetric(vertical: 24.0, horizontal: 16.0),
               child: Center(
                 child: Text(
-                  'سنرسل لك إشعاراً فور توفر موعد، ولديك 10 دقائق لتأكيد الحجز قبل انتقاله للمريض التالي.',
+                  AppLocalizations.of(context)!.weWillNotifyYouAs,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Color(0xFF7A8B94),
@@ -244,8 +251,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     } else {
       if (_model.cancelledAppointments.isEmpty) {
         return _buildEmptyState(
-          title: 'لا توجد مواعيد سابقة أو ملغاة',
-          subtitle: 'ستظهر هنا جميع مواعيدك السابقة والملغاة.',
+          title: AppLocalizations.of(context)!.noPastOrCancelledAppointments,
+          subtitle: AppLocalizations.of(context)!.allYourPastAndCancelled,
         );
       }
       return ListView.builder(
@@ -330,7 +337,9 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                         const SizedBox(height: 2),
                         // التخصص من الموديل زي ما هو: فاضي لو مش معروف
                         // بدل نص ثابت يظهر لكل الدكاترة
-                        Text(MyAppointmentsModel.safeStr(item['specialty'], ''),
+                        Text(
+                            LocaleCubit.dv(MyAppointmentsModel.safeStr(
+                                item['specialty'], '')),
                             style: const TextStyle(
                                 color: Color(0xFF7A8B94),
                                 fontSize: 13,
@@ -370,14 +379,14 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                            MyAppointmentsModel.safeStr(
-                                item['requestedDate'] ?? item['date'], '—'),
+                            LocaleCubit.dv(MyAppointmentsModel.safeStr(
+                                item['requestedDate'] ?? item['date'], '—')),
                             style: const TextStyle(
                                 color: Color(0xFF113F42),
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 fontFamily: 'Cairo')),
-                        const Text('التاريخ المطلوب',
+                        Text(AppLocalizations.of(context)!.requestedDate,
                             style: TextStyle(
                                 color: Color(0xFF7A8B94),
                                 fontSize: 12.5,
@@ -400,7 +409,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                                   fontFamily: 'Cairo')),
                         ),
                         const SizedBox(width: 8),
-                        const Text('الحالة',
+                        Text(AppLocalizations.of(context)!.status,
                             style: TextStyle(
                                 color: Color(0xFF7A8B94),
                                 fontSize: 12.5,
@@ -424,7 +433,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                   ),
                   icon: const Icon(Icons.payment_outlined,
                       color: Colors.white, size: 18),
-                  label: const Text('احجز وادفع الآن',
+                  label: Text(AppLocalizations.of(context)!.bookAndPayNow,
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 14,
@@ -445,7 +454,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 11),
                   ),
                   icon: const Text('❌', style: TextStyle(fontSize: 12)),
-                  label: const Text('الخروج من قائمة الانتظار',
+                  label: Text(AppLocalizations.of(context)!.leaveTheWaitlist,
                       style: TextStyle(
                           color: Color(0xFFC02B2B),
                           fontSize: 13,
@@ -489,8 +498,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
       if (time == null) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('لا يوجد موعد متاح حاليًا، هنفضل نبلغك أول ما يتاح',
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.noTimeIsAvailableRight,
                 style: TextStyle(fontFamily: 'Cairo')),
           ),
         );
@@ -555,14 +564,14 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                       color: const Color(0xFFD2E0E0),
                       borderRadius: BorderRadius.circular(10))),
               const SizedBox(height: 20),
-              const Text('الخروج من قائمة الانتظار؟',
+              Text(AppLocalizations.of(context)!.leaveTheWaitlist2,
                   style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Cairo')),
               const SizedBox(height: 8),
-              const Text('ستفقد ترتيبك الحالي في القائمة.',
+              Text(AppLocalizations.of(context)!.youWillLoseYourCurrent,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       color: Color(0xFF7A8B94),
@@ -581,7 +590,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                             borderRadius: BorderRadius.circular(12)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
-                      child: const Text('رجوع',
+                      child: Text(AppLocalizations.of(context)!.back,
                           style: TextStyle(
                               color: AppColors.primary,
                               fontSize: 15,
@@ -603,7 +612,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
-                      child: const Text('تأكيد',
+                      child: Text(AppLocalizations.of(context)!.confirm,
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 15,
@@ -699,7 +708,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
         children: [
           const SizedBox(
               width: 42), // مكان زرار الريفرش اتشال (بيحافظ على توسيط العنوان)
-          const Text('مواعيدي وقائمة الانتظار',
+          Text(AppLocalizations.of(context)!.myAppointmentsAndWaitlist,
               style: TextStyle(
                   color: AppColors.primary,
                   fontSize: 20,
@@ -751,7 +760,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
               color: Color.fromARGB((0.3 * 255).round(), 0x1B, 0x7A, 0x7E),
               width: 1.2)),
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -887,13 +896,13 @@ class PastAppointmentCard extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                               fontFamily: 'Cairo')),
                       const SizedBox(height: 2),
-                      Text(specialty,
+                      Text(LocaleCubit.dv(specialty),
                           style: const TextStyle(
                               color: Color(0xFF7A8B94),
                               fontSize: 13,
                               fontFamily: 'Cairo')),
                       const SizedBox(height: 4),
-                      Text(dateTimeText,
+                      Text(LocaleCubit.dv(dateTimeText),
                           style: const TextStyle(
                               color: Color(0xFF7A8B94),
                               fontSize: 12,
@@ -987,14 +996,16 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                       color: const Color(0xFFD2E0E0),
                       borderRadius: BorderRadius.circular(10))),
               const SizedBox(height: 20),
-              const Text('إلغاء الموعد',
+              Text(AppLocalizations.of(context)!.cancelAppointment,
                   style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Cairo')),
               const SizedBox(height: 8),
-              Text('هل تريد إلغاء موعدك مع ${widget.doctorName}؟',
+              Text(
+                  AppLocalizations.of(context)!
+                      .doYouWantToCancel(widget.doctorName),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                       color: Color(0xFF7A8B94),
@@ -1020,7 +1031,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  child: const Text('إلغاء الموعد',
+                  child: Text(AppLocalizations.of(context)!.cancelAppointment,
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 14,
@@ -1074,7 +1085,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(widget.statusText,
+                    Text(LocaleCubit.dv(widget.statusText),
                         style: const TextStyle(
                             color: AppColors.primary,
                             fontSize: 12,
@@ -1106,7 +1117,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                             fontWeight: FontWeight.bold,
                             fontFamily: 'Cairo')),
                     const SizedBox(height: 2),
-                    Text(widget.specialty,
+                    Text(LocaleCubit.dv(widget.specialty),
                         style: const TextStyle(
                             color: Color(0xFF7A8B94),
                             fontSize: 13,
@@ -1153,7 +1164,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(widget.dateTimeText,
+                Text(LocaleCubit.dv(widget.dateTimeText),
                     style: const TextStyle(
                         color: AppColors.primary,
                         fontSize: 13,
@@ -1167,7 +1178,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
           if (widget.hasQueue) ...[
             const SizedBox(height: 12),
             Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -1187,7 +1198,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
             ),
             const SizedBox(height: 6),
             Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: LinearProgressIndicator(
@@ -1219,10 +1230,10 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
+                      children: [
                         Text('🗑️', style: TextStyle(fontSize: 14)),
                         SizedBox(width: 6),
-                        Text('إلغاء الموعد',
+                        Text(AppLocalizations.of(context)!.cancelAppointment,
                             style: TextStyle(
                                 color: AppColors.primary,
                                 fontSize: 11.5,
@@ -1245,7 +1256,7 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Center(
-                          child: Text(widget.statusText,
+                          child: Text(LocaleCubit.dv(widget.statusText),
                               style: const TextStyle(
                                   color: AppColors.primary,
                                   fontSize: 11.5,

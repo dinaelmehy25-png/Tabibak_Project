@@ -11,6 +11,8 @@ import 'package:tabibak/features/patient/views/book_appointment_screen.dart';
 
 import '../../notifications/models/notification_model.dart';
 import '../../notifications/views/notification_kind_ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 class PatientAlertsScreen extends StatelessWidget {
   const PatientAlertsScreen({Key? key}) : super(key: key);
@@ -31,11 +33,13 @@ class PatientAlertsScreen extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('تعذّر تحميل التنبيهات',
+                        Text(
+                            AppLocalizations.of(context)!
+                                .couldNotLoadTheNotifications,
                             style: TextStyle(fontFamily: 'Cairo')),
                         TextButton(
                           onPressed: context.read<NotificationsCubit>().retry,
-                          child: const Text('إعادة المحاولة',
+                          child: Text(AppLocalizations.of(context)!.retry,
                               style: TextStyle(fontFamily: 'Cairo')),
                         ),
                       ],
@@ -91,12 +95,12 @@ class PatientAlertsScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Row(
-                      children: const [
+                      children: [
                         Icon(Icons.notifications_rounded,
                             color: Colors.white, size: 24),
                         SizedBox(width: 8),
                         Text(
-                          'التنبيهات والإشعارات',
+                          AppLocalizations.of(context)!.alertsAndNotifications,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 18,
@@ -129,7 +133,7 @@ class PatientAlertsScreen extends StatelessWidget {
                     GestureDetector(
                       onTap: allRead ? null : cubit.markAllRead,
                       child: Text(
-                        'تحديد الكل كمقروء',
+                        AppLocalizations.of(context)!.markAllAsRead,
                         style: TextStyle(
                           color: allRead
                               ? Colors.white.withOpacity(0.55)
@@ -142,8 +146,9 @@ class PatientAlertsScreen extends StatelessWidget {
                     ),
                     Text(
                       allRead
-                          ? 'لا توجد تنبيهات جديدة'
-                          : '$unread تنبيهات غير مقروءة',
+                          ? AppLocalizations.of(context)!.noNewNotifications
+                          : AppLocalizations.of(context)!
+                              .unreadNotifications(unread),
                       style: const TextStyle(
                         color: Color(0xFFEAF5F5),
                         fontSize: 13,
@@ -161,14 +166,14 @@ class PatientAlertsScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                  child: _tab(context, null, 'الكل', state.unreadCount(),
-                      state.tab == null)),
+                  child: _tab(context, null, AppLocalizations.of(context)!.all,
+                      state.unreadCount(), state.tab == null)),
               const SizedBox(width: 6),
               Expanded(
                   child: _tab(
                       context,
                       NotificationGroup.appointments,
-                      'المواعيد',
+                      AppLocalizations.of(context)!.appointments,
                       state.unreadCount(NotificationGroup.appointments),
                       state.tab == NotificationGroup.appointments)),
               const SizedBox(width: 6),
@@ -176,7 +181,7 @@ class PatientAlertsScreen extends StatelessWidget {
                   child: _tab(
                       context,
                       NotificationGroup.queue,
-                      'قائمة الانتظار',
+                      AppLocalizations.of(context)!.waitlist,
                       state.unreadCount(NotificationGroup.queue),
                       state.tab == NotificationGroup.queue)),
             ],
@@ -185,10 +190,10 @@ class PatientAlertsScreen extends StatelessWidget {
 
           // Cards
           if (state.visible.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
               child: Center(
-                child: Text('لا توجد تنبيهات هنا',
+                child: Text(AppLocalizations.of(context)!.noNotificationsHere,
                     style: TextStyle(fontFamily: 'Cairo')),
               ),
             )
@@ -457,8 +462,8 @@ class PatientAlertsScreen extends StatelessWidget {
                           ),
                           padding: EdgeInsets.zero,
                         ),
-                        child: const Text(
-                          'رفض',
+                        child: Text(
+                          AppLocalizations.of(context)!.reject,
                           style: TextStyle(
                             color: Color(0xFFC02B2B),
                             fontSize: 14,
@@ -580,7 +585,7 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
         appBar: AppBar(
           backgroundColor: _teal,
           foregroundColor: Colors.white,
-          title: const Text('الروشتة الإلكترونية',
+          title: Text(AppLocalizations.of(context)!.ePrescription,
               style:
                   TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold)),
           leading: IconButton(
@@ -603,8 +608,8 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
               const Icon(Icons.mark_email_unread_outlined,
                   size: 44, color: _teal),
               const SizedBox(height: 12),
-              const Text(
-                'الروشتة لسه مش متاحة على جهازك. اتأكد إن النت شغال واضغط إعادة المحاولة.',
+              Text(
+                AppLocalizations.of(context)!.thePrescriptionIsNotAvailable,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontFamily: 'Cairo',
@@ -616,7 +621,7 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
               ElevatedButton.icon(
                 onPressed: _retry,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('إعادة المحاولة',
+                label: Text(AppLocalizations.of(context)!.retry,
                     style: TextStyle(
                         fontFamily: 'Cairo', fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
@@ -665,7 +670,7 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
                     ],
                   ),
                 ),
-                const Text('طبيبك',
+                Text(AppLocalizations.of(context)!.appName,
                     style: TextStyle(
                         color: _teal,
                         fontSize: 24,
@@ -677,10 +682,11 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
             Container(height: 2, color: _teal),
             const SizedBox(height: 14),
 
-            _info('المريض', r.patientName),
-            _info('السن', r.ageLabel),
-            _info('التاريخ', r.dateLabel),
-            if (r.diagnosis.trim().isNotEmpty) _info('التشخيص', r.diagnosis),
+            _info(AppLocalizations.of(context)!.patient, r.patientName),
+            _info(AppLocalizations.of(context)!.age2, r.ageLabel),
+            _info(AppLocalizations.of(context)!.date, r.dateLabel),
+            if (r.diagnosis.trim().isNotEmpty)
+              _info(AppLocalizations.of(context)!.diagnosis2, r.diagnosis),
 
             const SizedBox(height: 18),
             const Text('℞',
@@ -692,7 +698,8 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
                     fontFamily: 'Cairo')),
 
             if (meds.isEmpty)
-              const Text('لم تتم إضافة أدوية.', style: _caption)
+              Text(AppLocalizations.of(context)!.noMedicinesWereAdded,
+                  style: _caption)
             else
               for (var i = 0; i < meds.length; i++)
                 Padding(
@@ -706,14 +713,16 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
                         style: _caption,
                       ),
                       if (meds[i].notes.trim().isNotEmpty)
-                        Text('ملاحظة: ${meds[i].notes}', style: _caption),
+                        Text(AppLocalizations.of(context)!.note(meds[i].notes),
+                            style: _caption),
                     ],
                   ),
                 ),
 
             if (tests.isNotEmpty) ...[
               const Divider(color: _line, height: 24),
-              const Text('المطلوب من تحاليل وأشعة', style: _h3teal),
+              Text(AppLocalizations.of(context)!.requiredTestsAndScans,
+                  style: _h3teal),
               for (final t in tests)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -723,7 +732,8 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
 
             if (r.advice.trim().isNotEmpty) ...[
               const Divider(color: _line, height: 24),
-              const Text('تعليمات الطبيب', style: _h3teal),
+              Text(AppLocalizations.of(context)!.doctorSInstructions,
+                  style: _h3teal),
               const SizedBox(height: 4),
               Text(r.advice, style: _body),
             ],
@@ -744,7 +754,9 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
             ),
             const SizedBox(height: 12),
             Text(
-              r.sentAt == null ? 'روشتة إلكترونية' : _sentLabel(r.sentAt!),
+              r.sentAt == null
+                  ? AppLocalizations.of(context)!.ePrescription2
+                  : _sentLabel(r.sentAt!),
               style: _caption,
             ),
           ],
@@ -779,5 +791,5 @@ class _PatientPrescriptionViewState extends State<PatientPrescriptionView> {
 
   /// «تم الإرسال: 04 ديسمبر 2026».
   String _sentLabel(DateTime d) =>
-      'تم الإرسال: ${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} ${d.year}';
+      '${LocaleCubit.strings.sentOn}: ${d.day.toString().padLeft(2, '0')} ${LocaleCubit.dv(_months[d.month - 1])} ${d.year}';
 }

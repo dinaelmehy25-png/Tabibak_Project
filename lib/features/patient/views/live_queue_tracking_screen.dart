@@ -6,6 +6,8 @@ import 'package:tabibak/core/storage/hive_service.dart';
 
 import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/liveQueue_model_demo/live_queue_model.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 class LiveQueueTrackingScreen extends StatefulWidget {
   final AppointmentModel? appointment;
@@ -165,7 +167,7 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
     final queueRows = _queueModel.buildQueueRows();
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: const Color(0xFFF4F8F8),
         appBar: AppBar(
@@ -195,8 +197,8 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
                   ),
                 ),
               ),
-              const Text(
-                'تتبع الطابور اللحظي',
+              Text(
+                AppLocalizations.of(context)!.liveQueueTracking,
                 style: TextStyle(
                   color: Color(0xFF0F6B6E),
                   fontSize: 18,
@@ -220,9 +222,9 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
+                    children: [
                       Text(
-                        'تحديث مباشر',
+                        AppLocalizations.of(context)!.liveUpdate,
                         style: TextStyle(
                           color: AppColors.primary,
                           fontSize: 11,
@@ -289,7 +291,7 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              _queueModel.specialty,
+                              LocaleCubit.dv(_queueModel.specialty),
                               style: const TextStyle(
                                 color: Color(0xFF7A8B94),
                                 fontSize: 12.5,
@@ -357,8 +359,8 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
                             Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Text(
-                                  'رقم دورك',
+                                Text(
+                                  AppLocalizations.of(context)!.yourNumber,
                                   style: TextStyle(
                                     color: Color(0xFF7A8B94),
                                     fontSize: 12.5,
@@ -377,7 +379,8 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'الدور الحالي بالداخل: ${_queueModel.currentServingNumber}',
+                                  AppLocalizations.of(context)!.nowServing(
+                                      _queueModel.currentServingNumber),
                                   style: const TextStyle(
                                     color: Color(0xFF113F42),
                                     fontSize: 12,
@@ -417,8 +420,8 @@ class _LiveQueueTrackingScreenState extends State<LiveQueueTrackingScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'ترتيب الحالات بصالة الانتظار',
+                Text(
+                  AppLocalizations.of(context)!.waitingRoomOrder,
                   style: TextStyle(
                     color: Color(0xFF113F42),
                     fontSize: 16,

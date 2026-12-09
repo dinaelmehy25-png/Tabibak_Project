@@ -3,6 +3,7 @@ import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/paymob_model_demo/paymob_webview_model.dart';
 import 'payment_success_screen.dart';
 import 'package:tabibak/core/constants/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 
 class PaymobWebviewScreen extends StatelessWidget {
   final String selectedDate;
@@ -44,7 +45,7 @@ class PaymobWebviewScreen extends StatelessWidget {
     );
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: _screenBg,
         appBar: AppBar(
@@ -52,8 +53,8 @@ class PaymobWebviewScreen extends StatelessWidget {
           elevation: 0,
           centerTitle: true,
           iconTheme: const IconThemeData(color: _primaryTeal),
-          title: const Text(
-            'بوابة دفع Paymob الآمنة',
+          title: Text(
+            AppLocalizations.of(context)!.securePaymobPaymentGateway,
             style: TextStyle(
               color: _primaryTeal,
               fontSize: 16,
@@ -91,8 +92,9 @@ class PaymobWebviewScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    'جارِ إتمام المعاملة عبر Paymob...',
+                  Text(
+                    AppLocalizations.of(context)!
+                        .completingTheTransactionViaPaymob,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: _darkTeal,
@@ -102,8 +104,8 @@ class PaymobWebviewScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'راجع بيانات الحجز قبل تأكيد الدفع التجريبي',
+                  Text(
+                    AppLocalizations.of(context)!.reviewTheBookingDetailsBefore,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: _mutedText,
@@ -122,16 +124,18 @@ class PaymobWebviewScreen extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        _infoRow('الطبيب', currentModel.doctorName),
+                        _infoRow(AppLocalizations.of(context)!.doctor,
+                            currentModel.doctorName),
                         const SizedBox(height: 8),
                         _infoRow(
-                          'الموعد',
+                          AppLocalizations.of(context)!.appointment,
                           '${currentModel.dateText} - ${currentModel.timeText}',
                         ),
                         const SizedBox(height: 8),
                         _infoRow(
-                          'الإجمالي',
-                          '${currentModel.consultationFee.toInt()} ج.م',
+                          AppLocalizations.of(context)!.total,
+                          AppLocalizations.of(context)!
+                              .egp(currentModel.consultationFee.toInt()),
                           isHighlight: true,
                         ),
                       ],
@@ -171,8 +175,8 @@ class PaymobWebviewScreen extends StatelessWidget {
                           ),
                         );
                       },
-                      child: const Text(
-                        'تأكيد الدفع التجريبي',
+                      child: Text(
+                        AppLocalizations.of(context)!.confirmDemoPayment,
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 15,
@@ -183,8 +187,8 @@ class PaymobWebviewScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'هذا نموذج تصميمي تجريبي — لن يتم خصم أموال حقيقية.',
+                  Text(
+                    AppLocalizations.of(context)!.thisIsADemoDesign2,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: _bodyText,
