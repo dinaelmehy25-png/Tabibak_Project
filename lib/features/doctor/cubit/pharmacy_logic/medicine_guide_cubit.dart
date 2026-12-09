@@ -7,6 +7,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/doctor/models/pharmacy/drug_model.dart';
 import 'package:tabibak/features/doctor/models/pharmacy/drug_repository.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 
 part 'medicine_guide_state.dart';
@@ -88,7 +89,7 @@ class MedicineGuideCubit extends Cubit<MedicineGuideState> {
       if (isClosed || seq != _searchSeq) return;
       emit(state.copyWith(
         status: MedicineGuideStatus.failure,
-        errorMessage: 'تعذّر تحميل قاعدة بيانات الأدوية',
+        errorMessage: LocaleCubit.strings.couldNotLoadTheMedicine,
       ));
     }
   }
