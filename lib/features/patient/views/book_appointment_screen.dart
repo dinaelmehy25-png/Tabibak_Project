@@ -11,6 +11,7 @@ import '../models/published_doctors_model.dart';
 import '../models/slot_hold_model.dart';
 import 'patient_navigation.dart';
 import 'payment_screen.dart';
+import 'package:tabibak/core/widgets/empty_state.dart';
 
 class BookAppointmentScreen extends StatelessWidget {
   const BookAppointmentScreen(
@@ -18,8 +19,18 @@ class BookAppointmentScreen extends StatelessWidget {
       : super(key: key);
 
   /// الدكتور المختار من الرئيسية/الدليل/البروفايل. لو null بنستخدم
-  /// BookingDoctor.fallback (نفس بيانات الديمو القديمة).
+  /// دكتور فاضي (من غير أي بيانات وهمية).
   final BookingDoctor? doctor;
+
+  /// احتياطي فاضي لو الشاشة اتفتحت من غير دكتور.
+  static const BookingDoctor _emptyDoctor = BookingDoctor(
+    id: '',
+    name: '',
+    specialty: '',
+    location: '',
+    rating: 0,
+    price: 0,
+  );
 
   /// يوم/معاد محدد مسبقًا (من إشعار «موعد متاح» لقائمة الانتظار): الشاشة
   /// بتفتح عليه مباشرة. لو null السلوك القديم زي ما هو.
@@ -30,7 +41,7 @@ class BookAppointmentScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) {
-        final d = doctor ?? BookingDoctor.fallback;
+        final d = doctor ?? _emptyDoctor;
         return BookingCubit(
           initialAmount: d.price.toDouble(),
           // معاد جاي من إشعار؟ افتح عليه. وإلا لو الدكتور نشر جدوله:
@@ -52,7 +63,7 @@ class BookAppointmentScreen extends StatelessWidget {
               if (state is BookingLoaded) {
                 // العيادة مقفولة مؤقتًا = مفيش حجز جديد ولا انضمام للانتظار
                 final clinicOpen = BookingAppointmentModel.isClinicOpen(
-                    (doctor ?? BookingDoctor.fallback).id);
+                    (doctor ?? _emptyDoctor).id);
                 return SafeArea(
                   child: Column(
                     children: [
@@ -64,8 +75,7 @@ class BookAppointmentScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              _buildDoctorMiniCard(
-                                  doctor ?? BookingDoctor.fallback),
+                              _buildDoctorMiniCard(doctor ?? _emptyDoctor),
                               const SizedBox(height: 20),
                               const Align(
                                 alignment: Alignment.centerRight,
@@ -324,9 +334,17 @@ class BookAppointmentScreen extends StatelessWidget {
 
   Widget _buildDaysHorizontalList(
       BuildContext context, BookingLoaded state, String selectedDate) {
-    // أيام الدكتور المنشورة (7 أيام من النهارده)، وإلا أيام الديمو
-    final d = doctor ?? BookingDoctor.fallback;
+    // أيام الدكتور المنشورة (7 أيام من النهارده)
+    final d = doctor ?? _emptyDoctor;
     final days = PublishedDoctorsModel.daysFor(d.id, d.name);
+
+    if (days.isEmpty) {
+      return const EmptyState(
+        title: 'مفيش مواعيد متاحة للحجز',
+        message: 'الدكتور لسه منشرش جدول مواعيده. جرّب تاني بعدين.',
+        icon: Icons.event_busy_outlined,
+      );
+    }
 
     return SizedBox(
       height: 112,
@@ -466,11 +484,19 @@ class BookAppointmentScreen extends StatelessWidget {
 
   Widget _buildTimeSlotsGrid(BuildContext context, BookingLoaded state,
       String selectedDate, String? selectedTime) {
-    // مواعيد الدكتور المنشورة، وإلا الديمو
-    final d = doctor ?? BookingDoctor.fallback;
+    // مواعيد الدكتور المنشورة
+    final d = doctor ?? _emptyDoctor;
     final allTimes = PublishedDoctorsModel.timesFor(d.id, d.name);
     final int availableCount =
         PublishedDoctorsModel.availableCountFor(d.id, d.name, selectedDate);
+
+    if (allTimes.isEmpty) {
+      return const EmptyState(
+        title: 'مفيش مواعيد متاحة في اليوم ده',
+        message: 'اختار يوم تاني أو راجع جدول الدكتور.',
+        icon: Icons.schedule_outlined,
+      );
+    }
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -492,7 +518,7 @@ class BookAppointmentScreen extends StatelessWidget {
           final isBooked = index >= availableCount ||
               PublishedDoctorsModel.isPastSlot(selectedDate, timeStr) ||
               SlotHoldModel.isSlotTaken(
-                doctorName: (doctor ?? BookingDoctor.fallback).name,
+                doctorName: (doctor ?? _emptyDoctor).name,
                 date: selectedDate,
                 time: timeStr,
               );
@@ -657,11 +683,11 @@ class BookAppointmentScreen extends StatelessWidget {
 
   Widget _buildSmartWaitlistBanner(BuildContext context, BookingLoaded state) {
     // العيادة مقفولة: زرار الانضمام بيتقفل (البانر اللي فوق بيوضّح السبب)
-    final clinicOpen = BookingAppointmentModel.isClinicOpen(
-        (doctor ?? BookingDoctor.fallback).id);
+    final clinicOpen =
+        BookingAppointmentModel.isClinicOpen((doctor ?? _emptyDoctor).id);
     // اليوم اللي الدكتور قافله بنفسه: مفيش قائمة انتظار خالص. البانر يظهر بس
     // لما اليوم شغال وكل مواعيده بقت مش قابلة للحجز (مليانة أو وقتها عدّى).
-    final d = doctor ?? BookingDoctor.fallback;
+    final d = doctor ?? _emptyDoctor;
     final works =
         PublishedDoctorsModel.worksOnDate(d.id, d.name, state.selectedDate);
     final hasBookable =
@@ -858,7 +884,7 @@ class BookAppointmentScreen extends StatelessWidget {
                 state: state,
                 isSelected: currentType == 'clinic',
                 typeKey: 'clinic',
-                fee: (doctor ?? BookingDoctor.fallback).price.toDouble(),
+                fee: (doctor ?? _emptyDoctor).price.toDouble(),
                 title: 'كشف في العيادة',
                 subtitle: 'الدفع أونلاين',
                 leadingIcon: Icons.apartment,
@@ -871,7 +897,7 @@ class BookAppointmentScreen extends StatelessWidget {
                 state: state,
                 isSelected: currentType == 'clinic_pay_at_clinic',
                 typeKey: 'clinic_pay_at_clinic',
-                fee: (doctor ?? BookingDoctor.fallback).price.toDouble(),
+                fee: (doctor ?? _emptyDoctor).price.toDouble(),
                 title: 'كشف في العيادة',
                 subtitle: 'الدفع في العيادة',
                 leadingIcon: Icons.apartment,
@@ -885,8 +911,8 @@ class BookAppointmentScreen extends StatelessWidget {
 
   Widget _buildBottomStickyBar(BuildContext context, BookingLoaded state) {
     // العيادة مقفولة: زرار التأكيد بيتقفل (نفس حالة البانر اللي فوق)
-    final clinicOpen = BookingAppointmentModel.isClinicOpen(
-        (doctor ?? BookingDoctor.fallback).id);
+    final clinicOpen =
+        BookingAppointmentModel.isClinicOpen((doctor ?? _emptyDoctor).id);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: const BoxDecoration(

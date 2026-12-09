@@ -4,10 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/appointmemt_model_demo/appointment_model.dart';
 import 'package:tabibak/features/patient/cubit/payment_cuibt_state/payment_cubit.dart';
 import 'package:tabibak/features/patient/cubit/payment_cuibt_state/payment_state.dart';
-import '../models/paymemt_sccess_model_demo/payment_demo.dart';
 import '../models/paymemt_sccess_model_demo/payment_model.dart';
-import 'aman_code_screen.dart';
 import 'paymob_webview_screen.dart';
+import 'package:tabibak/core/constants/app_colors.dart';
 
 class PaymentScreen extends StatelessWidget {
   final String selectedDate;
@@ -20,20 +19,20 @@ class PaymentScreen extends StatelessWidget {
     Key? key,
     required this.selectedDate,
     required this.selectedTime,
-    this.consultationFee = PaymentDemo.defaultConsultationFee,
+    this.consultationFee = 0.0,
     this.appointmentId,
     this.appointment,
   }) : super(key: key);
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  static const Color _primaryTeal = PaymentDemo.primaryTeal;
-  static const Color _darkTeal = PaymentDemo.darkTeal;
-  static const Color _softTealBg = PaymentDemo.softTealBg;
-  static const Color _screenBg = PaymentDemo.screenBg;
-  static const Color _mutedText = PaymentDemo.mutedText;
-  static const Color _bodyText = PaymentDemo.bodyText;
-  static const Color _errorRed = PaymentDemo.errorRed;
+  static const Color _primaryTeal = AppColors.primary;
+  static const Color _darkTeal = Color(0xFF113F42);
+  static const Color _softTealBg = Color(0xFFEAF5F5);
+  static const Color _screenBg = Color(0xFFF4F8F8);
+  static const Color _mutedText = Color(0xFF7A8B94);
+  static const Color _bodyText = Color(0xFF5A6B6B);
+  static const Color _errorRed = Color(0xFFC0392B);
 
   AppointmentModel _currentModel(PaymentInitial state) {
     return PaymentModel.buildCurrentModel(
@@ -91,10 +90,6 @@ class PaymentScreen extends StatelessWidget {
                                       ] else if (state.selectedMethod ==
                                           'wallet') ...[
                                         _buildWalletForm(),
-                                        const SizedBox(height: 16),
-                                      ] else if (state.selectedMethod ==
-                                          'aman') ...[
-                                        _buildAmanForm(),
                                         const SizedBox(height: 16),
                                       ],
                                       _buildSecurityNotice(),
@@ -525,16 +520,6 @@ class PaymentScreen extends StatelessWidget {
           iconWidget: const Text('📱', style: TextStyle(fontSize: 22)),
           isSelected: state.selectedMethod == 'wallet',
         ),
-        const SizedBox(height: 10),
-        _paymentMethodTile(
-          context: context,
-          state: state,
-          id: 'aman',
-          title: 'أمان / باي باي',
-          subtitle: 'Aman / Meeza',
-          iconWidget: const Text('🏪', style: TextStyle(fontSize: 22)),
-          isSelected: state.selectedMethod == 'aman',
-        ),
       ],
     );
   }
@@ -636,79 +621,6 @@ class PaymentScreen extends StatelessWidget {
     return const _WalletFormWidget();
   }
 
-  Widget _buildAmanForm() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _primaryTeal, width: 1.8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildPaymobFormHeader(),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: _softTealBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _primaryTeal, width: 1.5),
-            ),
-            child: RichText(
-              textAlign: TextAlign.right,
-              text: const TextSpan(
-                style: TextStyle(
-                  color: _bodyText,
-                  fontSize: 13,
-                  fontFamily: 'Cairo',
-                  height: 1.6,
-                ),
-                children: [
-                  TextSpan(text: 'اضغط "ادفع" لإنشاء '),
-                  TextSpan(
-                    text: 'كود دفع',
-                    style: TextStyle(
-                      color: _darkTeal,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  TextSpan(text: '، ثم سدد المبلغ نقداً من أقرب فرع '),
-                  TextSpan(
-                    text: 'أمان',
-                    style: TextStyle(
-                      color: _darkTeal,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  TextSpan(text: ' أو منفذ '),
-                  TextSpan(
-                    text: 'باي باي',
-                    style: TextStyle(
-                      color: _darkTeal,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  TextSpan(text: '. يمكنك أيضاً الدفع ببطاقة '),
-                  TextSpan(
-                    text: 'ميزة',
-                    style: TextStyle(
-                      color: _darkTeal,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  TextSpan(
-                      text: ' من تبويب البطاقات. الكود صالح لمدة 24 ساعة.'),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSecurityNotice() {
     return Column(
       children: [
@@ -764,7 +676,6 @@ class PaymentScreen extends StatelessWidget {
   }
 
   Widget _buildBottomStickyBar(BuildContext context, PaymentInitial state) {
-    final bool isAman = state.selectedMethod == 'aman';
     final pendingModel = _currentModel(state).withPaymentPending();
     final resolvedAppointmentId = PaymentModel.resolveAppointmentId(
       explicitId: appointmentId,
@@ -798,8 +709,8 @@ class PaymentScreen extends StatelessWidget {
                 elevation: 0,
               ),
               onPressed: () async {
-                if (isAman) {
-                  await PaymentModel.recordAmanAttempt(
+                if (_formKey.currentState!.validate()) {
+                  await PaymentModel.recordGatewayAttempt(
                     method: state.selectedMethod,
                     totalAmount: state.totalAmount,
                     pendingModel: pendingModel,
@@ -809,44 +720,26 @@ class PaymentScreen extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => AmanCodeScreen(
-                        totalAmount: state.totalAmount,
+                      builder: (context) => PaymobWebviewScreen(
+                        selectedDate: pendingModel.dateText,
+                        selectedTime: pendingModel.timeText,
+                        appointmentId: resolvedAppointmentId,
+                        appointment: pendingModel,
                       ),
                     ),
                   );
                 } else {
-                  if (_formKey.currentState!.validate()) {
-                    await PaymentModel.recordGatewayAttempt(
-                      method: state.selectedMethod,
-                      totalAmount: state.totalAmount,
-                      pendingModel: pendingModel,
-                      resolvedAppointmentId: resolvedAppointmentId,
-                    );
-                    if (!context.mounted) return;
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => PaymobWebviewScreen(
-                          selectedDate: pendingModel.dateText,
-                          selectedTime: pendingModel.timeText,
-                          appointmentId: resolvedAppointmentId,
-                          appointment: pendingModel,
-                        ),
+                  HapticFeedback.heavyImpact();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'يرجى التأكد من صحة المدخلات في الحقول المحددة',
+                        style: TextStyle(fontFamily: 'Cairo'),
                       ),
-                    );
-                  } else {
-                    HapticFeedback.heavyImpact();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'يرجى التأكد من صحة المدخلات في الحقول المحددة',
-                          style: TextStyle(fontFamily: 'Cairo'),
-                        ),
-                        backgroundColor: Colors.redAccent,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  }
+                      backgroundColor: Colors.redAccent,
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
                 }
               },
               child: Row(
@@ -855,9 +748,7 @@ class PaymentScreen extends StatelessWidget {
                   const Text('🔓', style: TextStyle(fontSize: 15)),
                   const SizedBox(width: 8),
                   Text(
-                    isAman
-                        ? 'إنشاء كود الدفع (${state.totalAmount.toInt()} ج.م)'
-                        : 'ادفع ${state.totalAmount.toInt()} ج.م الآن',
+                    'ادفع ${state.totalAmount.toInt()} ج.م الآن',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -972,7 +863,7 @@ class _CardEmbeddedFormWidgetState extends State<_CardEmbeddedFormWidget> {
           const SizedBox(height: 6),
           _ValidatedBorderTextField(
             hintText: '',
-            initialValue: PaymentDemo.sampleCardHolderName,
+            initialValue: '',
             textAlign: TextAlign.right,
             textDirection: TextDirection.ltr,
             keyboardType: TextInputType.name,
@@ -1183,7 +1074,13 @@ class _WalletFormWidget extends StatefulWidget {
 class _WalletFormWidgetState extends State<_WalletFormWidget> {
   String selectedWallet = 'vodafone';
 
-  final Map walletLabels = PaymentDemo.walletLabels;
+  // عناوين حقول المحافظ (نصوص واجهة، مش بيانات تجريبية).
+  final Map walletLabels = const {
+    'vodafone': 'رقم محفظة فودافون كاش (010)',
+    'instapay': 'عنوان أو رقم إنستا باي (IPA)',
+    'orange': 'رقم محفظة أورانج كاش (012)',
+    'etisalat': 'رقم محفظة اتصالات كاش (011)',
+  };
 
   @override
   Widget build(BuildContext context) {

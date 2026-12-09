@@ -2,7 +2,6 @@ import 'package:tabibak/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/storage/hive_service.dart';
-import 'appointment_demo.dart';
 
 enum AppointmentStatus {
   upcoming,
@@ -31,8 +30,8 @@ class AppointmentModel {
   const AppointmentModel({
     required this.id,
     required this.doctorName,
-    this.specialty = 'استشاري الباطنية والسكر',
-    this.location = 'شبين الكوم - برج الأطباء',
+    this.specialty = '',
+    this.location = '',
     this.doctorIcon = '👨‍⚕️',
     required this.dateLabel,
     required this.timeLabel,
@@ -48,9 +47,9 @@ class AppointmentModel {
 
   factory AppointmentModel.legacy({
     String id = 'apt_101',
-    String doctorName = 'د. أحمد حسام',
-    String specialty = 'استشاري الباطنية والسكر',
-    String location = 'شبين الكوم - برج الأطباء',
+    String doctorName = '',
+    String specialty = '',
+    String location = '',
     String doctorIcon = '👨‍⚕️',
     String? dateLabel,
     String? dateText,
@@ -147,9 +146,7 @@ class AppointmentModel {
     final existingRef = referenceNumber?.trim();
     final resolvedRef = (trimmedRef != null && trimmedRef.isNotEmpty)
         ? trimmedRef
-        : ((existingRef != null && existingRef.isNotEmpty)
-            ? existingRef
-            : AppointmentDemo.sampleReferenceNumber);
+        : ((existingRef != null && existingRef.isNotEmpty) ? existingRef : '');
 
     return copyWith(
       status: AppointmentStatus.upcoming,
@@ -161,51 +158,6 @@ class AppointmentModel {
     String? reference,
   }) async {
     final updated = withConfirmedPayment(reference: reference);
-    try {
-      await HiveService.saveBookingDraft(updated.toMap());
-    } catch (_) {}
-    return updated;
-  }
-
-  AppointmentModel withAmanPendingPayment({
-    String? paymentCode,
-    String? referenceNumber,
-    double? totalAmount,
-  }) {
-    final trimmedCode = paymentCode?.trim();
-    final existingCode = this.paymentCode?.trim();
-    final resolvedCode = (trimmedCode != null && trimmedCode.isNotEmpty)
-        ? trimmedCode
-        : ((existingCode != null && existingCode.isNotEmpty)
-            ? existingCode
-            : AppointmentDemo.sampleAmanPaymentCode);
-
-    final trimmedRef = referenceNumber?.trim();
-    final existingRef = this.referenceNumber?.trim();
-    final resolvedRef = (trimmedRef != null && trimmedRef.isNotEmpty)
-        ? trimmedRef
-        : ((existingRef != null && existingRef.isNotEmpty)
-            ? existingRef
-            : AppointmentDemo.sampleAmanReferenceNumber);
-
-    return copyWith(
-      status: AppointmentStatus.pendingPayment,
-      paymentCode: resolvedCode,
-      referenceNumber: resolvedRef,
-      price: totalAmount ?? price,
-    );
-  }
-
-  Future<AppointmentModel> persistPendingAmanPayment({
-    String? paymentCode,
-    String? referenceNumber,
-    double? totalAmount,
-  }) async {
-    final updated = withAmanPendingPayment(
-      paymentCode: paymentCode,
-      referenceNumber: referenceNumber,
-      totalAmount: totalAmount,
-    );
     try {
       await HiveService.saveBookingDraft(updated.toMap());
     } catch (_) {}
@@ -302,13 +254,13 @@ class AppointmentModel {
           : 'apt_101',
       doctorName: map['doctorName']?.toString().trim().isNotEmpty == true
           ? map['doctorName'].toString().trim()
-          : 'د. أحمد حسام',
+          : '',
       specialty: map['specialty']?.toString().trim().isNotEmpty == true
           ? map['specialty'].toString().trim()
-          : 'استشاري الباطنية والسكر',
+          : '',
       location: map['location']?.toString().trim().isNotEmpty == true
           ? map['location'].toString().trim()
-          : 'شبين الكوم - برج الأطباء',
+          : '',
       doctorIcon: map['doctorIcon']?.toString().trim().isNotEmpty == true
           ? map['doctorIcon'].toString().trim()
           : '👨‍⚕️',
@@ -334,17 +286,15 @@ class AppointmentModel {
     AppointmentModel base = appointment ??
         const AppointmentModel(
           id: 'apt_101',
-          doctorName: 'د. أحمد حسام',
-          specialty: 'استشاري الباطنية والسكر',
-          location: 'شبين الكوم - برج الأطباء',
+          doctorName: '',
+          specialty: '',
+          location: '',
           doctorIcon: '👨‍⚕️',
-          dateLabel: 'السبت 14 نوفمبر',
-          timeLabel: '05:00 م',
+          dateLabel: '',
+          timeLabel: '',
           visitType: 'كشف',
-          price: 250.0,
+          price: 0,
           status: AppointmentStatus.upcoming,
-          queueNumber: '12',
-          referenceNumber: AppointmentDemo.sampleReferenceNumber,
         );
 
     try {

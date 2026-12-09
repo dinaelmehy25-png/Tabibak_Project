@@ -43,16 +43,6 @@ class BookingDoctor {
         price: p.price,
       );
 
-  /// احتياطي لو الشاشة اتفتحت من غير دكتور (نفس بيانات الديمو القديمة).
-  static const BookingDoctor fallback = BookingDoctor(
-    id: '',
-    name: 'د. أحمد حسام',
-    specialty: 'استشاري أمراض القلب والأوعية الدموية',
-    location: 'مدينة نصر، القاهرة',
-    rating: 4.8,
-    price: 350,
-  );
-
   /// «د. أحمد حسام» → «أح»
   String get initials => name
       .replaceFirst('د. ', '')
