@@ -9,25 +9,38 @@ import '../../models/queue_control_model.dart';
 
 part 'manual_cash_booking_state.dart';
 
-/// مريض مسجل في الدليل التجريبي: (الاسم، الهاتف، السن، ذكر؟).
-typedef PatientRecord = (String, String, String, bool);
+/// مريض من طابور اليوم: (الاسم، الهاتف، السن، ذكر؟). الطابور هو المصدر
+/// الحقيقي الوحيد للمرضى في المشروع، وفيه الاسم بس — فالهاتف والسن ونوع
+/// المريض بيفضلوا فاضيين والمساعدة بتكتبهم بنفسها.
+typedef PatientRecord = (String, String, String, bool?);
 
 /// شاشة الحجز اليدوي (Walk-in): النوع، نوع الحضور، الأولوية، نتائج البحث
 /// وحالة «تم الحجز» كلها هنا بدل setState. الحقول النصية والفورم بيفضلوا
-/// في الشاشة لأنهم widgets. لما الـ API يتوصل، بنبدّل الدليل والأرقام
-/// التجريبية بـ Dio هنا بس.
+/// في الشاشة لأنهم widgets.
 class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
   ManualCashBookingCubit() : super(const ManualCashBookingInitial());
 
-  // مرضى تجريبيين للبحث
-  static const List<PatientRecord> patients = [
-    ('محمد إبراهيم سعيد', '1012345678', '38', true),
-    ('فاطمة أحمد علي', '1112223334', '29', false),
-    ('خالد محمود حسن', '1223344556', '54', true),
-  ];
+  /// المرضى اللي ممكن البحث فيهم: طابور الدكتور النهارده (اللي جوه، اللي جاي،
+  /// اللي مستني، اللي خلص، والغايب) من غير تكرار. مفيش دليل مرضى في المشروع،
+  /// والطابور شايل الاسم بس — فالهاتف والسن ونوع المريض بيفضلوا فاضيين.
+  static List<PatientRecord> _patientsOf(QueueControlModel? q) {
+    if (q == null) return const [];
+    final seen = <String>{};
+    final out = <PatientRecord>[];
+    for (final e in [
+      if (q.current != null) q.current!,
+      if (q.next != null) q.next!,
+      ...q.waiting,
+      ...q.done,
+      ...q.absent,
+    ]) {
+      final name = e.patientName.trim();
+      if (name.isEmpty || !seen.add(name)) continue;
+      out.add((name, '', '', null));
+    }
+    return out;
+  }
 
-  // سعر الكشف حسب النوع: 0 كشف جديد، 1 إعادة، 2 تحاليل (نفس أرقام البيانات التجريبية)
-  static const List<int> _fees = [350, 150, 150];
   static const List<String> _visitTypes = ['كشف جديد', 'إعادة / استشارة', 'تحاليل'];
 
   static const int _avgMinutes = 15; // متوسط مدة الكشف
@@ -67,8 +80,9 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
     final time = _fmtTime(
         DateTime.now().add(Duration(minutes: _avgMinutes * (ahead + 1))));
     final q = _query.trim();
+    final all = _patientsOf(queue);
     final results = q.length >= 2
-        ? patients.where((p) => p.$1.contains(q) || p.$2.contains(q)).toList()
+        ? all.where((p) => p.$1.contains(q)).toList()
         : <PatientRecord>[];
     emit(ManualCashBookingReady(
       male: _male,
@@ -88,17 +102,21 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
     _refresh();
   }
 
-  /// ملء البيانات من مريض مسجل (الحقول النصية بتتملي من الشاشة).
+  /// ملء البيانات من مريض في طابور اليوم (الحقول النصية بتتملي من الشاشة).
   /// بيرجّع رسالة تتعرض للمستخدم.
   String fillFrom(PatientRecord p) {
-    _male = p.$4;
+    if (p.$4 != null) _male = p.$4!;
     _query = '';
     _refresh();
     return 'تم ملء بيانات ${p.$1}';
   }
 
-  /// آخر مريض اتسجل (زرار «استرجاع آخر بيانات مريض»).
-  PatientRecord get lastPatient => patients.first;
+  /// آخر مريض في طابور النهارده (زرار «استرجاع آخر بيانات مريض»).
+  /// null يعني مفيش حد في الطابور، والزرار بيتقفل.
+  PatientRecord? get lastPatient {
+    final all = _patientsOf(QueueControlModel.load(doctorKey: _doctorKey));
+    return all.isEmpty ? null : all.first;
+  }
 
   void selectGender(bool male) {
     _male = male;
@@ -132,9 +150,42 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
     return fallback;
   }
 
+  /// سعر الزيارة الحقيقي من بروفايل الدكتور اللي جوه دوكيومنت الدكتور المنشور:
+  /// كشف جديد = سعر الكشف، إعادة/استشارة = سعر الإعادة، تحاليل = مفيش مصدر
+  /// فبترجع 0. مفيش سعر افتراضي — لو الدكتور ماسجّلش سعره بترجع 0.
+  static int _feeFor(int type) {
+    if (type == 2) return 0; // التحاليل مش موجودة في بروفايل الدكتور
+    final docId = HiveService.assistantDoctorId?.trim() ?? '';
+    if (docId.isEmpty) return 0;
+    final key = ClinicSyncService.queueDoctorKey(docId);
+    for (final d in PublishedDoctorsModel.docs()) {
+      if (ClinicSyncService.queueDoctorKey(d['id']?.toString()) == key) {
+        final profile = d['profile'];
+        if (profile is Map) {
+          final field = type == 0 ? 'consultationFee' : 'followUpFee';
+          final v = (profile[field] as num?)?.toInt() ?? 0;
+          if (v > 0) return v;
+        }
+        // احتياطي: السعر المنشور العلني (نفس سعر الكشف)
+        if (type == 0) return (d['price'] as num?)?.toInt() ?? 0;
+        return 0;
+      }
+    }
+    return 0;
+  }
+
+  /// السعر المقترح للنوع المختار دلوقتي (بيتعرض في خانة السعر بالشاشة).
+  /// 0 = مفيش سعر معروف، فالخانة بتفضل فاضية والمساعدة بتكتبه بنفسها.
+  int get suggestedFee => _feeFor(_type);
+
+  /// سعر نوع معيّن من بروفايل الدكتور (بيتعرض تحت اسم النوع في الشاشة).
+  /// 0 = مفيش سعر معروف، والشاشة مش بتعرض رقم للنوع ده.
+  int feeForType(int type) => _feeFor(type);
+
   /// تأكيد الحجز (الشاشة بتتأكد من صحة الحقول الأول) ← شاشة «تم الحجز».
+  /// [fee] هو اللي في خانة السعر بالشاشة — بيتسجل زي ما هو من غير أي تبديل.
   /// بيرجّع رسالة خطأ لو الحجز مرفوض (عيادة مقفولة / السعة خلصت / مريض مكرر)، وإلا null.
-  Future<String?> confirm(String name) async {
+  Future<String?> confirm(String name, int fee) async {
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q != null) {
       if (!q.clinicOpen) return 'العيادة مغلقة، افتحها الأول';
@@ -149,7 +200,7 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
         state: TicketState.waiting,
         payment: PaymentKind.cash,
         visitType: _visitTypes[_type],
-        fee: _fees[_type],
+        fee: fee,
       );
       await q.enqueue(entry, urgent: _urgent).save();
     } else {

@@ -1,4 +1,4 @@
- import 'package:flutter/material.dart';
+  import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -29,10 +29,13 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _age = TextEditingController();
+  final _fee = TextEditingController(); // سعر الزيارة اللي بيتسجل
+  bool _feeTyped = false; // المساعدة كتبت في خانة السعر بنفسها؟
+  bool _feeSeeded = false; // اتعبّت الخانة أول مرة؟
 
   @override
   void dispose() {
-    for (final c in [_search, _name, _phone, _age]) {
+    for (final c in [_search, _name, _phone, _age, _fee]) {
       c.dispose();
     }
     super.dispose();
@@ -47,10 +50,25 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
     AppToast.show(context, cubit.fillFrom(p));
   }
 
+  // تعبئة خانة السعر من مصدر النوع المختار (بروفايل الدكتور المنشور).
+  // 0 = مفيش سعر معروف، فالخانة بتفضل فاضية والمساعدة تكتبه بنفسها.
+  void _prefillFee(ManualCashBookingCubit cubit) {
+    final v = cubit.suggestedFee;
+    _fee.text = v > 0 ? '$v' : '';
+    _feeTyped = false;
+  }
+
+  // تغيير نوع الحضور: بيعيد تعبئة السعر من نوعه الجديد، إلا لو المساعدة كتبت
+  // في الخانة بنفسها — ساعتها رقمها هو اللي بيفضل زي ما هو.
+  void _selectType(ManualCashBookingCubit cubit, int type) {
+    cubit.selectType(type);
+    if (!_feeTyped) _prefillFee(cubit);
+  }
+
   // مسح الحقول والفورم (الأعلام بترجع لأولها من الـ cubit)
   void _clearForm() {
     _form.currentState?.reset();
-    for (final c in [_search, _name, _phone, _age]) {
+    for (final c in [_search, _name, _phone, _age, _fee]) {
       c.clear();
     }
   }
@@ -58,7 +76,8 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
   // تأكيد الحجز: لو البيانات سليمة بيظهر "تم الحجز"
   Future<void> _confirm(ManualCashBookingCubit cubit) async {
     if (_form.currentState!.validate()) {
-      final error = await cubit.confirm(_name.text.trim());
+      final error = await cubit.confirm(
+          _name.text.trim(), int.parse(_fee.text.trim()));
       if (error != null && mounted) AppToast.show(context, error);
     } else {
       AppToast.show(context, 'يرجى تصحيح الحقول المظللة');
@@ -86,6 +105,15 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
 
   Widget _bookingForm(BuildContext context, ManualCashBookingReady s) {
     final cubit = context.read<ManualCashBookingCubit>();
+
+    // أول ما الفورم يظهر: خانة السعر بتتعبى من بروفايل الدكتور للنوع الافتراضي.
+    // بعد أول frame، عشان مفيش كتابة في الـ controller أثناء البناء.
+    if (!_feeSeeded) {
+      _feeSeeded = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _prefillFee(cubit);
+      });
+    }
 
     // عنوان قسم بشريط جانبي (بيتكرر مرتين)
     Widget sectionTitle(String text) => Padding(
@@ -116,7 +144,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
           children: [
             // ═══════════ 1) البحث عن مريض ═══════════
             CustomTextField(
-              label: 'ابحث برقم الهاتف أو اسم المريض',
+              label: 'ابحث باسم المريض',
               prefixIcon: Icons.search,
               controller: _search,
               onChanged: cubit.searchChanged,
@@ -142,8 +170,9 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                             child: Text(p.$1,
                                 style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
                           ),
-                          Text('+20 ${p.$2}',
-                              textDirection: TextDirection.ltr, style: AppTextStyles.caption),
+                          if (p.$2.isNotEmpty)
+                            Text('+20 ${p.$2}',
+                                textDirection: TextDirection.ltr, style: AppTextStyles.caption),
                         ]),
                       ),
                     ),
@@ -153,7 +182,9 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
-                onPressed: () => _fill(cubit, cubit.lastPatient),
+                onPressed: cubit.lastPatient == null
+                    ? null
+                    : () => _fill(cubit, cubit.lastPatient!),
                 child: Text('🔍 استرجاع آخر بيانات مريض',
                     style: AppTextStyles.bodySecondary.copyWith(
                         color: AppColors.primary, fontWeight: FontWeight.w700)),
@@ -273,27 +304,42 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 // نوع الحضور
                 Text('نوع الحضور', style: labelStyle),
                 const SizedBox(height: 6),
-                // (الاسم، السعر)
+                // (الاسم) — سعر النوع بيتعرض تحته من بروفايل الدكتور،
+                // والتحاليل بدون سعر لأن المساعدة بيكتبه
                 for (final (i, t) in const [
-                  ('🆕 كشف جديد', '(350 ج.م)'),
-                  ('🔄 إعادة / استشارة', '(150 ج.م)'),
-                  ('🧪 عرض تحاليل / أشعة', '(بدون رسوم)'),
+                  '🆕 كشف جديد',
+                  '🔄 إعادة / استشارة',
+                  '🧪 عرض تحاليل / أشعة',
                 ].indexed)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: SectionCard(
-                      onTap: () => cubit.selectType(i),
+                      onTap: () => _selectType(cubit, i),
                       selected: s.type == i,
                       borderColor: s.type == i ? null : AppColors.fieldBorder,
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       child: Row(children: [
                         Expanded(
-                          child: Text('${t.$1} ${t.$2}',
-                              style: AppTextStyles.body.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: s.type == i
-                                      ? AppColors.primary
-                                      : AppColors.textPrimary)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(t,
+                                  style: AppTextStyles.body.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: s.type == i
+                                          ? AppColors.primary
+                                          : AppColors.textPrimary)),
+                              // سعر النوع من بروفايل الدكتور. تحاليل ملهاش سعر
+                              // (المساعدة بيكتبه)، ولو مفيش بروفايل منشور أو
+                              // الدكتور ماسجّلش سعره مفيش رقم خالص — مفيش بديل.
+                              if (cubit.feeForType(i) > 0)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text('${cubit.feeForType(i)} ج.م',
+                                      style: AppTextStyles.caption),
+                                ),
+                            ],
+                          ),
                         ),
                         Container(
                           width: 20,
@@ -313,6 +359,23 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                       ]),
                     ),
                   ),
+                const SizedBox(height: 8),
+
+                // سعر الزيارة: بيتعبى تلقائيًا من بروفايل الدكتور حسب النوع،
+                // والمساعدة تقدر تعدّله — واللي في الخانة هو اللي بيتسجل.
+                CustomTextField(
+                  label: 'سعر الزيارة (ج.م)',
+                  hint: 'أدخل سعر الزيارة',
+                  controller: _fee,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (_) => _feeTyped = true,
+                  validator: (v) {
+                    final n = int.tryParse((v ?? '').trim());
+                    return n == null || n <= 0 ? 'أدخل سعر الزيارة' : null;
+                  },
+                ),
               ]),
             ),
 
@@ -389,6 +452,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 onPressed: () {
                   _clearForm();
                   cubit.reset();
+                  _prefillFee(cubit);
                   AppToast.show(context, 'تم إعادة التعيين');
                 },
               ),
@@ -443,8 +507,10 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 label: '➕ حجز مريض آخر',
                 height: 48,
                 onPressed: () {
+                  final cubit = context.read<ManualCashBookingCubit>();
                   _clearForm();
-                  context.read<ManualCashBookingCubit>().reset();
+                  cubit.reset();
+                  _prefillFee(cubit);
                 },
               ),
               const SizedBox(height: 8),
