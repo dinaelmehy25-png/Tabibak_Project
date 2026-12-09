@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/localization/locale_cubit.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -752,6 +753,7 @@ class _LanguageSwitchTile extends StatelessWidget {
     return BlocBuilder<EditDoctorProfileCubit, EditDoctorProfileState>(
       buildWhen: (a, b) => a.isArabic != b.isArabic,
       builder: (context, state) {
+        final isArabic = context.watch<LocaleCubit>().isArabic;
         return SectionCard(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           borderColor: AppColors.divider,
@@ -767,16 +769,18 @@ class _LanguageSwitchTile extends StatelessWidget {
                 ),
               ),
               Text(
-                state.isArabic ? 'العربية' : 'English',
+                isArabic ? 'العربية' : 'English',
                 style: AppTextStyles.caption
                     .copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(width: 4),
               Switch.adaptive(
-                value: state.isArabic,
+                value: isArabic,
                 activeColor: AppColors.primary,
-                onChanged: (v) =>
-                    context.read<EditDoctorProfileCubit>().setLanguage(v),
+                onChanged: (v) {
+                  context.read<LocaleCubit>().setLanguage(v ? 'ar' : 'en');
+                  context.read<EditDoctorProfileCubit>().setLanguage(v);
+                },
               ),
             ],
           ),

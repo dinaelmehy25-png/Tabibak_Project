@@ -5,5 +5,182 @@
   "next": "التالي",
   "retry": "إعادة المحاولة",
   "emptyTitle": "لا توجد بيانات",
-  "errorTitle": "حدث خطأ ما"
+  "errorTitle": "حدث خطأ ما",
+  "authSuspended": "تم إيقاف حسابك من الإدارة.",
+  "authRejected": "تم رفض طلب انضمامك.",
+  "authReasonLine": "{head}\nالسبب: {reason}",
+  "@authReasonLine": {
+    "placeholders": {
+      "head": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "errUserNotFound": "لا يوجد حساب بهذا البريد الإلكتروني",
+  "errWrongCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+  "errEmailInUse": "هذا البريد الإلكتروني مسجل بالفعل",
+  "errDifferentCredential": "هذا البريد مسجل بطريقة دخول أخرى",
+  "errWeakPassword": "كلمة المرور ضعيفة",
+  "errInvalidEmail": "البريد الإلكتروني غير صحيح",
+  "errUserDisabled": "تم إيقاف هذا الحساب",
+  "errOperationNotAllowed": "طريقة الدخول هذه غير مفعّلة حالياً",
+  "errNoInternet": "لا يوجد اتصال بالإنترنت",
+  "errTooManyRequests": "تم إجراء محاولات عديدة، يُرجى الانتظار قليلًا",
+  "errGeneric": "حدث خطأ، يُرجى المحاولة مرة أخرى",
+  "errLoginFailed": "تعذر تسجيل الدخول",
+  "errRegistrationIncomplete": "تسجيل هذا الحساب لم يكتمل. تواصل مع فريق التطبيق لمراجعة الحساب.",
+  "errNoAccountForEmail": "لا يوجد حساب مسجل بهذا البريد. يُرجى إنشاء حساب جديد أولاً",
+  "errPendingReview": "لا يزال حسابك قيد المراجعة من الإدارة.",
+  "errGoogleLogin": "حدث خطأ أثناء تسجيل الدخول بجوجل، حاول مرة أخرى",
+  "errFacebookLoginFailed": "تعذر تسجيل الدخول بفيسبوك، حاول مرة أخرى",
+  "errNoAccountForSocial": "لا يوجد حساب مسجل بهذا الحساب. يُرجى إنشاء حساب جديد أولاً",
+  "errFacebookLogin": "حدث خطأ أثناء تسجيل الدخول بفيسبوك، حاول مرة أخرى",
+  "errCreateAccount": "تعذر إنشاء الحساب",
+  "errUploadSyndicateCard": "يُرجى رفع بطاقة النقابة",
+  "errInviteLinkOrEmailUsed": "تعذر ربط حسابك بالدعوة، أو البريد الإلكتروني مستخدم بحساب آخر",
+  "errEmailUsedByOther": "هذا البريد الإلكتروني مستخدم بحساب آخر",
+  "errRegister": "حدث خطأ أثناء التسجيل، يُرجى المحاولة مرة أخرى",
+  "errAccountExistsLogin": "هذا الحساب مسجل بالفعل. يُرجى تسجيل الدخول",
+  "errGoogleConnect": "حدث خطأ أثناء الاتصال بحساب Google",
+  "errFacebookConnect": "حدث خطأ أثناء الاتصال بحساب فيسبوك",
+  "errGoogleSessionExpired": "انتهت جلسة Google، يُرجى المحاولة مرة أخرى",
+  "errRegisterSessionExpired": "انتهت جلسة التسجيل، يُرجى البدء من جديد",
+  "errAccountExists": "هذا الحساب مسجل بالفعل",
+  "errCompleteRegistration": "حدث خطأ أثناء إكمال التسجيل، يُرجى المحاولة مرة أخرى",
+  "errCreatedButFailedSocial": "تم إنشاء الحساب لكن حدث خطأ بعد الحفظ. جرّب تسجيل الدخول بنفس طريقة الدخول.",
+  "errCreatedButFailedEmail": "تم إنشاء الحساب لكن حدث خطأ بعد الحفظ. جرّب تسجيل الدخول بنفس البريد الإلكتروني.",
+  "errCleanupFailed": "{baseMessage}\nتعذر إلغاء التسجيل الناقص تلقائيًا. تواصل مع فريق التطبيق لمراجعة الحساب.",
+  "@errCleanupFailed": {
+    "placeholders": {
+      "baseMessage": {
+        "type": "String"
+      }
+    }
+  },
+  "errNotInvited": "الإيميل ده مش مدعو من دكتور. اطلب من الدكتور يبعتلك دعوة على نفس الإيميل الأول.",
+  "errLogoutFailed": "تعذر تسجيل الخروج. تأكد من الاتصال وحاول مرة أخرى.",
+  "errLogoutLocalWipeFailed": "تم تسجيل الخروج لكن تعذر مسح بيانات الجلسة من الجهاز.",
+  "pickAccountTypeFirst": "يُرجى اختيار نوع الحساب أولًا",
+  "accountTypeTitle": "كيف ستستخدم طبيبك؟",
+  "accountTypeSubtitle": "اختر نوع حسابك للبدء.",
+  "rolePatient": "مريض",
+  "rolePatientDesc": "أدِر سجلّك الصحي، واحجز المواعيد، وتواصل مع فريقك الطبي.",
+  "roleDoctor": "طبيب",
+  "roleDoctorDesc": "اطّلع على ملفات المرضى، وأدِر المواعيد، ونسّق الرعاية داخل الشبكة.",
+  "roleAssistant": "مساعد",
+  "roleAssistantDesc": "أدِر قائمة انتظار العيادة، واستقبل الحجوزات المباشرة، ونظّم جدول الطبيب اليومي.",
+  "linkResent": "تم إرسال الرابط مرة أخرى",
+  "checkEmailTitle": "تحقق من بريدك الإلكتروني",
+  "checkEmailSentTo": "أرسلنا رابط إعادة تعيين كلمة المرور إلى\n{email}",
+  "@checkEmailSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "checkEmailInstructions": "افتح الرابط، وأدخل كلمة المرور الجديدة، ثم عد وسجّل الدخول.\nوتحقق أيضًا من مجلد الرسائل غير المرغوب فيها.",
+  "resendLink": "إعادة إرسال الرابط",
+  "resendAfter": "إعادة الإرسال بعد {seconds} ث",
+  "@resendAfter": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "backToLogin": "العودة إلى تسجيل الدخول",
+  "forgotPassword": "نسيت كلمة المرور؟",
+  "forgotPasswordDesc": "لا داعي للقلق. أدخل البريد الإلكتروني المرتبط بحسابك وسنرسل إليك رابطًا لإعادة تعيين كلمة المرور.",
+  "email": "البريد الإلكتروني",
+  "emailHint": "أدخل البريد الإلكتروني",
+  "sendLink": "إرسال الرابط",
+  "rememberedPassword": "تذكرت كلمة المرور؟ ",
+  "rememberMeRequired": "لازم تعلّم على «تذكرني» الأول عشان تقدر تدخل",
+  "password": "كلمة المرور",
+  "passwordHint": "أدخل كلمة المرور",
+  "accountUnderReview": "لا يزال حسابك قيد المراجعة",
+  "orContinueWith": "أو تابع باستخدام",
+  "noAccount": "ليس لديك حساب؟",
+  "createAccount": "إنشاء حساب",
+  "rememberMe": "تذكرني",
+  "requestSentTitle": "تم إرسال طلبك",
+  "requestSentBody": "سنراجع بياناتك وبطاقة النقابة، وسيُفعَّل حسابك خلال 24 ساعة.",
+  "ok": "حسنًا",
+  "username": "اسم المستخدم",
+  "usernameHint": "أدخل الاسم",
+  "age": "العمر",
+  "ageHint": "أدخل العمر",
+  "ageInvalid": "أدخل عمرًا صحيحًا",
+  "gender": "النوع",
+  "genderHint": "اختر النوع",
+  "genderRequired": "يرجى اختيار النوع",
+  "confirmPassword": "تأكيد كلمة المرور",
+  "confirmPasswordHint": "أعد إدخال كلمة المرور",
+  "passwordsMismatch": "كلمتا المرور غير متطابقتين",
+  "assistantInviteOnly": "التسجيل كمساعد بالدعوة فقط: استخدم نفس البريد الإلكتروني الذي أرسل له الطبيب الدعوة.",
+  "haveAccount": "لديك حساب بالفعل؟",
+  "professionalInfo": "البيانات المهنية",
+  "specialty": "التخصص",
+  "specialtyHint": "اختر التخصص",
+  "specialtyRequired": "يرجى اختيار التخصص",
+  "degree": "الدرجة العلمية",
+  "degreeHint": "اختر الدرجة العلمية",
+  "degreeRequired": "يرجى اختيار الدرجة العلمية",
+  "licenseNumber": "رقم ترخيص النقابة",
+  "licenseNumberHint": "مثال: 129845",
+  "experienceYears": "سنوات الخبرة",
+  "experienceYearsHint": "أدخل عدد السنوات",
+  "doctorReviewNote": "تُراجع حسابات الأطباء قبل التفعيل. نتحقق من رقم الترخيص وبطاقة النقابة، وعادةً يستغرق ذلك 24 ساعة.",
+  "syndicateCard": "بطاقة النقابة",
+  "noFileSelected": "لم يتم اختيار ملف (صورة أو PDF، بحد أقصى 5 ميجابايت)",
+  "upload": "رفع",
+  "syndicateCardRequired": "يرجى رفع بطاقة النقابة",
+  "iAgreeTo": "أوافق على ",
+  "termsAndConditions": "الشروط والأحكام",
+  "termsRequired": "يرجى الموافقة على الشروط والأحكام",
+  "sessionCheckFailed": "تعذر التحقق من الجلسة حاليًا",
+  "terms1Title": "1. تسجيل الحساب",
+  "terms1Body": "يجب تقديم معلومات دقيقة وكاملة عند إنشاء الحساب. ويتحمل المستخدم مسؤولية الحفاظ على سرية بيانات حسابه.",
+  "terms2Title": "2. مسؤوليات المستخدم",
+  "terms2Body": "يجب استخدام طبيبك بمسؤولية، ويُحظر تقديم معلومات غير صحيحة أو إساءة استخدام التطبيق.",
+  "terms3Title": "3. إخلاء المسؤولية الطبية",
+  "terms3Body": "صُمم طبيبك لتسهيل التواصل بين المرضى والعاملين في المجال الصحي. وهو ليس بديلًا عن خدمات الطوارئ الطبية ولا عن الرأي الطبي المتخصص.",
+  "terms4Title": "4. مسؤوليات الطبيب",
+  "terms4Body": "يجب على الأطباء تقديم بيانات مهنية دقيقة ووثائق اعتماد سارية. وقد تتطلب حسابات الأطباء التحقق منها قبل التفعيل.",
+  "terms5Title": "5. الموافقة على الحساب",
+  "terms5Body": "قد تتطلب بعض الحسابات مراجعة إدارية قبل إتاحة جميع ميزات التطبيق.",
+  "terms6Title": "6. تعليق الحساب",
+  "terms6Body": "يحتفظ طبيبك بالحق في تقييد أو تعليق الحسابات المخالفة لهذه الشروط.",
+  "terms7Title": "7. تعديل الشروط",
+  "terms7Body": "قد نحدّث هذه الشروط عند الحاجة. ويُعد استمرار استخدام التطبيق موافقة على الشروط المحدّثة.",
+  "termsReadCarefully": "يرجى القراءة بعناية",
+  "termsIntro": "توضح الشروط التالية قواعد استخدام طبيبك.",
+  "termsGuide": "دليلك لاستخدام طبيبك بأمان ومسؤولية.",
+  "termsWelcome": "مرحبًا بك في طبيبك! بإنشاء حساب أو باستخدام التطبيق، فإنك توافق على الالتزام بهذه الشروط والأحكام.",
+  "termsAcknowledge": "باستخدامك طبيبك، فإنك تقر بأنك قرأت هذه الشروط والأحكام ووافقت عليها.",
+  "backToSignup": "العودة إلى إنشاء الحساب",
+  "errLocalWipeRetry": "تعذر مسح بيانات الجلسة من الجهاز، حاول مرة أخرى.",
+  "errSignOutRetry": "تعذر تسجيل الخروج من الحساب، حاول مرة أخرى.",
+  "fieldRequired": "هذا الحقل مطلوب",
+  "passwordMinLength": "كلمة المرور {min} أحرف على الأقل",
+  "@passwordMinLength": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "invalidPhone10": "رقم غير صحيح (10 أرقام تبدأ بـ 1)",
+  "nationalId14": "الرقم القومي 14 رقماً",
+  "enterFullName": "أدخل الاسم الأول والأخير على الأقل",
+  "enterValidAge": "أدخل سناً صحيحاً",
+  "enterCode6": "أدخل الرمز المكوّن من 6 أرقام",
+  "enterValidPrice": "أدخل سعراً صحيحاً",
+  "enterValidNumber": "أدخل رقمًا صحيحًا",
+  "enterLicense": "من فضلك أدخل رقم الترخيص",
+  "enterValidLicense": "أدخل رقم ترخيص صحيح"
 }

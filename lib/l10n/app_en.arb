@@ -5,5 +5,182 @@
   "next": "Next",
   "retry": "Retry",
   "emptyTitle": "Nothing here yet",
-  "errorTitle": "Something went wrong"
+  "errorTitle": "Something went wrong",
+  "authSuspended": "Your account has been suspended by the administration.",
+  "authRejected": "Your join request was rejected.",
+  "authReasonLine": "{head}\nReason: {reason}",
+  "@authReasonLine": {
+    "placeholders": {
+      "head": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "errUserNotFound": "No account exists with this email",
+  "errWrongCredentials": "Incorrect email or password",
+  "errEmailInUse": "This email is already registered",
+  "errDifferentCredential": "This email is registered with a different sign-in method",
+  "errWeakPassword": "The password is too weak",
+  "errInvalidEmail": "The email address is not valid",
+  "errUserDisabled": "This account has been disabled",
+  "errOperationNotAllowed": "This sign-in method is not enabled right now",
+  "errNoInternet": "No internet connection",
+  "errTooManyRequests": "Too many attempts, please wait a moment",
+  "errGeneric": "Something went wrong, please try again",
+  "errLoginFailed": "Could not sign in",
+  "errRegistrationIncomplete": "This account's registration was not completed. Contact the app team to review the account.",
+  "errNoAccountForEmail": "No account is registered with this email. Please create a new account first.",
+  "errPendingReview": "Your account is still under review by the administration.",
+  "errGoogleLogin": "An error occurred while signing in with Google, please try again",
+  "errFacebookLoginFailed": "Could not sign in with Facebook, please try again",
+  "errNoAccountForSocial": "No account is registered with this account. Please create a new account first.",
+  "errFacebookLogin": "An error occurred while signing in with Facebook, please try again",
+  "errCreateAccount": "Could not create the account",
+  "errUploadSyndicateCard": "Please upload the syndicate card",
+  "errInviteLinkOrEmailUsed": "Could not link your account to the invitation, or the email is used by another account",
+  "errEmailUsedByOther": "This email is used by another account",
+  "errRegister": "An error occurred while registering, please try again",
+  "errAccountExistsLogin": "This account is already registered. Please sign in.",
+  "errGoogleConnect": "An error occurred while connecting to your Google account",
+  "errFacebookConnect": "An error occurred while connecting to your Facebook account",
+  "errGoogleSessionExpired": "Your Google session expired, please try again",
+  "errRegisterSessionExpired": "The registration session expired, please start again",
+  "errAccountExists": "This account is already registered",
+  "errCompleteRegistration": "An error occurred while completing registration, please try again",
+  "errCreatedButFailedSocial": "The account was created but an error occurred after saving. Try signing in with the same sign-in method.",
+  "errCreatedButFailedEmail": "The account was created but an error occurred after saving. Try signing in with the same email.",
+  "errCleanupFailed": "{baseMessage}\nCould not cancel the incomplete registration automatically. Contact the app team to review the account.",
+  "@errCleanupFailed": {
+    "placeholders": {
+      "baseMessage": {
+        "type": "String"
+      }
+    }
+  },
+  "errNotInvited": "This email was not invited by a doctor. Ask the doctor to send an invitation to this same email first.",
+  "errLogoutFailed": "Could not sign out. Check your connection and try again.",
+  "errLogoutLocalWipeFailed": "You were signed out but the session data could not be cleared from the device.",
+  "pickAccountTypeFirst": "Please choose an account type first",
+  "accountTypeTitle": "How will you use Tabibak?",
+  "accountTypeSubtitle": "Choose your account type to get started.",
+  "rolePatient": "Patient",
+  "rolePatientDesc": "Manage your health record, book appointments, and stay in touch with your medical team.",
+  "roleDoctor": "Doctor",
+  "roleDoctorDesc": "View patient files, manage appointments, and coordinate care within the network.",
+  "roleAssistant": "Assistant",
+  "roleAssistantDesc": "Manage the clinic queue, take walk-in bookings, and organize the doctor's daily schedule.",
+  "linkResent": "The link was sent again",
+  "checkEmailTitle": "Check your email",
+  "checkEmailSentTo": "We sent a password reset link to\n{email}",
+  "@checkEmailSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "checkEmailInstructions": "Open the link, enter your new password, then come back and sign in.\nAlso check your spam folder.",
+  "resendLink": "Resend link",
+  "resendAfter": "Resend in {seconds}s",
+  "@resendAfter": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "backToLogin": "Back to login",
+  "forgotPassword": "Forgot password?",
+  "forgotPasswordDesc": "No worries. Enter the email linked to your account and we will send you a link to reset your password.",
+  "email": "Email",
+  "emailHint": "Enter your email",
+  "sendLink": "Send link",
+  "rememberedPassword": "Remembered your password? ",
+  "rememberMeRequired": "Please check \"Remember me\" first to sign in",
+  "password": "Password",
+  "passwordHint": "Enter your password",
+  "accountUnderReview": "Your account is still under review",
+  "orContinueWith": "Or continue with",
+  "noAccount": "Don't have an account?",
+  "createAccount": "Create account",
+  "rememberMe": "Remember me",
+  "requestSentTitle": "Your request was sent",
+  "requestSentBody": "We will review your details and syndicate card, and your account will be activated within 24 hours.",
+  "ok": "OK",
+  "username": "Username",
+  "usernameHint": "Enter your name",
+  "age": "Age",
+  "ageHint": "Enter your age",
+  "ageInvalid": "Enter a valid age",
+  "gender": "Gender",
+  "genderHint": "Select gender",
+  "genderRequired": "Please select a gender",
+  "confirmPassword": "Confirm password",
+  "confirmPasswordHint": "Re-enter your password",
+  "passwordsMismatch": "Passwords do not match",
+  "assistantInviteOnly": "Assistants can only register by invitation: use the same email the doctor sent the invitation to.",
+  "haveAccount": "Already have an account?",
+  "professionalInfo": "Professional information",
+  "specialty": "Specialty",
+  "specialtyHint": "Select specialty",
+  "specialtyRequired": "Please select a specialty",
+  "degree": "Academic degree",
+  "degreeHint": "Select academic degree",
+  "degreeRequired": "Please select an academic degree",
+  "licenseNumber": "Syndicate license number",
+  "licenseNumberHint": "Example: 129845",
+  "experienceYears": "Years of experience",
+  "experienceYearsHint": "Enter number of years",
+  "doctorReviewNote": "Doctor accounts are reviewed before activation. We verify the license number and syndicate card, which usually takes 24 hours.",
+  "syndicateCard": "Syndicate card",
+  "noFileSelected": "No file selected (image or PDF, 5 MB max)",
+  "upload": "Upload",
+  "syndicateCardRequired": "Please upload the syndicate card",
+  "iAgreeTo": "I agree to ",
+  "termsAndConditions": "Terms and conditions",
+  "termsRequired": "Please agree to the terms and conditions",
+  "sessionCheckFailed": "Could not verify the session right now",
+  "terms1Title": "1. Account registration",
+  "terms1Body": "Accurate and complete information must be provided when creating an account. The user is responsible for keeping their account data confidential.",
+  "terms2Title": "2. User responsibilities",
+  "terms2Body": "Tabibak must be used responsibly. Providing false information or misusing the app is prohibited.",
+  "terms3Title": "3. Medical disclaimer",
+  "terms3Body": "Tabibak is designed to make communication between patients and healthcare workers easier. It is not a substitute for emergency medical services or specialist medical advice.",
+  "terms4Title": "4. Doctor responsibilities",
+  "terms4Body": "Doctors must provide accurate professional information and valid credentials. Doctor accounts may require verification before activation.",
+  "terms5Title": "5. Account approval",
+  "terms5Body": "Some accounts may require administrative review before all app features become available.",
+  "terms6Title": "6. Account suspension",
+  "terms6Body": "Tabibak reserves the right to restrict or suspend accounts that violate these terms.",
+  "terms7Title": "7. Changes to the terms",
+  "terms7Body": "We may update these terms when needed. Continued use of the app counts as acceptance of the updated terms.",
+  "termsReadCarefully": "Please read carefully",
+  "termsIntro": "The following terms explain the rules for using Tabibak.",
+  "termsGuide": "Your guide to using Tabibak safely and responsibly.",
+  "termsWelcome": "Welcome to Tabibak! By creating an account or using the app, you agree to be bound by these terms and conditions.",
+  "termsAcknowledge": "By using Tabibak, you acknowledge that you have read and agreed to these terms and conditions.",
+  "backToSignup": "Back to sign up",
+  "errLocalWipeRetry": "Could not clear the session data from the device, please try again.",
+  "errSignOutRetry": "Could not sign out of the account, please try again.",
+  "fieldRequired": "This field is required",
+  "passwordMinLength": "Password must be at least {min} characters",
+  "@passwordMinLength": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "invalidPhone10": "Invalid number (10 digits starting with 1)",
+  "nationalId14": "The national ID must be 14 digits",
+  "enterFullName": "Enter at least first and last name",
+  "enterValidAge": "Enter a valid age",
+  "enterCode6": "Enter the 6-digit code",
+  "enterValidPrice": "Enter a valid price",
+  "enterValidNumber": "Enter a valid number",
+  "enterLicense": "Please enter the license number",
+  "enterValidLicense": "Enter a valid license number"
 }
