@@ -1,4 +1,4 @@
- import 'package:equatable/equatable.dart';
+  import 'package:equatable/equatable.dart';
 
 import '../../../core/models/queue_ticket_model.dart';
 import '../../../core/services/clinic_sync_service.dart';
@@ -476,52 +476,6 @@ class QueueControlModel extends Equatable {
 
   // تاريخ النهارده «2026-11-26»
   static String _today() => DateTime.now().toIso8601String().substring(0, 10);
-
-  /// بيانات تجريبية لحد ما الـ backend يتوصل.
-  factory QueueControlModel.sample() => QueueControlModel(
-        clinicOpen: true,
-        capacity: 20,
-        smartWaitlist: 3,
-        current: QueueEntryModel(
-          number: 10, patientName: 'محمود عبد العزيز', state: TicketState.inside,
-          payment: PaymentKind.online, fee: 350,
-          startedAt: DateTime.now().subtract(const Duration(minutes: 10)),
-        ),
-        next: const QueueEntryModel(
-          number: 11, patientName: 'أحمد السيد علي', state: TicketState.next,
-          payment: PaymentKind.cash, fee: 350,
-        ),
-        waiting: const [
-          QueueEntryModel(number: 12, patientName: 'منى محمود', state: TicketState.waiting,
-              payment: PaymentKind.online, fee: 350),
-          QueueEntryModel(number: 13, patientName: 'هاني فتحي', state: TicketState.waiting,
-              payment: PaymentKind.cash, fee: 350),
-          QueueEntryModel(number: 14, patientName: 'سلمى إبراهيم', state: TicketState.waiting,
-              payment: PaymentKind.online, fee: 350),
-          QueueEntryModel(number: 15, patientName: 'يوسف رمضان', state: TicketState.waiting,
-              payment: PaymentKind.cash, visitType: 'إعادة / استشارة', fee: 150),
-        ],
-        done: const [
-          QueueEntryModel(number: 9, patientName: 'ليلى حسين', state: TicketState.done,
-              payment: PaymentKind.cash, fee: 350),
-          QueueEntryModel(number: 8, patientName: 'كريم عادل', state: TicketState.done,
-              payment: PaymentKind.cash, fee: 350),
-          QueueEntryModel(number: 7, patientName: 'نادية سمير', state: TicketState.done,
-              payment: PaymentKind.online, fee: 350),
-          QueueEntryModel(number: 5, patientName: 'هدى مصطفى', state: TicketState.done,
-              payment: PaymentKind.cash, fee: 350),
-          QueueEntryModel(number: 4, patientName: 'خالد حسن', state: TicketState.done,
-              payment: PaymentKind.cash, visitType: 'إعادة / استشارة', fee: 150),
-          QueueEntryModel(number: 2, patientName: 'عمر فاروق', state: TicketState.done,
-              payment: PaymentKind.cash, fee: 350),
-          QueueEntryModel(number: 1, patientName: 'منى فؤاد', state: TicketState.done,
-              payment: PaymentKind.online, fee: 350),
-        ],
-        absent: const [
-          QueueEntryModel(number: 6, patientName: 'عمرو خالد', state: TicketState.absent),
-          QueueEntryModel(number: 3, patientName: 'رحاب منصور', state: TicketState.absent),
-        ],
-      );
 
   @override
   List<Object?> get props =>
