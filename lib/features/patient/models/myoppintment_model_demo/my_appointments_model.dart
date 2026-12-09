@@ -117,9 +117,9 @@ class MyAppointmentsModel {
         return {
           ...m,
           'id': safeStr(m['id'], '0'),
-          'doctorName': safeStr(m['doctorName'], 'د. أحمد حسام'),
-          'specialty': safeStr(m['specialty'], 'استشاري الباطنية'),
-          'location': safeStr(m['location'], 'شبين الكوم - برج الأطباء'),
+          'doctorName': safeStr(m['doctorName'], ''),
+          'specialty': safeStr(m['specialty'], ''),
+          'location': safeStr(m['location'], ''),
           'doctorIcon': safeStr(m['doctorIcon'], '👨‍⚕️'),
           'statusText': statusText,
           'statusColor': m['statusColor'] is Color
@@ -146,7 +146,7 @@ class MyAppointmentsModel {
             return {
               ...m,
               'id': safeStr(m['id'], '201'),
-              'doctorName': safeStr(m['doctorName'], 'د. آلاء عبدالرحمن'),
+              'doctorName': safeStr(m['doctorName'], ''),
               // التخصص من دكتور الطلب نفسه (دوكيومنت الدكتور المنشور)
               'specialty': specialtyOfQueue(m),
               'doctorIcon': safeStr(m['doctorIcon'], '👩‍⚕️'),
@@ -168,8 +168,8 @@ class MyAppointmentsModel {
         return {
           ...m,
           'id': safeStr(m['id'], '0'),
-          'doctorName': safeStr(m['doctorName'], 'د. أحمد حسام'),
-          'specialty': safeStr(m['specialty'], 'استشاري الباطنية'),
+          'doctorName': safeStr(m['doctorName'], ''),
+          'specialty': safeStr(m['specialty'], ''),
           'dateTimeText': dateTimeOf(m),
           'doctorIcon': safeStr(m['doctorIcon'], '👨‍⚕️'),
           'statusText': safeStr(m['statusText'], 'ملغي'),
@@ -341,8 +341,8 @@ class MyAppointmentsModel {
     cancelledAppointments.removeWhere((item) => item['id'] == apptId);
     cancelledAppointments.insert(0, {
       'id': apptId,
-      'doctorName': safeStr(appointment['doctorName'], 'د. أحمد حسام'),
-      'specialty': safeStr(appointment['specialty'], 'استشاري الباطنية'),
+      'doctorName': safeStr(appointment['doctorName'], ''),
+      'specialty': safeStr(appointment['specialty'], ''),
       'dateTimeText': dateTimeOf(appointment),
       'doctorIcon': safeStr(appointment['doctorIcon'], '👨‍⚕️'),
       'statusText': 'ملغي',

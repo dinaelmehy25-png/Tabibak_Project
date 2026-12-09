@@ -51,28 +51,6 @@ class PaymentModel {
     } catch (_) {}
   }
 
-  static Future<void> recordAmanAttempt({
-    required String method,
-    required double totalAmount,
-    required AppointmentModel pendingModel,
-    required String resolvedAppointmentId,
-  }) async {
-    try {
-      await HiveService.saveBookingDraft(pendingModel.toMap());
-    } catch (_) {}
-
-    await HiveService.recordPaymentAttempt({
-      'appointmentId': resolvedAppointmentId,
-      'method': method,
-      'amount': totalAmount,
-      'date': pendingModel.dateText,
-      'time': pendingModel.timeText,
-      'referenceNumber': pendingModel.referenceNumber,
-      'status': 'aman_pending',
-      'appointment': pendingModel.toMap(),
-    });
-  }
-
   static Future<void> recordGatewayAttempt({
     required String method,
     required double totalAmount,

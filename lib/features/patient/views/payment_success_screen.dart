@@ -1,6 +1,5 @@
 import 'package:tabibak/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:tabibak/features/patient/models/paymemt_sccess_model_demo/payment_success_demo.dart';
 import '../models/appointmemt_model_demo/appointment_model.dart';
 import '../models/paymemt_sccess_model_demo/payment_success_model.dart';
 import 'patient_navigation.dart';
@@ -15,10 +14,10 @@ class PaymentSuccessScreen extends StatefulWidget {
 
   const PaymentSuccessScreen({
     Key? key,
-    this.doctorName = PaymentSuccessDemo.defaultDoctorName,
-    this.appointmentDate = PaymentSuccessDemo.defaultAppointmentDate,
-    this.appointmentTime = PaymentSuccessDemo.defaultAppointmentTime,
-    this.referenceNumber = PaymentSuccessDemo.defaultReferenceNumber,
+    this.doctorName = '',
+    this.appointmentDate = '',
+    this.appointmentTime = '',
+    this.referenceNumber = '',
     this.appointmentId,
     this.appointment,
   }) : super(key: key);

@@ -173,12 +173,9 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
             padding: const EdgeInsets.only(bottom: 14.0),
             child: DetailedAppointmentCard(
               appointmentId: MyAppointmentsModel.safeStr(item['id'], '$index'),
-              doctorName: MyAppointmentsModel.safeStr(
-                  item['doctorName'], 'د. أحمد حسام'),
-              specialty: MyAppointmentsModel.safeStr(
-                  item['specialty'], 'استشاري الباطنية'),
-              location: MyAppointmentsModel.safeStr(
-                  item['location'], 'شبين الكوم - برج الأطباء'),
+              doctorName: MyAppointmentsModel.safeStr(item['doctorName'], ''),
+              specialty: MyAppointmentsModel.safeStr(item['specialty'], ''),
+              location: MyAppointmentsModel.safeStr(item['location'], ''),
               doctorIcon:
                   MyAppointmentsModel.safeStr(item['doctorIcon'], '👨‍⚕️'),
               statusText:
@@ -260,10 +257,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
           return Padding(
             padding: const EdgeInsets.only(bottom: 14.0),
             child: PastAppointmentCard(
-              doctorName: MyAppointmentsModel.safeStr(
-                  item['doctorName'], 'د. أحمد حسام'),
-              specialty: MyAppointmentsModel.safeStr(
-                  item['specialty'], 'استشاري الباطنية'),
+              doctorName: MyAppointmentsModel.safeStr(item['doctorName'], ''),
+              specialty: MyAppointmentsModel.safeStr(item['specialty'], ''),
               dateTimeText: MyAppointmentsModel.dateTimeOf(item),
               doctorIcon:
                   MyAppointmentsModel.safeStr(item['doctorIcon'], '👨‍⚕️'),
@@ -326,8 +321,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                            MyAppointmentsModel.safeStr(
-                                item['doctorName'], 'د. آلاء عبدالرحمن'),
+                            MyAppointmentsModel.safeStr(item['doctorName'], ''),
                             style: const TextStyle(
                                 color: Color(0xFF113F42),
                                 fontSize: 16,
