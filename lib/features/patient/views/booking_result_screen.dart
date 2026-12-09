@@ -1,7 +1,6 @@
 import 'package:tabibak/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 
-import '../models/booking_ result_model_demo/booking_result_demo.dart';
 import '../models/booking_ result_model_demo/booking_result_model.dart';
 import 'my_appointments_waitlist_screen.dart';
 
@@ -15,12 +14,12 @@ class BookingResultScreen extends StatefulWidget {
 
   const BookingResultScreen({
     Key? key,
-    this.doctorName = BookingResultDemo.defaultDoctorName,
-    this.appointmentDate = BookingResultDemo.defaultAppointmentDate,
-    this.appointmentTime = BookingResultDemo.defaultAppointmentTime,
-    this.statusText = BookingResultDemo.defaultStatusText,
-    this.referenceNumber = BookingResultDemo.defaultReferenceNumber,
-    this.isWaitlist = BookingResultDemo.defaultIsWaitlist,
+    this.doctorName = '',
+    this.appointmentDate = '',
+    this.appointmentTime = '',
+    this.statusText = '',
+    this.referenceNumber = '',
+    this.isWaitlist = false,
   }) : super(key: key);
 
   @override
@@ -93,16 +92,6 @@ class _BookingResultScreenState extends State<BookingResultScreen> {
                   fontSize: 14,
                   fontFamily: 'Cairo',
                   height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                widget.referenceNumber,
-                style: const TextStyle(
-                  color: Color(0xFF7A8B94),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Cairo',
                 ),
               ),
               const Spacer(),

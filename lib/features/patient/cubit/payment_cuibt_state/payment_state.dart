@@ -7,7 +7,7 @@ abstract class PaymentState extends Equatable {
 }
 
 class PaymentInitial extends PaymentState {
-  final String selectedMethod; // 'card', 'wallet', 'aman'
+  final String selectedMethod; // 'card', 'wallet'
   final bool saveCard;
   final double consultationFee;
   final double serviceFee;

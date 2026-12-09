@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/appointmemt_model_demo/appointment_model.dart';
-import '../models/paymob_model_demo/paymob_webview_demo.dart';
 import '../models/paymob_model_demo/paymob_webview_model.dart';
 import 'payment_success_screen.dart';
+import 'package:tabibak/core/constants/app_colors.dart';
 
 class PaymobWebviewScreen extends StatelessWidget {
   final String selectedDate;
@@ -18,12 +18,12 @@ class PaymobWebviewScreen extends StatelessWidget {
     this.appointment,
   }) : super(key: key);
 
-  static const Color _primaryTeal = PaymobWebviewDemo.primaryTeal;
-  static const Color _darkTeal = PaymobWebviewDemo.darkTeal;
-  static const Color _softTealBg = PaymobWebviewDemo.softTealBg;
-  static const Color _screenBg = PaymobWebviewDemo.screenBg;
-  static const Color _mutedText = PaymobWebviewDemo.mutedText;
-  static const Color _bodyText = PaymobWebviewDemo.bodyText;
+  static const Color _primaryTeal = AppColors.primary;
+  static const Color _darkTeal = Color(0xFF113F42);
+  static const Color _softTealBg = Color(0xFFEAF5F5);
+  static const Color _screenBg = Color(0xFFF4F8F8);
+  static const Color _mutedText = Color(0xFF7A8B94);
+  static const Color _bodyText = Color(0xFF5A6B6B);
 
   AppointmentModel _currentModel({AppointmentStatus? status}) {
     return PaymobWebviewModel.buildCurrentModel(
@@ -133,12 +133,6 @@ class PaymobWebviewScreen extends StatelessWidget {
                           'الإجمالي',
                           '${currentModel.consultationFee.toInt()} ج.م',
                           isHighlight: true,
-                        ),
-                        const SizedBox(height: 8),
-                        _infoRow(
-                          'الرقم المرجعي',
-                          currentModel.referenceNumber ??
-                              PaymobWebviewDemo.defaultReferenceNumber,
                         ),
                       ],
                     ),

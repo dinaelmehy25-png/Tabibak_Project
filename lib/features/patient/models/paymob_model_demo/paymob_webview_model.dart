@@ -1,6 +1,5 @@
 import 'package:tabibak/core/storage/hive_service.dart';
 import '../appointmemt_model_demo/appointment_model.dart';
-import 'paymob_webview_demo.dart';
 
 class PaymobWebviewModel {
   PaymobWebviewModel._();
@@ -22,7 +21,7 @@ class PaymobWebviewModel {
     final resolvedRef = (model.referenceNumber != null &&
             model.referenceNumber!.trim().isNotEmpty)
         ? model.referenceNumber!.trim()
-        : PaymobWebviewDemo.defaultReferenceNumber;
+        : '';
 
     var updated = model.copyWith(referenceNumber: resolvedRef);
     if (totalAmount != null) {
@@ -51,7 +50,7 @@ class PaymobWebviewModel {
     final reference = (currentModel.referenceNumber != null &&
             currentModel.referenceNumber!.trim().isNotEmpty)
         ? currentModel.referenceNumber!.trim()
-        : PaymobWebviewDemo.defaultReferenceNumber;
+        : '';
 
     final confirmedModel = currentModel.withConfirmedPayment(
       reference: reference,

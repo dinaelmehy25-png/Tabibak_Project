@@ -12,6 +12,16 @@ import '../appointmemt_model_demo/appointment_model.dart';
 import '../published_doctors_model.dart';
 import '../slot_hold_model.dart';
 
+/// دكتور فاضي (من غير أي بيانات وهمية) لو الشاشة اتفتحت من غير دكتور.
+const _emptyDoctor = BookingDoctor(
+  id: '',
+  name: '',
+  specialty: '',
+  location: '',
+  rating: 0,
+  price: 0,
+);
+
 class BookingAppointmentModel {
   static const String defaultTimeLabel = '05:00 م';
   static const String fallbackDateLabel = 'الخميس 22 أكتوبر';
@@ -73,7 +83,7 @@ class BookingAppointmentModel {
     String id = '',
     BookingDoctor? doctor,
   }) {
-    final d = doctor ?? BookingDoctor.fallback;
+    final d = doctor ?? _emptyDoctor;
     final timeStr = state.selectedTime ?? defaultTimeLabel;
     return AppointmentModel.legacy(
       id: id,
@@ -110,7 +120,7 @@ class BookingAppointmentModel {
     BookingLoaded state, {
     BookingDoctor? doctor,
   }) async {
-    final d = doctor ?? BookingDoctor.fallback;
+    final d = doctor ?? _emptyDoctor;
     // العيادة مقفولة مؤقتًا: مفيش موعد معلق ولا قفل معاد
     if (!isClinicOpen(d.id)) return '';
     // معاد وقته عدّى النهارده: مفيش حجز ولا قفل معاد
@@ -166,7 +176,7 @@ class BookingAppointmentModel {
     BookingLoaded state, {
     BookingDoctor? doctor,
   }) async {
-    final d = doctor ?? BookingDoctor.fallback;
+    final d = doctor ?? _emptyDoctor;
     // العيادة مقفولة مؤقتًا: مفيش طلب حجز كاش للمساعدة
     if (!isClinicOpen(d.id)) return '';
     final timeStr = state.selectedTime ?? defaultTimeLabel;
@@ -274,7 +284,7 @@ class BookingAppointmentModel {
     BookingLoaded state, {
     BookingDoctor? doctor,
   }) async {
-    final d = doctor ?? BookingDoctor.fallback;
+    final d = doctor ?? _emptyDoctor;
     // العيادة مقفولة مؤقتًا: مفيش انضمام لقائمة الانتظار (الشاشة بتقفل
     // الزرار كمان، وده حاجز أمان لأي نداء تاني)
     if (!isClinicOpen(d.id)) return;

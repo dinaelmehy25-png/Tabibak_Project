@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/patient/models/appointmemt_model_demo/appointment_model.dart';
-import 'live_queue_demo.dart';
 
 class LiveQueueModel {
   bool isAlertEnabled;
@@ -42,7 +41,7 @@ class LiveQueueModel {
 
   factory LiveQueueModel.initial({AppointmentModel? appointment}) {
     final appt = appointment;
-    // بيانات الدكتور من الحجز نفسه، أو من آخر حجز مؤكد، وإلا الافتراضي القديم
+    // بيانات الدكتور من الحجز نفسه، أو من آخر حجز مؤكد، وإلا فاضي
     final fallback = _latestQueuedAppointment();
     String pick(String? a, String? b, String c) {
       if (a != null && a.trim().isNotEmpty) return a.trim();
@@ -55,14 +54,12 @@ class LiveQueueModel {
       isDelayed10Min: HiveService.getQueueDelayed10Min(),
       queueDoctorKey:
           ClinicSyncService.queueDoctorKey(fallback?['doctorId']?.toString()),
-      doctorName: pick(appt?.doctorName, fallback?['doctorName']?.toString(),
-          LiveQueueDemo.defaultDoctorName),
-      specialty: pick(appt?.specialty, fallback?['specialty']?.toString(),
-          LiveQueueDemo.defaultSpecialty),
-      location: pick(appt?.location, fallback?['location']?.toString(),
-          LiveQueueDemo.defaultLocation),
-      doctorIcon: pick(appt?.doctorIcon, fallback?['doctorIcon']?.toString(),
-          LiveQueueDemo.defaultDoctorIcon),
+      doctorName:
+          pick(appt?.doctorName, fallback?['doctorName']?.toString(), ''),
+      specialty: pick(appt?.specialty, fallback?['specialty']?.toString(), ''),
+      location: pick(appt?.location, fallback?['location']?.toString(), ''),
+      doctorIcon:
+          pick(appt?.doctorIcon, fallback?['doctorIcon']?.toString(), ''),
       myTicketNumber: _myTicketNumber(appt, fallback),
       currentServingNumber: 0,
       totalTickets: 0,
