@@ -1,4 +1,4 @@
-   import 'package:equatable/equatable.dart';
+    import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/models/queue_ticket_model.dart';
@@ -6,6 +6,7 @@ import '../../../../core/services/clinic_sync_service.dart';
 import '../../../../core/storage/hive_service.dart';
 import '../../../patient/models/published_doctors_model.dart';
 import '../../models/queue_control_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 part 'manual_cash_booking_state.dart';
 
@@ -108,7 +109,7 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
     if (p.$4 != null) _male = p.$4!;
     _query = '';
     _refresh();
-    return 'تم ملء بيانات ${p.$1}';
+    return LocaleCubit.strings.filledInTheDataOf(p.$1);
   }
 
   /// آخر مريض في طابور النهارده (زرار «استرجاع آخر بيانات مريض»).
@@ -188,11 +189,11 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
   Future<String?> confirm(String name, int fee) async {
     final q = QueueControlModel.load(doctorKey: _doctorKey);
     if (q != null) {
-      if (!q.clinicOpen) return 'العيادة مغلقة، افتحها الأول';
+      if (!q.clinicOpen) return LocaleCubit.strings.theClinicIsClosedOpen;
       final capacity = _dailyCapacity(q.capacity);
-      if (q.entered + q.waitingCount >= capacity) return 'السعة اليومية اكتملت ($capacity مريض)';
+      if (q.entered + q.waitingCount >= capacity) return LocaleCubit.strings.dailyCapacityIsFullPatients(capacity);
       final inQueue = [if (q.current != null) q.current!, if (q.next != null) q.next!, ...q.waiting];
-      if (inQueue.any((e) => e.patientName == name)) return 'المريض ده موجود في الطابور بالفعل';
+      if (inQueue.any((e) => e.patientName == name)) return LocaleCubit.strings.thisPatientIsAlreadyIn;
       // الحجز اليدوي (كاش) بيتضاف لطابور اليوم؛ الفلوس بتزيد لما يدخل العيادة
       final entry = QueueEntryModel(
         number: q.nextNumber,
@@ -205,7 +206,7 @@ class ManualCashBookingCubit extends Cubit<ManualCashBookingState> {
       await q.enqueue(entry, urgent: _urgent).save();
     } else {
       // مفيش طابور النهارده: منقولش «تم الحجز» ومفيش تذكرة اتضافت.
-      return 'تعذر تحميل طابور اليوم، جرّب تاني';
+      return LocaleCubit.strings.couldNotLoadTodayS2;
     }
     _done = true;
     _refresh();

@@ -1,4 +1,4 @@
-  import 'package:flutter/material.dart';
+   import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -13,6 +13,8 @@ import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/section_card.dart';
 import '../cubit/manual_cash_booking_logic/manual_cash_booking_cubit.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 /// تسجيل حجز يدوي (Walk-in): البيانات من ManualCashBookingCubit.
 /// الشاشة UI بس: بتحتفظ بس بالحقول النصية والفورم لأنهم widgets.
@@ -80,7 +82,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
           _name.text.trim(), int.parse(_fee.text.trim()));
       if (error != null && mounted) AppToast.show(context, error);
     } else {
-      AppToast.show(context, 'يرجى تصحيح الحقول المظللة');
+      AppToast.show(context, AppLocalizations.of(context)!.pleaseCorrectTheHighlightedFields);
     }
   }
 
@@ -136,7 +138,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: const AppTopBar(title: 'تسجيل حجز يدوي (Walk-in)'),
+      appBar: AppTopBar(title: AppLocalizations.of(context)!.manualWalkInBooking),
       body: Form(
         key: _form,
         child: ListView(
@@ -144,7 +146,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
           children: [
             // ═══════════ 1) البحث عن مريض ═══════════
             CustomTextField(
-              label: 'ابحث باسم المريض',
+              label: AppLocalizations.of(context)!.searchByPatientName,
               prefixIcon: Icons.search,
               controller: _search,
               onChanged: cubit.searchChanged,
@@ -155,9 +157,9 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 padding: EdgeInsets.zero,
                 child: Column(children: [
                   if (s.results.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(16),
-                      child: Text('لا يوجد مريض مسجل بهذه البيانات',
+                      child: Text(AppLocalizations.of(context)!.noPatientRegisteredWithThis,
                           style: AppTextStyles.bodySecondary),
                     ),
                   for (final p in s.results)
@@ -185,22 +187,22 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 onPressed: cubit.lastPatient == null
                     ? null
                     : () => _fill(cubit, cubit.lastPatient!),
-                child: Text('🔍 استرجاع آخر بيانات مريض',
+                child: Text(AppLocalizations.of(context)!.recallAPatientSLast,
                     style: AppTextStyles.bodySecondary.copyWith(
                         color: AppColors.primary, fontWeight: FontWeight.w700)),
               ),
             ),
 
             // ═══════════ 2) بيانات المريض الأساسية ═══════════
-            sectionTitle('بيانات المريض الأساسية'),
+            sectionTitle(AppLocalizations.of(context)!.basicPatientData),
             SectionCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 CustomTextField(
-                  label: 'الاسم',
-                  hint: 'اسم المريض الثلاثي',
+                  label: AppLocalizations.of(context)!.name,
+                  hint: AppLocalizations.of(context)!.patientSFullName,
                   controller: _name,
                   validator: (v) => (v ?? '').trim().split(RegExp(r'\s+')).length < 2
-                      ? 'أدخل الاسم الأول والأخير على الأقل'
+                      ? AppLocalizations.of(context)!.enterFullName
                       : null,
                 ),
                 const SizedBox(height: 16),
@@ -224,7 +226,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: CustomTextField(
-                        label: 'رقم الهاتف',
+                        label: AppLocalizations.of(context)!.phoneNumber,
                         hint: '1xx xxxx xxx',
                         controller: _phone,
                         keyboardType: TextInputType.phone,
@@ -233,7 +235,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                         validator: (v) => RegExp(r'^1\d{9}$').hasMatch(v ?? '')
                             ? null
-                            : 'رقم غير صحيح (10 أرقام تبدأ بـ 1)',
+                            : AppLocalizations.of(context)!.invalidPhone10,
                       ),
                     ),
                   ]),
@@ -247,15 +249,15 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 24),
                       child: CustomTextField(
-                        label: 'السن',
-                        hint: 'السن بالسنوات',
+                        label: AppLocalizations.of(context)!.age2,
+                        hint: AppLocalizations.of(context)!.ageInYears,
                         controller: _age,
                         keyboardType: TextInputType.number,
                         maxLength: 3,
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                         validator: (v) {
                           final n = int.tryParse(v ?? '');
-                          return n == null || n > 120 ? 'أدخل سناً صحيحاً' : null;
+                          return n == null || n > 120 ? AppLocalizations.of(context)!.enterValidAge : null;
                         },
                       ),
                     ),
@@ -263,7 +265,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('النوع', style: labelStyle),
+                      Text(AppLocalizations.of(context)!.gender, style: labelStyle),
                       const SizedBox(height: 6),
                       Container(
                         height: 60,
@@ -274,7 +276,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                         ),
                         child: Row(children: [
                           // (النص، ذكر؟)
-                          for (final g in const [('👨 ذكر', true), ('👩 أنثى', false)])
+                          for (final g in [(AppLocalizations.of(context)!.male, true), (AppLocalizations.of(context)!.female, false)])
                             Expanded(
                               child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
@@ -302,14 +304,14 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 const SizedBox(height: 16),
 
                 // نوع الحضور
-                Text('نوع الحضور', style: labelStyle),
+                Text(AppLocalizations.of(context)!.visitType2, style: labelStyle),
                 const SizedBox(height: 6),
                 // (الاسم) — سعر النوع بيتعرض تحته من بروفايل الدكتور،
                 // والتحاليل بدون سعر لأن المساعدة بيكتبه
-                for (final (i, t) in const [
-                  '🆕 كشف جديد',
-                  '🔄 إعادة / استشارة',
-                  '🧪 عرض تحاليل / أشعة',
+                for (final (i, t) in [
+                  AppLocalizations.of(context)!.newVisit,
+                  AppLocalizations.of(context)!.followUpConsultation,
+                  AppLocalizations.of(context)!.showTestsScans,
                 ].indexed)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -335,7 +337,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                               if (cubit.feeForType(i) > 0)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 4),
-                                  child: Text('${cubit.feeForType(i)} ج.م',
+                                  child: Text(AppLocalizations.of(context)!.egp(cubit.feeForType(i)),
                                       style: AppTextStyles.caption),
                                 ),
                             ],
@@ -364,8 +366,8 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 // سعر الزيارة: بيتعبى تلقائيًا من بروفايل الدكتور حسب النوع،
                 // والمساعدة تقدر تعدّله — واللي في الخانة هو اللي بيتسجل.
                 CustomTextField(
-                  label: 'سعر الزيارة (ج.م)',
-                  hint: 'أدخل سعر الزيارة',
+                  label: AppLocalizations.of(context)!.visitPriceEgp,
+                  hint: AppLocalizations.of(context)!.enterTheVisitPrice,
                   controller: _fee,
                   keyboardType: TextInputType.number,
                   maxLength: 6,
@@ -373,21 +375,21 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                   onChanged: (_) => _feeTyped = true,
                   validator: (v) {
                     final n = int.tryParse((v ?? '').trim());
-                    return n == null || n <= 0 ? 'أدخل سعر الزيارة' : null;
+                    return n == null || n <= 0 ? AppLocalizations.of(context)!.enterTheVisitPrice : null;
                   },
                 ),
               ]),
             ),
 
             // ═══════════ 3) موقع المريض في طابور اليوم ═══════════
-            sectionTitle('موقع المريض في طابور اليوم'),
+            sectionTitle(AppLocalizations.of(context)!.patientSPositionInToday),
             IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Expanded(
                   child: SectionCard(
                     selected: true,
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text('رقم التذكرة المتوقع',
+                      Text(AppLocalizations.of(context)!.expectedTicketNumber,
                           textAlign: TextAlign.center, style: labelStyle),
                       const SizedBox(height: 4),
                       Text('#${s.ticket}',
@@ -399,10 +401,10 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 Expanded(
                   child: SectionCard(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text('⏱️ الوقت المتوقع للدخول',
+                      Text(AppLocalizations.of(context)!.expectedEntryTime,
                           textAlign: TextAlign.center, style: labelStyle),
                       const SizedBox(height: 4),
-                      Text('~${s.time}', style: AppTextStyles.h2),
+                      Text('~${LocaleCubit.dv(s.time)}', style: AppTextStyles.h2),
                     ]),
                   ),
                 ),
@@ -422,9 +424,9 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 ),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('حالة طارئة / أولوية دخول ⚠️',
+                    Text(AppLocalizations.of(context)!.emergencyEntryPriority,
                         style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
-                    const Text('يتقدم المريض في الطابور ويتحدث رقم التذكرة',
+                    Text(AppLocalizations.of(context)!.thePatientMovesUpIn,
                         style: AppTextStyles.caption),
                   ]),
                 ),
@@ -446,19 +448,19 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
             padding: const EdgeInsets.all(12),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               CustomButton(
-                label: '✖ إلغاء وإعادة تعيين',
+                label: AppLocalizations.of(context)!.cancelAndReset,
                 variant: ButtonVariant.outline,
                 height: 44,
                 onPressed: () {
                   _clearForm();
                   cubit.reset();
                   _prefillFee(cubit);
-                  AppToast.show(context, 'تم إعادة التعيين');
+                  AppToast.show(context, AppLocalizations.of(context)!.resetDone);
                 },
               ),
               const SizedBox(height: 8),
               CustomButton(
-                label: '✅ تأكيد الحجز وإصدار التذكرة (#${s.ticket})',
+                label: AppLocalizations.of(context)!.confirmBookingAndIssueTicket(s.ticket),
                 height: 48,
                 onPressed: () => _confirm(cubit),
               ),
@@ -484,27 +486,27 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
                 child: const Icon(Icons.check, size: 32, color: Colors.white),
               ),
               const SizedBox(height: 12),
-              const Text('تم الحجز وإصدار التذكرة', style: AppTextStyles.h2),
+              Text(AppLocalizations.of(context)!.bookedAndTicketIssued, style: AppTextStyles.h2),
               const SizedBox(height: 20),
               SectionCard(
                 padding: const EdgeInsets.all(20),
                 child: SizedBox(
                   width: double.infinity,
                   child: Column(children: [
-                    const Text('رقم التذكرة', style: AppTextStyles.caption),
+                    Text(AppLocalizations.of(context)!.ticketNumber, style: AppTextStyles.caption),
                     Text('#${s.ticket}',
                         style: AppTextStyles.h1.copyWith(color: AppColors.primary)),
                     const SizedBox(height: 12),
                     Text(_name.text.trim(), style: AppTextStyles.h2),
                     const SizedBox(height: 4),
-                    Text('الدخول المتوقع ~${s.time}${s.urgent ? ' · أولوية ⚠️' : ''}',
+                    Text(AppLocalizations.of(context)!.expectedEntry(LocaleCubit.dv(s.time), s.urgent ? AppLocalizations.of(context)!.prioritySuffix : ''),
                         style: AppTextStyles.caption),
                   ]),
                 ),
               ),
               const SizedBox(height: 16),
               CustomButton(
-                label: '➕ حجز مريض آخر',
+                label: AppLocalizations.of(context)!.bookAnotherPatient,
                 height: 48,
                 onPressed: () {
                   final cubit = context.read<ManualCashBookingCubit>();
@@ -515,7 +517,7 @@ class _ManualCashBookingScreenState extends State<ManualCashBookingScreen> {
               ),
               const SizedBox(height: 8),
               CustomButton(
-                label: 'رجوع',
+                label: AppLocalizations.of(context)!.back,
                 variant: ButtonVariant.outline,
                 height: 44,
                 onPressed: () => Navigator.of(context).maybePop(),
