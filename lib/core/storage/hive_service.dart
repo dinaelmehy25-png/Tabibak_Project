@@ -87,6 +87,19 @@ class HiveService {
   static Future<void> saveRemember(bool value) =>
       box(session).put(_rememberKey, value);
 
+  // ── لغة التطبيق ─────────────────────────────────────────
+  // «ar» / «en». مش بتتمسح عند الخروج (تفضيل الجهاز).
+
+  static const _languageKey = 'app_language';
+
+  static String get appLanguage {
+    final v = box(session).get(_languageKey) as String?;
+    return v == 'en' ? 'en' : 'ar';
+  }
+
+  static Future<void> saveAppLanguage(String code) =>
+      box(session).put(_languageKey, code);
+
   // ── Profile shown in headers (saved after login) ─────────────────────
   static const _nameKey = 'user_name';
   static const _clinicKey = 'clinic_name';
