@@ -295,7 +295,11 @@ class _MedicalSessionView extends StatelessWidget {
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) =>
-                    ElectronicPrescriptionScreen(patientId: patient.id),
+                    ElectronicPrescriptionScreen(
+                      patientId: patient.id,
+                      patientName: patient.name,
+                      patientAge: patient.age,
+                    ),
               ),
             ),
           ),

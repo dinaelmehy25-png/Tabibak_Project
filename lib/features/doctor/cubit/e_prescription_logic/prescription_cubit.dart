@@ -5,10 +5,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tabibak/core/services/clinic_sync_service.dart';
-import 'package:tabibak/features/doctor/models/doctor_view_records/medical_records_demo.dart';
 import 'package:tabibak/features/doctor/models/doctor_view_records/patient_brief_model.dart';
 import 'package:tabibak/features/doctor/models/e_prescription/prescription_model.dart';
-import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_demo.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
 import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
 import 'package:tabibak/features/notifications/models/notification_model.dart';
@@ -31,9 +29,16 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
   String _doctorId = 'me';
   String _patientId = '';
 
+  /// اسم/عمر المريض الجايين من شاشة الكشف (احتياطي لو مفيش سجل طبي مخزّن).
+  String? _patientName;
+  int? _patientAge;
+
   Box get _box => HiveService.box(HiveService.prescriptions);
   String get _draftKey => 'draft:$_doctorId:$_patientId';
   static String _rxKey(String id) => 'rx:$id';
+
+  /// علم التنضيفة الواحدة بتاعة روشتات الديمو القديمة.
+  static const String _demoCleanupKey = 'demo_cleanup_v1';
   static String _indexKey(String patientId) => 'index:$patientId';
 
   // ── Static helper (for the patient's records / history screens) ─────────
@@ -56,7 +61,11 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
     required String patientId,
     String doctorId = 'me',
     String? diagnosis,
+    String? patientName,
+    int? patientAge,
   }) async {
+    _patientName = patientName;
+    _patientAge = patientAge;
     // المريض بيوصل بصيغتين: uid خام (من شاشة الجلسة) أو 'patient:<uid>' (من
     // سجل المريض المنشور، اللي بيحط 'id' = patientKey). بنطبّعهم لـ uid خام
     // واحد عشان نفس المريض يقرا نفس السجل ونفس المسودة، والتذكرة والروشتة
@@ -70,37 +79,20 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
         ? (FirebaseAuth.instance.currentUser?.uid ?? 'me')
         : doctorId;
     emit(state.copyWith(status: PrescriptionLoadStatus.loading));
+    await _purgeDemoPrescriptionsOnce();
     try {
       final raw = _box.get(_draftKey);
       PrescriptionModel rx;
       if (raw is Map) {
-        rx = PrescriptionModel.fromMap(Map<String, dynamic>.from(raw));
-        if (_isDemoDraft(rx)) {
-          // مسودة قديمة من أيام الديمو (اتخزنت على الجهاز قبل ما الديمو
-          // يتشال): بنرميها ونبدأ روشتة فاضية، عشان الشاشة تفتح فاضية فعلًا.
-          final patient = _readPatient(pid);
-          final doctor = _readDoctor(_doctorId);
-          rx = PrescriptionModel.empty(
-            patientId: pid,
-            patientName: patient.name,
-            patientAge: patient.age,
-            doctorId: _doctorId,
-            doctorName: doctor.name,
-            doctorTitle: doctor.specialty,
-            diagnosis: diagnosis ?? '',
-          );
-          await _box.put(_draftKey, rx.toMap());
-        } else {
-          // المسودة بتتحفظ بهوية الدكتور وقت إنشائها، فلو البروفايل اتغير —
-          // أو كانت متخزنة بالمفتاح القديم 'me' — الاسم والتخصص بيفضلوا قديمين.
-          // بنحدّثهم من البروفايل الحالي كل مرة، ومعاهم الـ id بتاع الدكتور.
-          final doctor = _tryReadDoctor(_doctorId);
-          rx = rx.copyWith(
-            doctorId: _doctorId,
-            doctorName: doctor?.name,
-            doctorTitle: doctor?.specialty,
-          );
-        }
+        // المسودة بتتحفظ بهوية الدكتور وقت إنشائها، فلو البروفايل اتغير —
+        // أو كانت متخزنة بالمفتاح القديم 'me' — الاسم والتخصص بيفضلوا قديمين.
+        // بنحدّثهم من البروفايل الحالي كل مرة، ومعاهم الـ id بتاع الدكتور.
+        final doctor = _readDoctor(_doctorId);
+        rx = PrescriptionModel.fromMap(Map<String, dynamic>.from(raw)).copyWith(
+          doctorId: _doctorId,
+          doctorName: doctor.name,
+          doctorTitle: doctor.specialty,
+        );
       } else {
         final patient = _readPatient(pid);
         final doctor = _readDoctor(_doctorId);
@@ -124,11 +116,53 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
     }
   }
 
-  /// مسودة الديمو القديمة؟ (تشخيص «التهاب حاد بالحلق وشعب هوائية» مع دواء
-  /// الديمو). الشرطين مع بعض عشان أي مسودة حقيقية للدكتور ما تتمسحش.
-  static bool _isDemoDraft(PrescriptionModel rx) {
+  // ── One-time demo cleanup ───────────────────────────────────────────────
+  /// مرة واحدة بس على الجهاز: بتمسح أي روشتة من أيام الديمو كانت متخزنة
+  /// (مسودة أو مرسلة) قبل ما الديمو يتشال، عشان الشاشة تفتح على روشتة فاضية.
+  /// اللي بيتشال بس هو اللي بيطابق بصمة الديمو القديمة كلها مع بعض.
+  Future<void> _purgeDemoPrescriptionsOnce() async {
+    try {
+      if (_box.get(_demoCleanupKey) == true) return;
+      for (final key in _box.keys.toList()) {
+        if (key is! String) continue;
+        if (!key.startsWith('draft:') && !key.startsWith('rx:')) continue;
+        final raw = _box.get(key);
+        if (raw is! Map) continue;
+        PrescriptionModel rx;
+        try {
+          rx = PrescriptionModel.fromMap(Map<String, dynamic>.from(raw));
+        } catch (_) {
+          continue;
+        }
+        if (!_isDemoPrescription(rx)) continue;
+        await _box.delete(key);
+        if (key.startsWith('rx:')) {
+          // المرسلة بتتشال من فهرس المريض كمان
+          final ids = List<String>.from(
+              (_box.get(_indexKey(rx.patientId)) as List?) ?? const []);
+          if (ids.remove(rx.id)) {
+            await _box.put(_indexKey(rx.patientId), ids);
+          }
+        }
+      }
+      // العلم بيتحط بعد المسح: لو حصل خطأ بيتعاد في الفتحة الجاية.
+      await _box.put(_demoCleanupKey, true);
+    } catch (_) {
+      // فشل صامت: تنضيفة قديمة مش هتوقف شاشة الروشتة.
+    }
+  }
+
+  /// بصمة روشتة الديمو القديمة (كانت PrescriptionDemo.draft): التشخيص،
+  /// النصيحة، واسمين الدوا بالجرعة بالظبط — لازم تتطابق كلها مع بعض.
+  /// أي روشتة حقيقية بتختلف في واحدة منها، فبتفضل مكانها.
+  static bool _isDemoPrescription(PrescriptionModel rx) {
     if (rx.diagnosis.trim() != 'التهاب حاد بالحلق وشعب هوائية') return false;
-    return rx.medicines.any((m) => m.name.contains('Augmentin'));
+    if (rx.advice.trim() != 'الراحة التامة لمدة 3 أيام مع تجنب المشروبات الباردة') {
+      return false;
+    }
+    final names = rx.medicines.map((m) => m.name.trim()).toSet();
+    return names.contains('أوجمنتين 1 جرام - Augmentin 1g Tablets') &&
+        names.contains('ميوكوسولفان 30 مجم - Mucosolvan 30mg Tablets');
   }
 
   // The patient comes from the medical-records feature, the doctor from the
@@ -140,7 +174,14 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
         return PatientBriefModel.fromMap(Map<String, dynamic>.from(raw));
       }
     } catch (_) {}
-    return MedicalRecordsDemo.patient(id);
+    // مفيش سجل مخزّن للمريض: بنستخدم اللي جاي من الكشف، وإلا بيانات فاضية —
+    // ممنوع نعرض اسم مريض وهمي.
+    return PatientBriefModel(
+      id: id,
+      name: (_patientName ?? '').trim(),
+      age: _patientAge ?? 0,
+      gender: '',
+    );
   }
 
   /// البروفايل لو موجود فعلًا (null لو مفيش لا بمفتاح الـ uid ولا القديم).
@@ -160,7 +201,23 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
   }
 
   DoctorProfileModel _readDoctor(String id) =>
-      _tryReadDoctor(id) ?? DoctorProfileDemo.profile(id);
+      _tryReadDoctor(id) ?? _emptyDoctor(id);
+
+  /// بروفايل فاضي للدكتور اللي لسه مكمّلش بروفايله (من غير أي بيانات وهمية).
+  static DoctorProfileModel _emptyDoctor(String id) => DoctorProfileModel(
+        id: id,
+        name: '',
+        phone: '',
+        email: '',
+        nationalId: '',
+        gender: '',
+        specialty: '',
+        degree: '',
+        licenseNumber: '',
+        consultationFee: 0,
+        followUpFee: 0,
+        clinicAddress: '',
+      );
 
   // ── Editing (only while it is a draft) ──────────────────────────────────
   void _edit(PrescriptionModel Function(PrescriptionModel rx) update) {
