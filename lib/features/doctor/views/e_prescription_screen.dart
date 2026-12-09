@@ -12,6 +12,7 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/avatar.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../../../l10n/app_localizations.dart';
 
 
 /// شاشة إنشاء روشتة إلكترونية.
@@ -94,7 +95,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
       listenWhen: (p, c) => p.messageId != c.messageId && c.message != null,
       listener: (context, state) => AppToast.show(context, state.message!),
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
@@ -103,8 +104,8 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                 PrescriptionLoadStatus.initial ||
                 PrescriptionLoadStatus.loading =>
                   const Center(child: CircularProgressIndicator()),
-                PrescriptionLoadStatus.failure => const Center(
-                    child: Text('تعذّر تحميل الروشتة', style: AppTextStyles.body),
+                PrescriptionLoadStatus.failure => Center(
+                    child: Text(AppLocalizations.of(context)!.couldNotLoadThePrescription, style: AppTextStyles.body),
                   ),
                 PrescriptionLoadStatus.ready => _content(state.prescription!),
               },
@@ -162,13 +163,13 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'إنشاء روشتة إلكترونية',
+                AppLocalizations.of(context)!.createAnEPrescription,
                 style: AppTextStyles.h2.copyWith(color: AppColors.primary),
               ),
             ),
             RoundIconButton(
               icon: Icons.print_outlined,
-              tooltip: 'معاينة الروشتة',
+              tooltip: AppLocalizations.of(context)!.previewPrescription,
               onPressed: () => setState(() => _showPreview = true),
             ),
           ],
@@ -231,8 +232,8 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                     style: AppTextStyles.bodySecondary
                         .copyWith(color: AppColors.accent),
                     children: [
-                      const TextSpan(
-                        text: 'التشخيص: ',
+                      TextSpan(
+                        text: AppLocalizations.of(context)!.diagnosis,
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       TextSpan(text: rx.diagnosis),
@@ -269,28 +270,28 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
 
   // ── Medicines ───────────────────────────────────────────────────────────
   Widget _medicineSection(PrescriptionModel rx) => _section(
-        title: 'الأدوية المحددة (${rx.medicines.length})',
+        title: AppLocalizations.of(context)!.selectedMedicines(rx.medicines.length),
         trailing: TextButton.icon(
           // TODO: open the pharmacy catalog and add the chosen medicine
           // with _cubit.addMedicine() + editMedicine(...name).
           onPressed: _openCatalog,
           icon: const Icon(Icons.search, size: 18),
-          label: Text('كتالوج الأدوية', style: AppTextStyles.caption),
+          label: Text(AppLocalizations.of(context)!.medicineCatalog, style: AppTextStyles.caption),
           style: TextButton.styleFrom(foregroundColor: AppColors.primary),
         ),
         child: Column(
           children: [
             if (rx.medicines.isEmpty)
-              const _InlineEmptyState(
+              _InlineEmptyState(
                 icon: Icons.medication_outlined,
-                title: 'لا توجد أدوية في الروشتة',
-                subtitle: 'أضف دواءً أو ابحث في كتالوج الأدوية.',
+                title: AppLocalizations.of(context)!.noMedicinesInThePrescription,
+                subtitle: AppLocalizations.of(context)!.addAMedicineOrSearch,
               ),
             for (var i = 0; i < rx.medicines.length; i++)
               _medicineCard(i, rx.medicines[i]),
             const SizedBox(height: 10),
             CustomButton(
-              label: 'إضافة دواء آخر',
+              label: AppLocalizations.of(context)!.addAnotherMedicine,
               icon: Icons.add,
               variant: ButtonVariant.outline,
               height: 48,
@@ -345,13 +346,13 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                     key: ValueKey('medicine-name-${m.id}'),
                     initialValue: m.name,
                     style: AppTextStyles.body,
-                    decoration: _inputDecoration('اسم الدواء'),
+                    decoration: _inputDecoration(AppLocalizations.of(context)!.medicineName),
                     onChanged: (v) =>
                         _cubit.editMedicine(m.id, (old) => old.copyWith(name: v)),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'حذف الدواء',
+                  tooltip: AppLocalizations.of(context)!.deleteMedicine,
                   onPressed: () => _cubit.removeMedicine(m.id),
                   icon: const Icon(Icons.delete_outline, color: AppColors.error),
                 ),
@@ -361,7 +362,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
             DropdownButtonFormField<String>(
               value: m.frequency,
               isExpanded: true,
-              decoration: _inputDecoration('عدد المرات'),
+              decoration: _inputDecoration(AppLocalizations.of(context)!.timesPerDay),
               style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
               items: [
                 for (final f in PrescriptionOptions.frequencies)
@@ -376,7 +377,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,
-              child: Text('مدة العلاج', style: AppTextStyles.bodySecondary),
+              child: Text(AppLocalizations.of(context)!.treatmentDuration, style: AppTextStyles.bodySecondary),
             ),
             const SizedBox(height: 6),
             Row(
@@ -415,7 +416,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,
-              child: Text('التعليمات مع الأكل', style: AppTextStyles.bodySecondary),
+              child: Text(AppLocalizations.of(context)!.instructionsWithFood, style: AppTextStyles.bodySecondary),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -446,7 +447,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
               key: ValueKey('medicine-notes-${m.id}'),
               initialValue: m.notes,
               style: AppTextStyles.bodySecondary,
-              decoration: _inputDecoration('ملاحظات'),
+              decoration: _inputDecoration(AppLocalizations.of(context)!.notes),
               onChanged: (v) =>
                   _cubit.editMedicine(m.id, (old) => old.copyWith(notes: v)),
             ),
@@ -458,7 +459,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
   Widget _testsSection(PrescriptionModel rx) {
     final selected = rx.selectedTests.length;
     return _section(
-      title: 'التحاليل والأشعة المطلوبة (اختياري)',
+      title: AppLocalizations.of(context)!.requiredTestsAndScansOptional,
       trailing: selected == 0
           ? null
           : Container(
@@ -467,7 +468,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                 color: AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Text('$selected محدد',
+              child: Text(AppLocalizations.of(context)!.selected2(selected),
                   style:
                       AppTextStyles.caption.copyWith(color: AppColors.primary)),
             ),
@@ -503,14 +504,14 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                   style: AppTextStyles.body,
                   decoration: _inputDecoration('').copyWith(
                     labelText: null,
-                    hintText: 'اكتب اسم تحليل أو أشعة أخرى',
+                    hintText: AppLocalizations.of(context)!.enterAnotherTestOrScan,
                   ),
                   onSubmitted: (_) => _addCustomTest(),
                 ),
               ),
               const SizedBox(width: 8),
               CustomButton(
-                label: 'إضافة',
+                label: AppLocalizations.of(context)!.add,
                 onPressed: _addCustomTest,
                 expanded: false,
                 height: 48,
@@ -524,7 +525,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
 
   // ── Advice / signature ──────────────────────────────────────────────────
   Widget _adviceSection(PrescriptionModel rx) => _section(
-        title: 'تعليمات الطبيب',
+        title: AppLocalizations.of(context)!.doctorSInstructions,
         trailing: Text(
           '${rx.advice.length} / ${PrescriptionOptions.maxAdviceLength}',
           style:
@@ -536,8 +537,8 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
           minLines: 3,
           maxLines: 5,
           style: AppTextStyles.body,
-          decoration: _inputDecoration('تعليمات الطبيب').copyWith(
-            hintText: 'اكتب نصائح وتعليمات للمريض...',
+          decoration: _inputDecoration(AppLocalizations.of(context)!.doctorSInstructions).copyWith(
+            hintText: AppLocalizations.of(context)!.writeAdviceAndInstructionsFor,
             counterText: '',
           ),
           onChanged: _cubit.setAdvice,
@@ -545,7 +546,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
       );
 
   Widget _signatureSection(PrescriptionModel rx) => _section(
-        title: 'التوقيع الرقمي',
+        title: AppLocalizations.of(context)!.digitalSignature,
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: _cardDecoration(),
@@ -587,7 +588,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
               ),
               const SizedBox(height: 10),
               Text(
-                'يظهر الختم والتوقيع تلقائياً على الروشتة عند الحفظ والإرسال.',
+                AppLocalizations.of(context)!.theStampAndSignatureAppear,
                 style: AppTextStyles.caption
                     .copyWith(color: AppColors.textSecondary),
               ),
@@ -614,7 +615,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             CustomButton(
-              label: 'معاينة شكل الروشتة',
+              label: AppLocalizations.of(context)!.previewPrescriptionLayout,
               icon: Icons.visibility_outlined,
               variant: ButtonVariant.outline,
               height: 46,
@@ -635,14 +636,14 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'تم حفظ الروشتة للمريض ${rx.patientName}',
+                        AppLocalizations.of(context)!.prescriptionSavedForPatient(rx.patientName),
                         style: AppTextStyles.bodySecondary
                             .copyWith(color: AppColors.primary),
                       ),
                     ),
                     TextButton(
                       onPressed: _cubit.reopen,
-                      child: const Text('تعديل'),
+                      child: Text(AppLocalizations.of(context)!.edit),
                     ),
                   ],
                 ),
@@ -650,8 +651,8 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
             else
               CustomButton(
                 label: rx.canSend
-                    ? 'حفظ وإرسال الروشتة للمريض'
-                    : 'أضف دواءً واحداً على الأقل',
+                    ? AppLocalizations.of(context)!.saveAndSendThePrescription
+                    : AppLocalizations.of(context)!.addAtLeastOneMedicine,
                 icon: Icons.send_rounded,
                 onPressed: rx.canSend ? _cubit.send : null,
                 height: 52,
@@ -683,7 +684,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                 Row(
                   children: [
                     Expanded(
-                        child: Text('معاينة الروشتة', style: AppTextStyles.h2)),
+                        child: Text(AppLocalizations.of(context)!.previewPrescription, style: AppTextStyles.h2)),
                     IconButton(
                       onPressed: () => setState(() => _showPreview = false),
                       icon: const Icon(Icons.close),
@@ -721,7 +722,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                                     ),
                                   ],
                                 ),
-                                Text('طبيبك',
+                                Text(AppLocalizations.of(context)!.appName,
                                     style: AppTextStyles.h1
                                         .copyWith(color: AppColors.primary)),
                               ],
@@ -730,18 +731,18 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                                 height: 24,
                                 thickness: 2,
                                 color: AppColors.primary),
-                            _previewLine('المريض', rx.patientName),
-                            _previewLine('السن', rx.ageLabel),
-                            _previewLine('التاريخ', rx.dateLabel),
+                            _previewLine(AppLocalizations.of(context)!.patient, rx.patientName),
+                            _previewLine(AppLocalizations.of(context)!.age2, rx.ageLabel),
+                            _previewLine(AppLocalizations.of(context)!.date, rx.dateLabel),
                             if (rx.diagnosis.isNotEmpty)
-                              _previewLine('التشخيص', rx.diagnosis),
+                              _previewLine(AppLocalizations.of(context)!.diagnosis2, rx.diagnosis),
                             const SizedBox(height: 18),
                             Text('℞',
                                 textDirection: TextDirection.ltr,
                                 style: AppTextStyles.h1
                                     .copyWith(color: AppColors.primary)),
                             if (medicines.isEmpty)
-                              Text('لم تتم إضافة أدوية بعد.',
+                              Text(AppLocalizations.of(context)!.noMedicinesAddedYet,
                                   style: AppTextStyles.bodySecondary),
                             for (var i = 0; i < medicines.length; i++)
                               Padding(
@@ -760,7 +761,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                                     ),
                                     if (medicines[i].notes.trim().isNotEmpty)
                                       Text(
-                                        'ملاحظة: ${medicines[i].notes}',
+                                        AppLocalizations.of(context)!.note(medicines[i].notes),
                                         style: AppTextStyles.caption.copyWith(
                                             color: AppColors.textSecondary),
                                       ),
@@ -769,7 +770,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                               ),
                             if (tests.isNotEmpty) ...[
                               const Divider(color: AppColors.divider),
-                              Text('المطلوب من تحاليل وأشعة',
+                              Text(AppLocalizations.of(context)!.requiredTestsAndScans,
                                   style: AppTextStyles.h3),
                               for (final t in tests)
                                 Padding(
@@ -779,7 +780,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                             ],
                             if (rx.advice.trim().isNotEmpty) ...[
                               const Divider(color: AppColors.divider),
-                              Text('تعليمات الطبيب', style: AppTextStyles.h3),
+                              Text(AppLocalizations.of(context)!.doctorSInstructions, style: AppTextStyles.h3),
                               const SizedBox(height: 4),
                               Text(rx.advice),
                             ],
@@ -796,7 +797,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              rx.isSent ? 'تم الحفظ' : 'معاينة فقط، لم تُحفظ بعد',
+                              rx.isSent ? AppLocalizations.of(context)!.saved : AppLocalizations.of(context)!.previewOnlyNotSavedYet,
                               style: AppTextStyles.caption
                                   .copyWith(color: AppColors.textSecondary),
                             ),
@@ -808,7 +809,7 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                 ),
                 const SizedBox(height: 12),
                 CustomButton(
-                  label: 'تمام، العودة للتعديل',
+                  label: AppLocalizations.of(context)!.okBackToEditing,
                   onPressed: () => setState(() => _showPreview = false),
                   height: 48,
                 ),

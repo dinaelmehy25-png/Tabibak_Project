@@ -12,6 +12,7 @@ import 'package:tabibak/features/notifications/cubit/notifications_cubit.dart';
 import 'package:tabibak/features/notifications/models/notification_model.dart';
 
 import '../../../../core/storage/hive_service.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 
 part 'prescription_state.dart';
@@ -112,7 +113,7 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
       emit(state.copyWith(
           status: PrescriptionLoadStatus.ready, prescription: rx));
     } catch (_) {
-      _say('تعذّر تحميل الروشتة', status: PrescriptionLoadStatus.failure);
+      _say(LocaleCubit.strings.couldNotLoadThePrescription, status: PrescriptionLoadStatus.failure);
     }
   }
 
@@ -290,7 +291,7 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
     final rx = state.prescription;
     if (rx == null || rx.isSent) return;
     if (!rx.canSend) {
-      _say('أضف دواءً واحداً على الأقل');
+      _say(LocaleCubit.strings.addAtLeastOneMedicine);
       return;
     }
     // ختم الهوية قبل الإرسال: الـ uid الحقيقي (قاعدة السيرفر بتقارن
@@ -334,9 +335,9 @@ class PrescriptionCubit extends Cubit<PrescriptionState> {
         ),
       ));
 
-      _say('تم حفظ وإرسال الروشتة للمريض ${sent.patientName}');
+      _say(LocaleCubit.strings.prescriptionSavedAndSentTo(sent.patientName));
     } catch (_) {
-      _say('تعذّر حفظ الروشتة');
+      _say(LocaleCubit.strings.couldNotSaveThePrescription);
     }
   }
 

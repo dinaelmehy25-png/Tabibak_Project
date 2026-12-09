@@ -9,6 +9,7 @@ import 'package:tabibak/core/services/clinic_sync_service.dart';
 import 'package:tabibak/core/storage/hive_service.dart';
 import 'package:tabibak/features/assistant/models/queue_control_model.dart';
 import 'package:tabibak/features/doctor/models/consultation/consultation_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 
 part 'consultation_state.dart';
@@ -92,9 +93,9 @@ class ConsultationCubit extends Cubit<ConsultationState> {
       if (saved == null) await _persist();
       if (!c.isFinished) _startTimer();
     } catch (e) {
-      emit(const ConsultationState(
+      emit(ConsultationState(
         status: ConsultationStatus.failure,
-        errorMessage: 'تعذّر تحميل بيانات الجلسة',
+        errorMessage: LocaleCubit.strings.couldNotLoadTheSession,
       ));
     }
   }
@@ -191,7 +192,7 @@ class ConsultationCubit extends Cubit<ConsultationState> {
     emit(state.copyWith(
       prescriptionDraft: merged,
       isPrescriptionRepeated: true,
-      message: 'تمت إضافة الأدوية للروشتة الحالية',
+      message: LocaleCubit.strings.medicinesAddedToTheCurrent,
     ));
     _persist();
   }

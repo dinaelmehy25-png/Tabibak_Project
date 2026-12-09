@@ -5,6 +5,7 @@ import '../../../core/widgets/role_bottom_nav.dart';
 import 'doctor_dashboard_screen.dart';
 import 'edit_doctor_profile_screen.dart';
 import 'manage_schedule_screen.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Page navigation for the Doctor section (same idea as PatientNavigation).
 /// Tabs: 0 = الرئيسية, 1 = الجدول, 2 = حسابي.
@@ -32,15 +33,15 @@ class DoctorBottomNav extends StatelessWidget {
 
   final int currentIndex;
 
-  static const _items = [
+  static List<NavItem> _items(BuildContext context) => [
     NavItem(
-        label: 'الرئيسية', icon: Icons.home_outlined, route: '/doctor/home'),
+        label: AppLocalizations.of(context)!.home, icon: Icons.home_outlined, route: '/doctor/home'),
     NavItem(
-        label: 'الجدول',
+        label: AppLocalizations.of(context)!.schedule,
         icon: Icons.calendar_month_outlined,
         route: '/doctor/schedule'),
     NavItem(
-        label: 'حسابي',
+        label: AppLocalizations.of(context)!.myAccount,
         icon: Icons.person_outline,
         route: '/doctor/profile'),
   ];
@@ -48,9 +49,9 @@ class DoctorBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: RoleBottomNav(
-        items: _items,
+        items: _items(context),
         currentIndex: currentIndex,
         onSelected: (i) => DoctorNavigation.openTab(i, currentIndex),
       ),

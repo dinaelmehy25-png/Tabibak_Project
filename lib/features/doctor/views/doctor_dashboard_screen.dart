@@ -16,6 +16,8 @@ import 'consultation_screen.dart';
 import 'manage_schedule_screen.dart';
 import 'pharmacy_catalog_screen.dart';
 import 'doctor_navigation.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
@@ -41,7 +43,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     return BlocProvider(
       create: (_) => DoctorDashboardCubit()..load(),
       child: Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: AppColors.background,
         bottomNavigationBar: const DoctorBottomNav(currentIndex: 0),
@@ -72,7 +74,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 ),
                 SliverToBoxAdapter(
                   child: _DashboardSection(
-                    title: 'نظرة سريعة على اليوم',
+                    title: AppLocalizations.of(context)!.todayAtAGlance,
                     child: SizedBox(
                       height: 168,
                       child: BlocBuilder<DoctorDashboardCubit, DoctorDashboardState>(
@@ -86,28 +88,28 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                             children: [
                               _MetricCard(
                                 icon: Icons.groups_rounded,
-                                label: 'حالات اليوم',
+                                label: AppLocalizations.of(context)!.todaySCases,
                                 value: '${d?.casesTotal ?? 0}',
-                                unit: 'حالة',
+                                unit: AppLocalizations.of(context)!.cases,
                                 footnote:
-                                    '${d?.casesDone ?? 0} تم الكشف • ${d?.casesWaiting ?? 0} في الانتظار',
+                                    AppLocalizations.of(context)!.seenWaiting(d?.casesDone ?? 0, d?.casesWaiting ?? 0),
                                 progress: d?.casesProgress ?? 0,
                               ),
                               _MetricCard(
                                 icon: Icons.payments_outlined,
-                                label: 'تحصيل اليوم',
+                                label: AppLocalizations.of(context)!.todaySCollection,
                                 value: DoctorDashboardModel.formatNumber(
                                     d?.todayCollection ?? 0),
-                                unit: 'ج.م',
-                                footnote: 'كاش وأونلاين',
+                                unit: AppLocalizations.of(context)!.egp2,
+                                footnote: AppLocalizations.of(context)!.cashAndOnline,
                               ),
                               _MetricCard(
                                 icon: Icons.calendar_month_rounded,
-                                label: 'تحصيل الأسبوع',
+                                label: AppLocalizations.of(context)!.thisWeekSCollection,
                                 value: DoctorDashboardModel.formatNumber(
                                     d?.weekCollection ?? 0),
-                                unit: 'ج.م',
-                                footnote: 'آخر 7 أيام',
+                                unit: AppLocalizations.of(context)!.egp2,
+                                footnote: AppLocalizations.of(context)!.last7Days,
                               ),
                             ],
                           );
@@ -118,15 +120,15 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 ),
                 SliverToBoxAdapter(
                   child: _DashboardSection(
-                    title: 'الإجراءات السريعة',
+                    title: AppLocalizations.of(context)!.quickActions,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Column(
                         children: [
                           _PrimaryActionCard(
                             icon: Icons.medical_services_outlined,
-                            title: 'بدء كشف جديد',
-                            subtitle: 'ابدأ بالحالة التالية في الدور',
+                            title: AppLocalizations.of(context)!.startANewConsultation,
+                            subtitle: AppLocalizations.of(context)!.startWithTheNextCase,
                             onTap: () => _open(const MedicalSessionScreen()),
                           ),
                           const SizedBox(height: 12),
@@ -136,8 +138,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                               Expanded(
                                 child: _QuickActionCard(
                                   icon: Icons.support_agent_rounded,
-                                  title: 'دعوة مساعد',
-                                  subtitle: 'ابعت دعوة على إيميله',
+                                  title: AppLocalizations.of(context)!.inviteAnAssistant,
+                                  subtitle: AppLocalizations.of(context)!.sendAnInvitationToTheir,
                                   onTap: () => _showInviteDialog(context),
                                 ),
                               ),
@@ -145,8 +147,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                               Expanded(
                                 child: _QuickActionCard(
                                   icon: Icons.medication_outlined,
-                                  title: 'دليل الأدوية',
-                                  subtitle: 'بحث بالاسم أو المادة',
+                                  title: AppLocalizations.of(context)!.medicineGuide,
+                                  subtitle: AppLocalizations.of(context)!.searchByNameOrIngredient,
                                   onTap: () => _open(const MedicineGuideScreen()),
                                 ),
                               ),
@@ -159,7 +161,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 ),
                 SliverToBoxAdapter(
                   child: _DashboardSection(
-                    title: 'جدول مواعيد اليوم',
+                    title: AppLocalizations.of(context)!.todaySAppointments,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: _ScheduleCard(
@@ -217,7 +219,7 @@ class _DashboardHeader extends StatelessWidget {
                       Text(
                         profile == null
                             ? 'أهلاً بك، د. أحمد 👋'
-                            : 'أهلاً بك، ${profile.name} 👋',
+                            : AppLocalizations.of(context)!.welcome2(profile.name),
                         style: AppTextStyles.h2,
                       ),
                       const SizedBox(height: 3),
@@ -229,7 +231,7 @@ class _DashboardHeader extends StatelessWidget {
                   ),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'الإشعارات',
+                  tooltip: AppLocalizations.of(context)!.notifications,
                   onPressed: onNotificationsTap,
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.white,
@@ -254,15 +256,15 @@ class _DashboardHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      clinicOpen ? 'العيادة مفتوحة 🟢' : 'العيادة مغلقة 🔴',
+                      clinicOpen ? AppLocalizations.of(context)!.clinicOpen : AppLocalizations.of(context)!.clinicClosed,
                       style: AppTextStyles.body
                           .copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       clinicOpen
-                          ? 'تستقبل المرضى والحجوزات الآن'
-                          : 'الحجوزات الجديدة متوقفة مؤقتاً',
+                          ? AppLocalizations.of(context)!.acceptingPatientsAndBookingsNow
+                          : AppLocalizations.of(context)!.newBookingsAreTemporarilyPaused,
                       style: AppTextStyles.caption,
                     ),
                   ],
@@ -528,12 +530,12 @@ class _ScheduleCard extends StatelessWidget {
       'السبت',
       'الأحد',
     ];
-    final dayName = days[now.weekday - 1];
+    final dayName = LocaleCubit.dv(days[now.weekday - 1]);
     final hours = context.select<DoctorDashboardCubit, DashboardWorkingHours?>(
         (c) => c.state.dashboard?.hoursFor(now));
     final todayText = hours == null
-        ? '$dayName: العيادة مقفولة'
-        : '$dayName: من ${hours.from} حتى ${hours.to}';
+        ? AppLocalizations.of(context)!.clinicClosed2(dayName)
+        : AppLocalizations.of(context)!.fromTo(dayName, hours.from, hours.to);
 
     return SectionCard(
       padding: const EdgeInsets.all(15),
@@ -550,7 +552,7 @@ class _ScheduleCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('ساعات العمل', style: AppTextStyles.caption),
+                Text(AppLocalizations.of(context)!.workingHours2, style: AppTextStyles.caption),
                 const SizedBox(height: 4),
                 Text(
                   todayText,
@@ -563,7 +565,7 @@ class _ScheduleCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           CustomButton(
-            label: 'تعديل',
+            label: AppLocalizations.of(context)!.edit,
             onPressed: onEdit,
             variant: ButtonVariant.outline,
             expanded: false,
@@ -625,7 +627,7 @@ class _InviteDialogState extends State<_InviteDialog> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: BlocConsumer<AssistantsCubit, AssistantsState>(
         listenWhen: (a, b) => a.messageId != b.messageId,
         listener: (context, state) {
@@ -635,14 +637,14 @@ class _InviteDialogState extends State<_InviteDialog> {
             content: Text(m),
             backgroundColor: state.isError ? Colors.red.shade700 : null,
           ));
-          if (!state.isError && state.message!.startsWith('تم إرسال')) {
+          if (!state.isError && state.message!.startsWith(AppLocalizations.of(context)!.sent)) {
             _email.clear();
           }
         },
         builder: (context, state) {
           final cubit = context.read<AssistantsCubit>();
           return AlertDialog(
-            title: const Text('دعوة مساعد'),
+            title: Text(AppLocalizations.of(context)!.inviteAnAssistant),
             content: SizedBox(
               width: double.maxFinite,
               child: SingleChildScrollView(
@@ -650,8 +652,8 @@ class _InviteDialogState extends State<_InviteDialog> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                        'اكتب إيميل المساعد. لما يسجل بنفس الإيميل كمساعد هيتربط بيك تلقائيًا.'),
+                    Text(
+                        AppLocalizations.of(context)!.enterTheAssistantSEmail),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _email,
@@ -670,12 +672,12 @@ class _InviteDialogState extends State<_InviteDialog> {
                             ? null
                             : () => cubit.sendInvite(_email.text),
                         child: Text(
-                            state.sending ? 'جاري الإرسال...' : 'إرسال الدعوة'),
+                            state.sending ? AppLocalizations.of(context)!.sending : AppLocalizations.of(context)!.sendInvitation),
                       ),
                     ),
                     if (state.invites.isNotEmpty) ...[
                       const SizedBox(height: 16),
-                      const Text('دعوات في الانتظار',
+                      Text(AppLocalizations.of(context)!.pendingInvitations,
                           style: TextStyle(fontWeight: FontWeight.bold)),
                       for (final i in state.invites)
                         ListTile(
@@ -686,14 +688,14 @@ class _InviteDialogState extends State<_InviteDialog> {
                               textAlign: TextAlign.end),
                           trailing: IconButton(
                             icon: const Icon(Icons.close),
-                            tooltip: 'إلغاء الدعوة',
+                            tooltip: AppLocalizations.of(context)!.cancelInvitation,
                             onPressed: () => cubit.cancelInvite(i.email),
                           ),
                         ),
                     ],
                     if (state.assistants.isNotEmpty) ...[
                       const SizedBox(height: 16),
-                      const Text('المساعدون المرتبطون',
+                      Text(AppLocalizations.of(context)!.linkedAssistants,
                           style: TextStyle(fontWeight: FontWeight.bold)),
                       for (final a in state.assistants)
                         ListTile(
@@ -703,7 +705,7 @@ class _InviteDialogState extends State<_InviteDialog> {
                           subtitle: a.name.isEmpty ? null : Text(a.email),
                           trailing: IconButton(
                             icon: const Icon(Icons.link_off),
-                            tooltip: 'فك الارتباط',
+                            tooltip: AppLocalizations.of(context)!.unlink,
                             onPressed: () => cubit.unlinkAssistant(a.uid),
                           ),
                         ),
@@ -715,7 +717,7 @@ class _InviteDialogState extends State<_InviteDialog> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('إغلاق'),
+                child: Text(AppLocalizations.of(context)!.close),
               ),
             ],
           );

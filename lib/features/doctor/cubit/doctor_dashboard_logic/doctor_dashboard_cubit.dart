@@ -13,6 +13,7 @@ import 'package:tabibak/features/doctor/models/doctor_dashboard/doctor_dashboard
 import 'package:tabibak/features/doctor/models/doctor_publish_model.dart';
 import 'package:tabibak/features/doctor/models/edit_doctor_profile/doctor_profile_model.dart';
 import 'package:tabibak/features/doctor/models/manage_schedule/schedule_model.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 part 'doctor_dashboard_state.dart';
 
@@ -151,7 +152,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
       } else {
         emit(DoctorDashboardState(
           status: DoctorDashboardStatus.failure,
-          errorMessage: 'تعذّر تحميل لوحة التحكم',
+          errorMessage: LocaleCubit.strings.couldNotLoadTheDashboard,
           profile: state.profile,
           photo: state.photo,
         ));
@@ -181,7 +182,7 @@ class DoctorDashboardCubit extends Cubit<DoctorDashboardState> {
     final updated = d.copyWith(clinicOpen: isOpen);
     emit(state.copyWith(
       dashboard: updated,
-      message: isOpen ? 'تم فتح العيادة للحجوزات' : 'تم إغلاق الحجوزات الجديدة',
+      message: isOpen ? LocaleCubit.strings.theClinicIsNowOpen : LocaleCubit.strings.newBookingsAreNowClosed,
     ));
     await _persist(updated);
     try {
