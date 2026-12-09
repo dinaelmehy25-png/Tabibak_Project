@@ -111,7 +111,7 @@ class ManageScheduleCubit extends Cubit<ManageScheduleState> {
     emit(state.copyWith(
         draft: draft.copyWith(
             vacations: list, nextVacationId: draft.nextVacationId + 1)));
-    _say('إجازة'Added);
+    _say(LocaleCubit.strings.dayOffAdded);
     return true;
   }
 

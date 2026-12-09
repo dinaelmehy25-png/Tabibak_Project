@@ -60,7 +60,7 @@ class DoctorCard extends StatelessWidget {
           Wrap(spacing: 8, runSpacing: 6, children: [
             StatusBadge(AppLocalizations.of(context)!.reviews(rating, reviewsCount)),
             if (waitMinutes != null)
-              StatusBadge(AppLocalizations.of(context)!.waitMinutes(waitMinutes), tone: BadgeTone.secondary),
+              StatusBadge(AppLocalizations.of(context)!.waitMinutes(waitMinutes!), tone: BadgeTone.secondary),
             StatusBadge(AppLocalizations.of(context)!.feeEgp(price), tone: BadgeTone.secondary),
           ]),
           if (location != null) ...[
