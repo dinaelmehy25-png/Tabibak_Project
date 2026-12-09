@@ -10,6 +10,8 @@ import '../../../core/theme/text_styles.dart';
 import '../models/doctor_model.dart';
 import '../cubit/doctor_profile_logic/doctor_profile_cubit.dart';
 import 'patient_navigation.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/localization/locale_cubit.dart';
 
 class DoctorProfileScreen extends StatelessWidget {
   const DoctorProfileScreen({super.key});
@@ -17,7 +19,7 @@ class DoctorProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: SafeArea(
@@ -32,7 +34,8 @@ class DoctorProfileScreen extends StatelessWidget {
                   state.profile == null) {
                 return Center(
                   child: Text(
-                    state.message ?? 'حدث خطأ',
+                    state.message ??
+                        AppLocalizations.of(context)!.anErrorOccurred,
                     style: const TextStyle(
                       fontFamily: AppTextStyles.fontAr,
                       color: AppColors.error,
@@ -153,9 +156,9 @@ class _TopBar extends StatelessWidget {
             icon: Icons.arrow_forward,
             onTap: () => Get.back(),
           ),
-          const Expanded(
+          Expanded(
             child: Text(
-              'الملف الشخصي للطبيب',
+              AppLocalizations.of(context)!.doctorProfile,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: AppTextStyles.fontAr,
@@ -242,7 +245,7 @@ class _ProfileCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            profile.specialty,
+            LocaleCubit.dv(profile.specialty),
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: AppTextStyles.fontAr,
@@ -272,17 +275,17 @@ class _StatsGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 emoji: '💰',
-                label: 'سعر الكشف',
-                value: '${profile.price} ج.م',
+                label: AppLocalizations.of(context)!.consultationFee,
+                value: AppLocalizations.of(context)!.egp(profile.price),
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: _StatCard(
                 emoji: '⏱️',
                 // الحضور قبل الموعد (مش مدة انتظار)
-                label: 'الحضور قبل الموعد',
-                value: '15 دقيقة',
+                label: AppLocalizations.of(context)!.arriveBeforeTheAppointment,
+                value: AppLocalizations.of(context)!.s15Minutes,
               ),
             ),
           ],
@@ -296,16 +299,18 @@ class _StatsGrid extends StatelessWidget {
               Expanded(
                 child: _StatCard(
                   emoji: '🧑‍⚕️',
-                  label: 'الخبرة',
-                  value: '+${profile.experienceYears} سنة',
+                  label: AppLocalizations.of(context)!.experience,
+                  value: AppLocalizations.of(context)!
+                      .years(profile.experienceYears),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _StatCard(
                   emoji: '👥',
-                  label: 'المرضى',
-                  value: '+${profile.patientsCount} مريض',
+                  label: AppLocalizations.of(context)!.patients,
+                  value: AppLocalizations.of(context)!
+                      .patients2(profile.patientsCount),
                 ),
               ),
             ],
@@ -384,8 +389,8 @@ class _Tabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final titles = [
-      'عن الطبيب',
-      'العنوان والعيادة',
+      AppLocalizations.of(context)!.aboutTheDoctor,
+      AppLocalizations.of(context)!.addressAndClinic,
     ];
     return Container(
       padding: const EdgeInsets.all(6),
@@ -462,7 +467,7 @@ class _AboutTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SectionTitle('نبذة عن الطبيب'),
+              _SectionTitle(AppLocalizations.of(context)!.doctorBio),
               Text(
                 profile.bio,
                 style: const TextStyle(
@@ -481,7 +486,7 @@ class _AboutTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _SectionTitle('الخدمات المقدمة'),
+                _SectionTitle(AppLocalizations.of(context)!.servicesOffered),
                 ...profile.services.map(
                   (service) => Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -536,7 +541,7 @@ class _ClinicTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SectionTitle('عنوان العيادة'),
+              _SectionTitle(AppLocalizations.of(context)!.clinicAddress),
               Text(
                 '📍 ${profile.address}',
                 style: const TextStyle(
@@ -553,7 +558,7 @@ class _ClinicTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SectionTitle('مواعيد العمل'),
+              _SectionTitle(AppLocalizations.of(context)!.workingHours),
               Container(
                 width: double.infinity,
                 padding:
@@ -599,8 +604,8 @@ class _BookBar extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'سعر الكشف',
+              Text(
+                AppLocalizations.of(context)!.consultationFee,
                 style: TextStyle(
                   fontFamily: AppTextStyles.fontAr,
                   fontSize: 12,
@@ -612,7 +617,7 @@ class _BookBar extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
-                    '${profile.price} ج.م',
+                    AppLocalizations.of(context)!.egp(profile.price),
                     style: const TextStyle(
                       fontFamily: AppTextStyles.fontAr,
                       fontSize: 20,
@@ -620,8 +625,8 @@ class _BookBar extends StatelessWidget {
                       color: AppColors.primary,
                     ),
                   ),
-                  const Text(
-                    ' / كشف',
+                  Text(
+                    AppLocalizations.of(context)!.visit,
                     style: TextStyle(
                       fontFamily: AppTextStyles.fontAr,
                       fontSize: 12,
@@ -646,8 +651,8 @@ class _BookBar extends StatelessWidget {
                 ),
                 onPressed: () => PatientNavigation.openBooking(
                     BookingDoctor.fromProfile(profile)),
-                child: const Text(
-                  '📅 احجز كشف الآن',
+                child: Text(
+                  AppLocalizations.of(context)!.bookAVisitNow,
                   style: TextStyle(
                     fontFamily: AppTextStyles.fontAr,
                     fontSize: 16,

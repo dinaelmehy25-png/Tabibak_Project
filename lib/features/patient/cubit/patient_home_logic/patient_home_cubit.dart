@@ -11,6 +11,7 @@ import '../../models/published_doctors_model.dart';
 import '../../models/specialty_model.dart';
 import '../patient_profile_logic/patient_profile_cubit.dart';
 import 'patient_home_state.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 class PatientHomeCubit extends Cubit<PatientHomeState> {
   PatientHomeCubit() : super(const PatientHomeState());
@@ -99,7 +100,7 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
       if (isClosed) return;
       emit(state.copyWith(
         status: PatientHomeStatus.error,
-        errorMessage: 'حدث خطأ أثناء تحميل الصفحة',
+        errorMessage: LocaleCubit.strings.anErrorOccurredWhileLoading2,
       ));
     }
   }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/localization/locale_cubit.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -17,10 +18,12 @@ import '../models/patient_model.dart';
 import '../cubit/patient_profile_logic/patient_profile_cubit.dart';
 import '../cubit/patient_profile_logic/patient_profile_state.dart';
 import 'patient_navigation.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Simple "required field" check used by the edit sheets.
-String? _requiredField(String? value) =>
-    (value == null || value.trim().isEmpty) ? 'هذا الحقل مطلوب' : null;
+String? _requiredField(String? value) => (value == null || value.trim().isEmpty)
+    ? LocaleCubit.strings.fieldRequired
+    : null;
 
 /// Text style from the shared font (AppTextStyles.fontAr).
 TextStyle _text(double size,
@@ -41,6 +44,8 @@ final _cardDecoration = BoxDecoration(
 
 /// "123" -> "١٢٣" (the design shows Arabic digits for dates and numbers).
 String _arDigits(String value) {
+  // الأرقام العربية في الواجهة العربية بس، الإنجليزي بيفضل أرقام عادية
+  if (LocaleCubit.current.languageCode != 'ar') return value;
   const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   for (int i = 0; i < 10; i++) {
     value = value.replaceAll('$i', digits[i]);
@@ -63,10 +68,29 @@ const _months = [
   'ديسمبر',
 ];
 
+const _monthsEn = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+String _monthName(int month) =>
+    (LocaleCubit.current.languageCode == 'ar' ? _months : _monthsEn)[month - 1];
+
 /// "١٥ مارس ١٩٩٠ (٣٦ سنة)"
 String _birthText(PatientProfileModel p) {
   final d = p.birthDate;
-  return _arDigits('${d.day} ${_months[d.month - 1]} ${d.year} (${p.age} سنة)');
+  return _arDigits(
+      LocaleCubit.strings.yearsOld(d.day, _monthName(d.month), d.year, p.age));
 }
 
 /// الملف الشخصي
@@ -86,14 +110,14 @@ class _ProfileView extends StatelessWidget {
   const _ProfileView();
 
   void _onLoggedOut(BuildContext context) {
-    AppToast.show(context, 'تم تسجيل الخروج');
+    AppToast.show(context, AppLocalizations.of(context)!.signedOut);
     Get.offAll(() => const LoginScreen());
   }
 
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         body: AppBackground(
           child: SafeArea(
@@ -113,7 +137,9 @@ class _ProfileView extends StatelessWidget {
                 if (state.status == PatientProfileStatus.error ||
                     state.profile == null) {
                   return ErrorState(
-                    message: state.message ?? 'حدث خطأ أثناء تحميل البيانات',
+                    message: state.message ??
+                        AppLocalizations.of(context)!
+                            .anErrorOccurredWhileLoading,
                     onRetry: context.read<PatientProfileCubit>().loadProfile,
                   );
                 }
@@ -152,7 +178,8 @@ class _ContentState extends State<_Content> {
 
   void _startEdit(_EditSection section) {
     if (_editing != _EditSection.none) {
-      AppToast.show(context, 'احفظ أو ألغِ التعديل الحالي أولاً');
+      AppToast.show(
+          context, AppLocalizations.of(context)!.saveOrCancelTheCurrent);
       return;
     }
     setState(() => _editing = section);
@@ -161,7 +188,8 @@ class _ContentState extends State<_Content> {
   void _stopEdit({bool saved = false}) {
     if (!mounted) return;
     setState(() => _editing = _EditSection.none);
-    if (saved) AppToast.show(context, 'تم حفظ التغييرات ✓');
+    if (saved)
+      AppToast.show(context, AppLocalizations.of(context)!.changesSaved);
   }
 
   @override
@@ -172,13 +200,13 @@ class _ContentState extends State<_Content> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
-        Text('الملف الشخصي',
+        Text(AppLocalizations.of(context)!.profile,
             style: _text(26, bold: true, color: AppColors.primary)),
         const SizedBox(height: 16),
         _HeaderCard(profile: profile),
         const SizedBox(height: 24),
         _SectionHeader(
-          title: 'البيانات الشخصية',
+          title: AppLocalizations.of(context)!.personalInformation,
           editing: _editing == _EditSection.personal,
           onEdit: () => _startEdit(_EditSection.personal),
         ),
@@ -201,7 +229,7 @@ class _ContentState extends State<_Content> {
           _PersonalInfoCard(profile: profile),
         const SizedBox(height: 24),
         _SectionHeader(
-          title: 'المعلومات الطبية',
+          title: AppLocalizations.of(context)!.medicalInformation,
           editing: _editing == _EditSection.medical,
           onEdit: () => _startEdit(_EditSection.medical),
         ),
@@ -223,13 +251,13 @@ class _ContentState extends State<_Content> {
         else
           _MedicalInfo(profile: profile),
         const SizedBox(height: 24),
-        const _SectionHeader(title: 'الإعدادات'),
+        _SectionHeader(title: AppLocalizations.of(context)!.settings),
         const SizedBox(height: 12),
         _SettingsCard(profile: profile),
         const SizedBox(height: 20),
         Center(
           child: Text(
-            'طبيبك · الإصدار 1.0.0',
+            AppLocalizations.of(context)!.tabibakVersion100,
             style: _text(13, color: AppColors.textSecondary),
           ),
         ),
@@ -390,22 +418,23 @@ Future<void> _showPhotoSheet(BuildContext context) async {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('تعديل صورة الملف الشخصي', style: _text(22, bold: true)),
+            Text(AppLocalizations.of(context)!.editProfilePhoto,
+                style: _text(22, bold: true)),
             const SizedBox(height: 12),
             _PhotoOption(
               icon: Icons.camera_alt_outlined,
-              label: 'التقاط صورة بالكاميرا',
+              label: AppLocalizations.of(context)!.takeAPhotoWithThe2,
               onTap: () => Get.back(result: _PhotoAction.camera),
             ),
             _PhotoOption(
               icon: Icons.photo_library_outlined,
-              label: 'اختيار من المعرض',
+              label: AppLocalizations.of(context)!.chooseFromGallery,
               onTap: () => Get.back(result: _PhotoAction.gallery),
             ),
             if (hasPhoto)
               _PhotoOption(
                 icon: Icons.delete_outline,
-                label: 'حذف الصورة',
+                label: AppLocalizations.of(context)!.deletePhoto,
                 color: AppColors.error,
                 onTap: () => Get.back(result: _PhotoAction.remove),
               ),
@@ -424,7 +453,7 @@ Future<void> _showPhotoSheet(BuildContext context) async {
       message = await cubit.changePhoto(ImageSource.gallery);
     case _PhotoAction.remove:
       await cubit.removePhoto();
-      message = 'تم حذف الصورة';
+      message = AppLocalizations.of(context)!.photoDeleted;
   }
   if (message != null && context.mounted) AppToast.show(context, message);
 }
@@ -486,7 +515,10 @@ class _SectionHeader extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(editing ? 'جاري التعديل' : 'تعديل',
+                Text(
+                    editing
+                        ? AppLocalizations.of(context)!.editing
+                        : AppLocalizations.of(context)!.edit,
                     style: _text(15, bold: true, color: AppColors.primary)),
                 const SizedBox(width: 4),
                 const Icon(Icons.edit_outlined,
@@ -542,35 +574,35 @@ class _PersonalInfoCard extends StatelessWidget {
         children: [
           _InfoRow(
             icon: Icons.person_outline,
-            label: 'الاسم الكامل',
+            label: AppLocalizations.of(context)!.fullName,
             value: profile.fullName,
           ),
           _divider,
           _InfoRow(
             icon: Icons.phone_outlined,
-            label: 'رقم الموبايل',
+            label: AppLocalizations.of(context)!.mobileNumber,
             value: profile.phone,
             ltrValue: true,
           ),
           _divider,
           _InfoRow(
             icon: Icons.mail_outline,
-            label: 'البريد الإلكتروني',
-            note: '(غير قابل للتعديل)',
+            label: AppLocalizations.of(context)!.email,
+            note: AppLocalizations.of(context)!.cannotBeEdited,
             value: profile.email,
             ltrValue: true,
           ),
           _divider,
           _InfoRow(
             icon: Icons.calendar_today_outlined,
-            label: 'تاريخ الميلاد',
+            label: AppLocalizations.of(context)!.dateOfBirth,
             value: _birthText(profile),
           ),
           _divider,
           _InfoRow(
             icon: Icons.location_on_outlined,
-            label: 'المحافظة / المدينة',
-            value: profile.city,
+            label: AppLocalizations.of(context)!.governorateCity,
+            value: LocaleCubit.dv(profile.city),
           ),
         ],
       ),
@@ -648,7 +680,7 @@ class _MedicalInfo extends StatelessWidget {
               child: _MedicalBox(
                 icon: Icons.water_drop,
                 value: profile.bloodType.isEmpty ? '—' : profile.bloodType,
-                label: 'فصيلة الدم',
+                label: AppLocalizations.of(context)!.bloodType,
                 highlight: true,
               ),
             ),
@@ -657,9 +689,10 @@ class _MedicalInfo extends StatelessWidget {
               child: _MedicalBox(
                 icon: Icons.height,
                 value: profile.height > 0
-                    ? '${_arDigits('${profile.height}')} سم'
+                    ? AppLocalizations.of(context)!
+                        .cm(_arDigits('${profile.height}'))
                     : '—',
-                label: 'الطول',
+                label: AppLocalizations.of(context)!.height,
               ),
             ),
             const SizedBox(width: 10),
@@ -667,9 +700,10 @@ class _MedicalInfo extends StatelessWidget {
               child: _MedicalBox(
                 icon: Icons.monitor_weight_outlined,
                 value: profile.weight > 0
-                    ? '${_arDigits('${profile.weight}')} كجم'
+                    ? AppLocalizations.of(context)!
+                        .kg(_arDigits('${profile.weight}'))
                     : '—',
-                label: 'الوزن',
+                label: AppLocalizations.of(context)!.weight,
               ),
             ),
           ],
@@ -737,12 +771,13 @@ class _ChronicDiseasesCard extends StatelessWidget {
               const Icon(Icons.favorite_border,
                   size: 22, color: AppColors.primary),
               const SizedBox(width: 8),
-              Text('الأمراض المزمنة', style: _text(16, bold: true)),
+              Text(AppLocalizations.of(context)!.chronicConditions,
+                  style: _text(16, bold: true)),
             ],
           ),
           const SizedBox(height: 12),
           if (diseases.isEmpty)
-            Text('لا توجد أمراض مزمنة',
+            Text(AppLocalizations.of(context)!.noChronicConditions,
                 style: _text(14, color: AppColors.textSecondary))
           else
             Wrap(
@@ -794,10 +829,11 @@ class _SettingsCard extends StatelessWidget {
                 background: AppColors.error.withValues(alpha: .08),
               ),
               const SizedBox(height: 16),
-              Text('تسجيل الخروج؟', style: _text(20, bold: true)),
+              Text(AppLocalizations.of(context)!.signOut,
+                  style: _text(20, bold: true)),
               const SizedBox(height: 8),
               Text(
-                'هتحتاج تسجّل الدخول تاني عشان تشوف مواعيدك وسجلك الطبي.',
+                AppLocalizations.of(context)!.youWillNeedToSign,
                 textAlign: TextAlign.center,
                 style: _text(14, color: AppColors.textSecondary),
               ),
@@ -807,7 +843,7 @@ class _SettingsCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Get.back(result: false),
-                      child: const Text('إلغاء'),
+                      child: Text(AppLocalizations.of(context)!.cancel),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -818,7 +854,7 @@ class _SettingsCard extends StatelessWidget {
                         foregroundColor: Colors.white,
                       ),
                       onPressed: () => Get.back(result: true),
-                      child: const Text('تسجيل الخروج'),
+                      child: Text(AppLocalizations.of(context)!.signOut2),
                     ),
                   ),
                 ],
@@ -842,18 +878,23 @@ class _SettingsCard extends StatelessWidget {
         children: [
           _SettingRow(
             icon: Icons.language,
-            title: 'اللغة',
+            title: AppLocalizations.of(context)!.language,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(profile.language,
+                Text(
+                    context.watch<LocaleCubit>().isArabic
+                        ? 'العربية'
+                        : 'English',
                     style: _text(14, color: AppColors.textSecondary)),
                 const SizedBox(width: 4),
                 Switch.adaptive(
-                  value: profile.language == 'العربية',
+                  value: context.watch<LocaleCubit>().isArabic,
                   activeColor: AppColors.primary,
-                  onChanged: (v) =>
-                      context.read<PatientProfileCubit>().setLanguage(v),
+                  onChanged: (v) {
+                    context.read<LocaleCubit>().setLanguage(v ? 'ar' : 'en');
+                    context.read<PatientProfileCubit>().setLanguage(v);
+                  },
                 ),
               ],
             ),
@@ -861,7 +902,7 @@ class _SettingsCard extends StatelessWidget {
           _divider,
           _SettingRow(
             icon: Icons.logout,
-            title: 'تسجيل الخروج',
+            title: AppLocalizations.of(context)!.signOut2,
             color: AppColors.error,
             iconBackground: AppColors.error.withValues(alpha: .08),
             onTap: () => _confirmLogout(context),
@@ -920,10 +961,10 @@ class _EditActions extends StatelessWidget {
   final bool saving;
   final VoidCallback onCancel;
   final VoidCallback onSave;
-  final String saveLabel;
+  final String? saveLabel;
 
   const _EditActions({
-    this.saveLabel = 'حفظ التغييرات',
+    this.saveLabel,
     required this.saving,
     required this.onCancel,
     required this.onSave,
@@ -936,7 +977,7 @@ class _EditActions extends StatelessWidget {
         Expanded(
           child: OutlinedButton(
             onPressed: saving ? null : onCancel,
-            child: const Text('إلغاء'),
+            child: Text(AppLocalizations.of(context)!.cancel),
           ),
         ),
         const SizedBox(width: 10),
@@ -951,7 +992,7 @@ class _EditActions extends StatelessWidget {
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: Colors.white),
                   )
-                : Text(saveLabel),
+                : Text(saveLabel ?? AppLocalizations.of(context)!.saveChanges),
           ),
         ),
       ],
@@ -1009,9 +1050,9 @@ class _PersonalEditCardState extends State<_PersonalEditCard> {
       initialDate: _birthDate.isAfter(now) ? now : _birthDate,
       firstDate: DateTime(now.year - 120),
       lastDate: now, // no birth dates in the future
-      helpText: 'تاريخ الميلاد',
-      cancelText: 'إلغاء',
-      confirmText: 'تم',
+      helpText: AppLocalizations.of(context)!.dateOfBirth,
+      cancelText: AppLocalizations.of(context)!.cancel,
+      confirmText: AppLocalizations.of(context)!.done,
     );
     if (picked != null) setState(() => _birthDate = picked);
   }
@@ -1041,14 +1082,14 @@ class _PersonalEditCardState extends State<_PersonalEditCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             CustomTextField(
-              label: 'الاسم الكامل',
+              label: AppLocalizations.of(context)!.fullName,
               controller: _name,
               prefixIcon: Icons.person_outline,
               validator: _requiredField,
             ),
             const SizedBox(height: 12),
             CustomTextField(
-              label: 'رقم الموبايل',
+              label: AppLocalizations.of(context)!.mobileNumber,
               controller: _phone,
               prefixIcon: Icons.phone_outlined,
               keyboardType: TextInputType.phone,
@@ -1058,8 +1099,8 @@ class _PersonalEditCardState extends State<_PersonalEditCard> {
             // Email can't be edited, so it stays as a normal row.
             _InfoRow(
               icon: Icons.mail_outline,
-              label: 'البريد الإلكتروني',
-              note: '(غير قابل للتعديل)',
+              label: AppLocalizations.of(context)!.email,
+              note: AppLocalizations.of(context)!.cannotBeEdited,
               value: widget.profile.email,
               ltrValue: true,
             ),
@@ -1067,13 +1108,13 @@ class _PersonalEditCardState extends State<_PersonalEditCard> {
               onTap: _pickBirthDate,
               borderRadius: BorderRadius.circular(12),
               child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'تاريخ الميلاد',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.dateOfBirth,
                   prefixIcon: Icon(Icons.calendar_today_outlined),
                   suffixIcon: Icon(Icons.edit_calendar_outlined),
                 ),
                 child: Text(
-                  _arDigits('${d.day} ${_months[d.month - 1]} ${d.year}'),
+                  _arDigits('${d.day} ${_monthName(d.month)} ${d.year}'),
                   style: _text(16),
                 ),
               ),
@@ -1082,14 +1123,15 @@ class _PersonalEditCardState extends State<_PersonalEditCard> {
             DropdownButtonFormField<String>(
               initialValue: _city,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'المحافظة / المدينة',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.governorateCity,
                 prefixIcon: Icon(Icons.location_on_outlined),
               ),
               items: [
                 for (final city in cities)
                   DropdownMenuItem(
-                      value: city, child: Text(city, style: _text(15))),
+                      value: city,
+                      child: Text(LocaleCubit.dv(city), style: _text(15))),
               ],
               onChanged: (value) => setState(() => _city = value ?? _city),
             ),
@@ -1154,19 +1196,24 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
   // Same limits as the design: height 50–250 cm, weight 2–300 kg.
   String? _heightValidator(String? value) {
     final n = int.tryParse(value ?? '');
-    return (n == null || n < 50 || n > 250) ? 'الطول من 50 إلى 250 سم' : null;
+    return (n == null || n < 50 || n > 250)
+        ? AppLocalizations.of(context)!.heightFrom50To250
+        : null;
   }
 
   String? _weightValidator(String? value) {
     final n = int.tryParse(value ?? '');
-    return (n == null || n < 2 || n > 300) ? 'الوزن من 2 إلى 300 كجم' : null;
+    return (n == null || n < 2 || n > 300)
+        ? AppLocalizations.of(context)!.weightFrom2To300
+        : null;
   }
 
   void _addDisease() {
     final text = _newDisease.text.trim();
     if (text.isEmpty) return;
     if (_diseases.contains(text)) {
-      AppToast.show(context, 'المرض موجود بالفعل');
+      AppToast.show(
+          context, AppLocalizations.of(context)!.thisConditionIsAlreadyAdded);
       return;
     }
     setState(() => _diseases.add(text));
@@ -1175,7 +1222,8 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
-      AppToast.show(context, 'كمّل فصيلة الدم والطول والوزن');
+      AppToast.show(
+          context, AppLocalizations.of(context)!.completeBloodTypeHeightAnd);
       return;
     }
     setState(() => _saving = true);
@@ -1199,9 +1247,11 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
           children: [
             DropdownButtonFormField<String>(
               initialValue: _bloodType,
-              validator: (v) => v == null ? 'اختار فصيلة الدم' : null,
-              decoration: const InputDecoration(
-                labelText: 'فصيلة الدم',
+              validator: (v) => v == null
+                  ? AppLocalizations.of(context)!.chooseBloodType
+                  : null,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.bloodType,
                 prefixIcon: Icon(Icons.water_drop_outlined),
               ),
               items: [
@@ -1220,9 +1270,9 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
               children: [
                 Expanded(
                   child: CustomTextField(
-                    label: 'الطول',
+                    label: AppLocalizations.of(context)!.height,
                     controller: _height,
-                    suffixText: 'سم',
+                    suffixText: AppLocalizations.of(context)!.cm2,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     validator: _heightValidator,
@@ -1231,9 +1281,9 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: CustomTextField(
-                    label: 'الوزن',
+                    label: AppLocalizations.of(context)!.weight,
                     controller: _weight,
-                    suffixText: 'كجم',
+                    suffixText: AppLocalizations.of(context)!.kg2,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     validator: _weightValidator,
@@ -1242,10 +1292,11 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
               ],
             ),
             const SizedBox(height: 16),
-            Text('الأمراض المزمنة', style: _text(16, bold: true)),
+            Text(AppLocalizations.of(context)!.chronicConditions,
+                style: _text(16, bold: true)),
             const SizedBox(height: 8),
             if (_diseases.isEmpty)
-              Text('لا توجد أمراض مزمنة',
+              Text(AppLocalizations.of(context)!.noChronicConditions,
                   style: _text(14, color: AppColors.textSecondary))
             else
               Wrap(
@@ -1270,8 +1321,8 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
               children: [
                 Expanded(
                   child: CustomTextField(
-                    label: 'أضف مرض مزمن',
-                    hint: 'مثال: سكر',
+                    label: AppLocalizations.of(context)!.addAChronicCondition,
+                    hint: AppLocalizations.of(context)!.exampleDiabetes,
                     controller: _newDisease,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _addDisease(),
@@ -1283,13 +1334,15 @@ class _MedicalEditCardState extends State<_MedicalEditCard> {
                     minimumSize: const Size(80, 54),
                   ),
                   onPressed: _addDisease,
-                  child: const Text('إضافة'),
+                  child: Text(AppLocalizations.of(context)!.add),
                 ),
               ],
             ),
             const SizedBox(height: 16),
             _EditActions(
-              saveLabel: _firstFill ? 'حفظ' : 'حفظ التغييرات',
+              saveLabel: _firstFill
+                  ? AppLocalizations.of(context)!.save
+                  : AppLocalizations.of(context)!.saveChanges,
               saving: _saving,
               onCancel: widget.onCancel,
               onSave: _save,

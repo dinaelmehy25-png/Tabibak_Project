@@ -8,6 +8,7 @@ import '../../../auth/models/user_model.dart';
 import '../../models/patient_model.dart';
 import '../medical_record_logic/medical_record_cubit.dart';
 import 'patient_profile_state.dart';
+import '../../../../core/localization/locale_cubit.dart';
 
 class PatientProfileCubit extends Cubit<PatientProfileState> {
   PatientProfileCubit({FilePickerService? picker})
@@ -37,7 +38,7 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
       if (isClosed) return;
       emit(state.copyWith(
         status: PatientProfileStatus.error,
-        message: 'تعذر تحميل الملف الشخصي',
+        message: LocaleCubit.strings.couldNotLoadTheProfile,
       ));
     }
   }
@@ -148,9 +149,9 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
       await _save(profile.copyWith(photoPath: file.path));
       // نشر الصورة الجديدة عشان تظهر للدكتور في سجل المريض.
       MedicalRecordsCubit.pushToFirestore();
-      return 'تم تحديث الصورة';
+      return LocaleCubit.strings.photoUpdated;
     } catch (_) {
-      return 'تعذر اختيار الصورة';
+      return LocaleCubit.strings.couldNotPickThePhoto;
     }
   }
 
