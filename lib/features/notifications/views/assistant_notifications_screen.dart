@@ -1,4 +1,4 @@
-    import 'package:flutter/material.dart';
+     import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -178,9 +178,14 @@ class _Header extends StatelessWidget {
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 8),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(unread > 0 ? AppLocalizations.of(context)!.youHaveNewNotifications(unread) : AppLocalizations.of(context)!.noNewNotifications,
-                style: AppTextStyles.bodySecondary
-                    .copyWith(color: AppColors.blobA, fontWeight: FontWeight.w600)),
+            // Expanded: النص الطويل يتقصّر والزرار يفضل في مكانه.
+            Expanded(
+              child: Text(unread > 0 ? AppLocalizations.of(context)!.youHaveNewNotifications(unread) : AppLocalizations.of(context)!.noNewNotifications,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySecondary
+                      .copyWith(color: AppColors.blobA, fontWeight: FontWeight.w600)),
+            ),
             TextButton(
               onPressed: onMarkAll,
               style: TextButton.styleFrom(
