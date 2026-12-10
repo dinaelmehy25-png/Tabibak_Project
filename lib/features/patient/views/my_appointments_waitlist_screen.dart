@@ -708,12 +708,18 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
         children: [
           const SizedBox(
               width: 42), // مكان زرار الريفرش اتشال (بيحافظ على توسيط العنوان)
-          Text(AppLocalizations.of(context)!.myAppointmentsAndWaitlist,
-              style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Cairo')),
+          // Expanded + maxLines: العنوان الطويل يتقصّر بدل ما يزق الزرار بره الشاشة.
+          Expanded(
+            child: Text(AppLocalizations.of(context)!.myAppointmentsAndWaitlist,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo')),
+          ),
           _buildCircleIconButton(
             icon: Icons.arrow_forward_rounded,
             onTap: () {
