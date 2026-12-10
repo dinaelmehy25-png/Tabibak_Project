@@ -29,7 +29,19 @@ class TabibakApp extends StatelessWidget {
         BlocProvider(create: (_) => PasswordCubit()),
         BlocProvider(create: (_) => SessionCubit(session: session)),
       ],
-      child: BlocBuilder<LocaleCubit, Locale>(
+      child: BlocConsumer<LocaleCubit, Locale>(
+        // لما اللغة تتغيّر، بنخلي التطبيق كله يتبني من جديد فورًا — من غير
+        // ما نخرج ونرجع ندخل — عشان الشاشات اللي مخزّنة نصها في الـstate
+        // تتحدّث هي كمان، مش بس اللي بتقرا من context.
+        listener: (context, locale) {
+          // GetX بيحتفظ باللغة عنده هو كمان (Get.locale)، ومش بياخدها من
+          // باراميتر locale بتاع GetMaterialApp بعد أول بناء — فبنحدّثها هنا
+          // صراحة، وبعدها بنعيد بناء التطبيق كله.
+          Get.updateLocale(locale);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            Get.forceAppUpdate();
+          });
+        },
         builder: (context, locale) => GetMaterialApp(
           onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
           debugShowCheckedModeBanner: false,
