@@ -639,12 +639,20 @@ class _InfoRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(label,
-                        style: _text(13, color: AppColors.textSecondary)),
+                    Flexible(
+                      child: Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _text(13, color: AppColors.textSecondary)),
+                    ),
                     if (note != null) ...[
                       const SizedBox(width: 8),
-                      Text(note!,
-                          style: _text(12, color: AppColors.textSecondary)),
+                      Flexible(
+                        child: Text(note!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _text(12, color: AppColors.textSecondary)),
+                      ),
                     ],
                   ],
                 ),
