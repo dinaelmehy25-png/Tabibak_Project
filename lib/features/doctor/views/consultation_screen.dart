@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tabibak/features/doctor/cubit/consultation_logic/consultation_cubit.dart';
@@ -9,6 +11,8 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/section_card.dart';
+import '../../../../core/services/profile_photo_helper.dart';
+import '../../../../core/storage/hive_service.dart';
 import 'doctor_view_records_screen.dart';
 import 'e_prescription_screen.dart';
 import '../../../l10n/app_localizations.dart';
@@ -198,6 +202,7 @@ class _MedicalSessionView extends StatelessWidget {
     BuildContext context,
     ConsultationPatientModel patient,
   ) {
+    final photo = _patientPhoto(patient.id);
     return _ScreenCard(
       child: Column(
         children: [
@@ -209,14 +214,24 @@ class _MedicalSessionView extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primary, AppColors.tealLight],
-                  ),
+                  gradient: photo == null
+                      ? const LinearGradient(
+                          colors: [AppColors.primary, AppColors.tealLight],
+                        )
+                      : null,
+                  image: photo == null
+                      ? null
+                      : DecorationImage(
+                          image: MemoryImage(photo),
+                          fit: BoxFit.cover,
+                        ),
                 ),
-                child: Text(
-                  patient.initials,
-                  style: AppTextStyles.h2.copyWith(color: Colors.white),
-                ),
+                child: photo == null
+                    ? Text(
+                        patient.initials,
+                        style: AppTextStyles.h2.copyWith(color: Colors.white),
+                      )
+                    : null,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -278,6 +293,22 @@ class _MedicalSessionView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// صورة المريض من نفس السجل الطبي اللي شاشة السجلات بتقرأ منه
+  /// (Hive: medical_records، مفتاح patient:<id>). المريض اللي جاي من الطابور
+  /// برقم مؤقت (q-…) أو من الديمو سجله محفوظ تحت 'me'، زي ما
+  /// doctor_view_records_cubit بيعمل. مفيش صورة ← الحرف الأول زي الأول.
+  Uint8List? _patientPhoto(String patientId) {
+    try {
+      final id =
+          (patientId == 'demo' || patientId.startsWith('q-')) ? 'me' : patientId;
+      final raw = HiveService.box(HiveService.medicalRecords).get('patient:$id');
+      if (raw is Map && raw['photoBase64'] is String) {
+        return ProfilePhotoHelper.decode(raw['photoBase64'] as String);
+      }
+    } catch (_) {}
+    return null;
   }
 
   Widget _buildPrescriptionActions(
@@ -354,7 +385,6 @@ class _MedicalSessionView extends StatelessWidget {
   }
 
   Widget _buildBottomActions(BuildContext context, ConsultationState state) {
-    final cubit = context.read<ConsultationCubit>();
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -363,15 +393,6 @@ class _MedicalSessionView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CustomButton(
-              label: AppLocalizations.of(context)!.referForFollowUpRequest,
-              icon: Icons.hourglass_bottom_rounded,
-              variant: ButtonVariant.outline,
-              height: 44,
-              onPressed: () =>
-                  cubit.notify(AppLocalizations.of(context)!.goToTestRequestsFollow),
-            ),
-            const SizedBox(height: 8),
             CustomButton(
               label: AppLocalizations.of(context)!.endSessionAndCallThe,
               icon: Icons.check_circle_outline_rounded,

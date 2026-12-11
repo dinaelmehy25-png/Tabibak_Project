@@ -711,17 +711,25 @@ class _PrescriptionViewState extends State<_PrescriptionView> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(rx.doctorName, style: AppTextStyles.h3),
-                                    Text(
-                                      rx.doctorTitle,
-                                      style: AppTextStyles.caption.copyWith(
-                                          color: AppColors.textSecondary),
-                                    ),
-                                  ],
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(rx.doctorName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyles.h3),
+                                      Text(
+                                        rx.doctorTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.caption.copyWith(
+                                            color: AppColors.textSecondary),
+                                      ),
+                                    ],
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
                                 Text(AppLocalizations.of(context)!.appName,
                                     style: AppTextStyles.h1
                                         .copyWith(color: AppColors.primary)),
