@@ -463,21 +463,16 @@ class BookAppointmentScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Flexible(
-            child: Text(
-              AppLocalizations.of(context)!.availableTimes,
-              textDirection: Directionality.of(context),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.primary,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Cairo',
-              ),
+          Text(
+            AppLocalizations.of(context)!.availableTimes,
+            textDirection: Directionality.of(context),
+            style: TextStyle(
+              color: AppColors.primary,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Cairo',
             ),
           ),
-          const SizedBox(width: 8),
           Text(
             displayDate,
             textDirection: Directionality.of(context),
@@ -510,114 +505,108 @@ class BookAppointmentScreen extends StatelessWidget {
 
     return Directionality(
       textDirection: Directionality.of(context),
-      child: LayoutBuilder(builder: (context, box) {
-        // عمودين على الفونات الضيقة جدًا، وتلاتة على الباقي.
-        final cols = box.maxWidth < 340 ? 2 : 3;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            childAspectRatio: 2.2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-          ),
-          itemCount: allTimes.length,
-          itemBuilder: (context, index) {
-            final timeStr = allTimes[index] as String;
-            // محجوز: عدّى الأماكن المتاحة (ديمو الجدول)، أو حد حجزه فعلًا
-            // (موعد مؤكد أو حجز مؤقت ساري من أي جهاز)
-            // المعاد اللي وقته عدّى النهارده بيتقفل زي المحجوز بالظبط
-            final isBooked = index >= availableCount ||
-                PublishedDoctorsModel.isPastSlot(selectedDate, timeStr) ||
-                SlotHoldModel.isSlotTaken(
-                  doctorName: (doctor ?? _emptyDoctor).name,
-                  date: selectedDate,
-                  time: timeStr,
-                );
-            final isSelected = selectedTime == timeStr;
-
-            if (isBooked) {
-              return Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE5ECEC),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  timeStr,
-                  style: const TextStyle(
-                    color: Color(0xFF90A4A4),
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    decoration: TextDecoration.lineThrough,
-                    fontFamily: 'Cairo',
-                  ),
-                ),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          childAspectRatio: 2.2,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemCount: allTimes.length,
+        itemBuilder: (context, index) {
+          final timeStr = allTimes[index] as String;
+          // محجوز: عدّى الأماكن المتاحة (ديمو الجدول)، أو حد حجزه فعلًا
+          // (موعد مؤكد أو حجز مؤقت ساري من أي جهاز)
+          // المعاد اللي وقته عدّى النهارده بيتقفل زي المحجوز بالظبط
+          final isBooked = index >= availableCount ||
+              PublishedDoctorsModel.isPastSlot(selectedDate, timeStr) ||
+              SlotHoldModel.isSlotTaken(
+                doctorName: (doctor ?? _emptyDoctor).name,
+                date: selectedDate,
+                time: timeStr,
               );
-            }
+          final isSelected = selectedTime == timeStr;
 
-            return GestureDetector(
-              onTap: () {
-                BookingAppointmentModel.onTimeSelected(
-                  BlocProvider.of<BookingCubit>(context),
-                  state,
-                  timeStr,
-                  doctor: doctor,
-                );
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.primary,
-                    width: 1.5,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      timeStr,
-                      style: TextStyle(
-                        color: isSelected ? Colors.white : AppColors.primary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
-                    if (isSelected) ...[
-                      const SizedBox(width: 4),
-                      const Icon(Icons.check, color: Colors.white, size: 14),
-                    ],
-                  ],
+          if (isBooked) {
+            return Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5ECEC),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                timeStr,
+                style: const TextStyle(
+                  color: Color(0xFF90A4A4),
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  decoration: TextDecoration.lineThrough,
+                  fontFamily: 'Cairo',
                 ),
               ),
             );
-          },
-        );
-      }),
+          }
+
+          return GestureDetector(
+            onTap: () {
+              BookingAppointmentModel.onTimeSelected(
+                BlocProvider.of<BookingCubit>(context),
+                state,
+                timeStr,
+                doctor: doctor,
+              );
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isSelected ? AppColors.primary : Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.primary,
+                  width: 1.5,
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    timeStr,
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : AppColors.primary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Cairo',
+                    ),
+                  ),
+                  if (isSelected) ...[
+                    const SizedBox(width: 4),
+                    const Icon(Icons.check, color: Colors.white, size: 14),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildLegend(BuildContext context) {
     return Directionality(
       textDirection: Directionality.of(context),
-      // Wrap بدل Row: لو الشاشة ضيقة أو الخط كبير، العناصر تنزل سطر تاني
-      // بدل ما تعمل overflow.
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 14,
-        runSpacing: 8,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
           _legendItem(
               AppLocalizations.of(context)!.available, AppColors.primary,
               isOutline: true),
+          const SizedBox(width: 14),
           _legendItem(AppLocalizations.of(context)!.selected, AppColors.primary,
               isFilled: true),
+          const SizedBox(width: 14),
           _legendItem(
               AppLocalizations.of(context)!.booked, const Color(0xFFE5ECEC),
               isFilled: true),
