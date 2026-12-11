@@ -94,22 +94,31 @@ class PatientAlertsScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Icon(Icons.notifications_rounded,
-                            color: Colors.white, size: 24),
-                        SizedBox(width: 8),
-                        Text(
-                          AppLocalizations.of(context)!.alertsAndNotifications,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Cairo',
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(Icons.notifications_rounded,
+                              color: Colors.white, size: 24),
+                          SizedBox(width: 8),
+                          // Flexible + maxLines: العنوان الطويل يتقصّر بدل ما يعمل overflow.
+                          Flexible(
+                            child: Text(
+                              AppLocalizations.of(context)!
+                                  .alertsAndNotifications,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Cairo',
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     // زرار الرجوع (كان شكل بس من غير ضغط)
                     GestureDetector(
                       onTap: () => Get.back(),

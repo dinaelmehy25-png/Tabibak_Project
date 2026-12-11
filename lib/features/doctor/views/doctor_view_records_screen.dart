@@ -604,15 +604,21 @@ class _Paper extends StatelessWidget {
       color: Colors.white,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(document.lab ?? document.source,
-                style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800)),
-            const Text('تقرير نتائج تحاليل',
-                style: TextStyle(fontSize: 9, color: AppColors.textSecondary)),
-          ]),
+          // Expanded: اسم المعمل الطويل يتقصّر بدل ما يزق التاريخ بره الكارت.
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(document.lab ?? document.source,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800)),
+              const Text('تقرير نتائج تحاليل',
+                  style: TextStyle(fontSize: 9, color: AppColors.textSecondary)),
+            ]),
+          ),
+          const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             const Text('تاريخ العينة',
                 style: TextStyle(fontSize: 9, color: AppColors.textSecondary)),

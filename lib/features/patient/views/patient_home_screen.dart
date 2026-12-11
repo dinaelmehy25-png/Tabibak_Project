@@ -132,24 +132,28 @@ class _HomeContent extends StatelessWidget {
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: .95,
-            children: [
-              for (final s in state.specialties)
-                _SpecialtyTile(
-                  emoji: s.icon,
-                  name: LocaleCubit.dv(s.name),
-                  // الضغط على تخصص بيفتح دليل الأطباء مفلتر بالتخصص ده.
-                  onTap: () =>
-                      PatientNavigation.openDoctorsDirectory(specialty: s.name),
-                ),
-            ],
-          ),
+          child: LayoutBuilder(builder: (context, box) {
+            // عمودين على الفونات الضيقة جدًا، وتلاتة على الباقي.
+            final cols = box.maxWidth < 340 ? 2 : 3;
+            return GridView.count(
+              crossAxisCount: cols,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: .95,
+              children: [
+                for (final s in state.specialties)
+                  _SpecialtyTile(
+                    emoji: s.icon,
+                    name: LocaleCubit.dv(s.name),
+                    // الضغط على تخصص بيفتح دليل الأطباء مفلتر بالتخصص ده.
+                    onTap: () => PatientNavigation.openDoctorsDirectory(
+                        specialty: s.name),
+                  ),
+              ],
+            );
+          }),
         ),
         const SizedBox(height: 24),
         _SectionTitle(

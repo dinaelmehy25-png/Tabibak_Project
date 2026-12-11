@@ -24,3 +24,16 @@ class SessionFailure extends SessionState {
   @override
   List<Object?> get props => [message, id];
 }
+
+/// الأدمن أوقف الحساب وهو شغال: الجلسة اتقفلت فعلاً، والرسالة جاهزة من
+/// rejectionMessage (فيها السبب اللي الأدمن كتبه). الشاشة بتعرضها وتوديه
+/// على اللوجن — عشان كده هي مش SessionFailure.
+class SessionSuspended extends SessionState {
+  SessionSuspended(this.message) : id = ++_eventCounter;
+
+  final String message;
+  final int id;
+
+  @override
+  List<Object?> get props => [message, id];
+}
