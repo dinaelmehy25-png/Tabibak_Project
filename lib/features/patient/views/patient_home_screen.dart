@@ -132,28 +132,25 @@ class _HomeContent extends StatelessWidget {
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: LayoutBuilder(builder: (context, box) {
-            // عمودين على الفونات الضيقة جدًا، وتلاتة على الباقي.
-            final cols = box.maxWidth < 340 ? 2 : 3;
-            return GridView.count(
-              crossAxisCount: cols,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: .95,
-              children: [
-                for (final s in state.specialties)
-                  _SpecialtyTile(
-                    emoji: s.icon,
-                    name: LocaleCubit.dv(s.name),
-                    // الضغط على تخصص بيفتح دليل الأطباء مفلتر بالتخصص ده.
-                    onTap: () => PatientNavigation.openDoctorsDirectory(
-                        specialty: s.name),
-                  ),
-              ],
-            );
-          }),
+          child: GridView.count(
+            // أربعة تخصصات في الصف — صفين بدل صفوف كبيرة.
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: .82,
+            children: [
+              for (final s in state.specialties)
+                _SpecialtyTile(
+                  emoji: s.icon,
+                  name: LocaleCubit.dv(s.name),
+                  // الضغط على تخصص بيفتح دليل الأطباء مفلتر بالتخصص ده.
+                  onTap: () =>
+                      PatientNavigation.openDoctorsDirectory(specialty: s.name),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 24),
         _SectionTitle(
@@ -589,31 +586,31 @@ class _SpecialtyTile extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: AppColors.fieldBorder),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 52,
-              height: 52,
+              width: 42,
+              height: 42,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 color: AppColors.primarySoft,
                 shape: BoxShape.circle,
               ),
-              child: Text(emoji, style: const TextStyle(fontSize: 26)),
+              child: Text(emoji, style: const TextStyle(fontSize: 20)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(name,
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: _text(14, bold: true)),
+                style: _text(12, bold: true)),
           ],
         ),
       ),
