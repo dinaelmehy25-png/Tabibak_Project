@@ -334,6 +334,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                         Expanded(
                           child: _field(
                             label: AppLocalizations.of(context)!.consultationFee,
+                            labelOneLine: true,
                             initialValue: '${p.consultationFee}',
                             keyboardType: TextInputType.number,
                             formatters: [FilteringTextInputFormatter.digitsOnly],
@@ -347,6 +348,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                         Expanded(
                           child: _field(
                             label: AppLocalizations.of(context)!.consultationFollowUpPrice,
+                            labelOneLine: true,
                             initialValue: '${p.followUpFee}',
                             keyboardType: TextInputType.number,
                             formatters: [FilteringTextInputFormatter.digitsOnly],
@@ -566,21 +568,37 @@ class _EditProfileViewState extends State<_EditProfileView> {
     bool enabled = true,
     int maxLines = 1,
     int? maxLength,
+    bool labelOneLine = false,
     TextDirection? direction,
     String? hint,
     Widget? suffix,
     List<TextInputFormatter>? formatters,
   }) {
+    final labelText = Text(
+      label,
+      maxLines: labelOneLine ? 1 : null,
+      softWrap: labelOneLine ? false : null,
+      style: AppTextStyles.caption.copyWith(
+        color: AppColors.textSecondary,
+        fontWeight: FontWeight.w700,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        // labelOneLine: ارتفاع الليبل ثابت سطر واحد (18 = 12 × 1.5) عشان
+        // الصندوقين اللي جنب بعض يبدأوا من نفس الخط حتى لو النص طويل.
+        if (labelOneLine)
+          SizedBox(
+            height: 18,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: labelText,
+            ),
+          )
+        else
+          labelText,
         const SizedBox(height: 7),
         TextFormField(
           initialValue: initialValue,

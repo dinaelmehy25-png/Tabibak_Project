@@ -283,6 +283,8 @@ class _Content extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(doc.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.body.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary)),
@@ -466,6 +468,8 @@ class _FullViewerState extends State<_FullViewer> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(widget.document.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.body.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800)),
@@ -574,6 +578,8 @@ class _Paper extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(document.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.w800,

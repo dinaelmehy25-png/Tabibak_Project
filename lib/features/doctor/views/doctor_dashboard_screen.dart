@@ -219,12 +219,14 @@ class _DashboardHeader extends StatelessWidget {
                       Text(
                         profile == null
                             ? 'أهلاً بك، د. أحمد 👋'
-                            : AppLocalizations.of(context)!.welcome2(profile.name),
+                            : AppLocalizations.of(context)!.welcome2(
+                                LocaleCubit.doctorLabel(profile.name)),
                         style: AppTextStyles.h2,
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        profile?.specialty ?? 'عيادة الباطنية - المنوفية',
+                        LocaleCubit.dv(
+                            profile?.specialty ?? 'عيادة الباطنية - المنوفية'),
                         style: AppTextStyles.bodySecondary,
                       ),
                     ],
@@ -555,7 +557,7 @@ class _ScheduleCard extends StatelessWidget {
                 Text(AppLocalizations.of(context)!.workingHours2, style: AppTextStyles.caption),
                 const SizedBox(height: 4),
                 Text(
-                  todayText,
+                  LocaleCubit.dv(todayText),
                   style: AppTextStyles.body.copyWith(
                     fontWeight: FontWeight.w600,
                   ),

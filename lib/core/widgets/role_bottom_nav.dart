@@ -52,9 +52,23 @@ class RoleBottomNav extends StatelessWidget {
                           color: on ? AppColors.primary : AppColors.textSecondary),
                     ),
                     const SizedBox(height: 2),
-                    Text(items[i].label,
-                        style: AppTextStyles.badge.copyWith(
-                            color: on ? AppColors.primary : AppColors.textSecondary)),
+                    // الليبل سطر واحد دايمًا: لو أطول من عرض التاب (زي
+                    // «My appointments» في الإنجليزي) بنصغّره شوية بدل ما
+                    // ينزل سطر تاني ويبوّظ محاذاة الأيقونات.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(items[i].label,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.badge.copyWith(
+                                color: on
+                                    ? AppColors.primary
+                                    : AppColors.textSecondary)),
+                      ),
+                    ),
                   ]),
                 ),
               ),

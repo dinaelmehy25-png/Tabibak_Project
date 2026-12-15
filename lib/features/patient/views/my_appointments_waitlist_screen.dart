@@ -1188,12 +1188,19 @@ class _DetailedAppointmentCardState extends State<DetailedAppointmentCard> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(widget.queueText ?? '',
-                      style: const TextStyle(
-                          color: Color(0xFF113F42),
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Cairo')),
+                  // Flexible: نص الطابور الطويل بيتقصّر بنقط بدل ما يخرج
+                  // بره الكارت.
+                  Flexible(
+                    child: Text(widget.queueText ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Color(0xFF113F42),
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Cairo')),
+                  ),
+                  const SizedBox(width: 8),
                   Text(widget.totalQueueText ?? '',
                       style: const TextStyle(
                           color: Color(0xFF7A8B94),

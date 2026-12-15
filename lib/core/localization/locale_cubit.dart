@@ -136,6 +136,16 @@ class LocaleCubit extends Cubit<Locale> {
     return out;
   }
 
+  /// لقب الدكتور وقت العرض: «د.» في العربي، و«Dr.» في الإنجليزي. اللقب
+  /// متخزن جوه الاسم نفسه في الداتا (بيتضاف في edit_doctor_profile_cubit)،
+  /// فبنستبدله هنا وقت العرض بس، والقيمة المخزنة بتفضل زي ما هي.
+  static String doctorLabel(String? name) {
+    final v = (name ?? '').trim();
+    if (v.isEmpty) return '';
+    if (_cur.languageCode == 'ar') return v;
+    return v.replaceFirst(RegExp(r'^د\.?\s*'), 'Dr. ');
+  }
+
   bool get isArabic => state.languageCode == 'ar';
 
   /// [code]: «ar» أو «en». أي قيمة تانية بتتجاهل.

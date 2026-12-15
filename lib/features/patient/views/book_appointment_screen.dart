@@ -297,12 +297,18 @@ class BookAppointmentScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(
-                      d.location,
-                      style: TextStyle(
-                        color: Color(0xFF5A6B6B),
-                        fontSize: 10,
-                        fontFamily: 'Cairo',
+                    // Flexible: عنوان طويل بيتقصّر بنقط بدل ما يزق
+                    // الأيقونة ويخرج بره الكارت.
+                    Flexible(
+                      child: Text(
+                        d.location,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xFF5A6B6B),
+                          fontSize: 10,
+                          fontFamily: 'Cairo',
+                        ),
                       ),
                     ),
                     SizedBox(width: 2),
@@ -388,62 +394,69 @@ class BookAppointmentScreen extends StatelessWidget {
                     width: isSelected ? 2 : 1.8,
                   ),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      LocaleCubit.dv(item['day'] as String),
-                      style: TextStyle(
-                        color: isSelected ? Colors.white : Colors.grey[700],
-                        fontSize: 12,
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.w500,
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      item['date'] as String,
-                      style: TextStyle(
-                        color: isSelected ? Colors.white : AppColors.primary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
-                    Text(
-                      LocaleCubit.dv(item['month'] as String),
-                      style: TextStyle(
-                        color: isSelected ? Colors.white70 : Colors.grey,
-                        fontSize: 10,
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? Colors.white.withValues(alpha: 0.18)
-                            : (isCompleted
-                                ? const Color(0xFFEAF2F2)
-                                : const Color(0xFFE6F4F3)),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        LocaleCubit.dv(item['status'] as String),
+                // لو النص أكبر من مساحة الكارت (مثلًا بعد تكبير خط الموبايل)
+                // بنصغّر الخط تلقائيًا بدل ما يحصل overflow.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        LocaleCubit.dv(item['day'] as String),
                         style: TextStyle(
-                          color: isSelected
-                              ? Colors.white
-                              : (isCompleted ? Colors.grey : AppColors.primary),
-                          fontSize: 10,
+                          color: isSelected ? Colors.white : Colors.grey[700],
+                          fontSize: 12,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.w500,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item['date'] as String,
+                        style: TextStyle(
+                          color: isSelected ? Colors.white : AppColors.primary,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                           fontFamily: 'Cairo',
                         ),
                       ),
-                    ),
-                  ],
+                      Text(
+                        LocaleCubit.dv(item['month'] as String),
+                        style: TextStyle(
+                          color: isSelected ? Colors.white70 : Colors.grey,
+                          fontSize: 10,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? Colors.white.withValues(alpha: 0.18)
+                              : (isCompleted
+                                  ? const Color(0xFFEAF2F2)
+                                  : const Color(0xFFE6F4F3)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          LocaleCubit.dv(item['status'] as String),
+                          style: TextStyle(
+                            color: isSelected
+                                ? Colors.white
+                                : (isCompleted
+                                    ? Colors.grey
+                                    : AppColors.primary),
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -941,34 +954,46 @@ class BookAppointmentScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    AppLocalizations.of(context)!.selectedTime,
-                    style: TextStyle(
-                        color: Colors.grey, fontSize: 11, fontFamily: 'Cairo'),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Text(
-                        state.selectedTime != null
-                            ? '${state.selectedDate} - ${state.selectedTime}'
-                            : AppLocalizations.of(context)!.notSelectedYet,
-                        style: const TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Cairo'),
-                      ),
-                      const SizedBox(width: 4),
-                      const Text('⏰', style: TextStyle(fontSize: 12)),
-                    ],
-                  ),
-                ],
+              // Flexible: التاريخ والوقت بيتقصّروا بنقط بدل ما يزقوا
+              // السعر ويخرجوا بره الشريط.
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context)!.selectedTime,
+                      style: TextStyle(
+                          color: Colors.grey,
+                          fontSize: 11,
+                          fontFamily: 'Cairo'),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            state.selectedTime != null
+                                ? '${state.selectedDate} - ${state.selectedTime}'
+                                : AppLocalizations.of(context)!.notSelectedYet,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Cairo'),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Text('⏰', style: TextStyle(fontSize: 12)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,

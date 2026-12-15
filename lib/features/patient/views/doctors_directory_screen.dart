@@ -549,10 +549,14 @@ class _DoctorCard extends StatelessWidget {
                     const Icon(Icons.schedule,
                         size: 18, color: AppColors.textPrimary),
                     const SizedBox(width: 4),
-                    Text(
-                        AppLocalizations.of(context)!
-                            .expectedWaitMinutes(d.waitMinutes!),
-                        style: _text(14, color: AppColors.textSecondary)),
+                    Flexible(
+                      child: Text(
+                          AppLocalizations.of(context)!
+                              .expectedWaitMinutes(d.waitMinutes!),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _text(14, color: AppColors.textSecondary)),
+                    ),
                   ],
                 ),
               ],

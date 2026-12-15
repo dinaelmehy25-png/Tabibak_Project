@@ -978,10 +978,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get home => 'Home';
 
   @override
-  String get myAppointments => 'My appointments';
+  String get myAppointments => 'Appointments';
 
   @override
-  String get medicalRecord => 'Medical record';
+  String get medicalRecord => 'Records';
 
   @override
   String get account => 'Account';
@@ -1777,7 +1777,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pricingAndAddress => 'Pricing and address';
 
   @override
-  String get consultationFollowUpPrice => 'Consultation / follow-up price';
+  String get consultationFollowUpPrice => 'Follow-up price';
 
   @override
   String get enterTheFollowUpPrice => 'Enter the follow-up price';

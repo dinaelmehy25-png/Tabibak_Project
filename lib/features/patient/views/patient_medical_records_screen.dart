@@ -514,11 +514,18 @@ class _RecordCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(r.title,
-                        style: AppTextStyles.body.copyWith(
-                            fontSize: 16,
-                            height: 1.4,
-                            fontWeight: FontWeight.w700)),
+                    // اسم الملف ممكن يكون طويل من غير مسافات (زي اسم صورة
+                    // من واتساب)، فبنسيبه سطرين بالكتير وبعدها نقط بدل ما
+                    // يخرج بره الكارت.
+                    Text(
+                      r.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.body.copyWith(
+                          fontSize: 16,
+                          height: 1.4,
+                          fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 2),
                     Text('${r.category.label} | ${_formatDate(r.date)}',
                         style: AppTextStyles.caption),
